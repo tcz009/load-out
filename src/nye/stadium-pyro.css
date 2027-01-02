@@ -8,7 +8,7 @@
 .sp-side{flex:1;min-width:0;display:grid;gap:7px}.sp-info{display:grid;padding:5px 10px;border-radius:9px;background:#0b1a2d}.sp-info b{font:900 20px/1.15 system-ui;color:#ffe093;font-variant-numeric:tabular-nums}.sp-info small{font:700 11px system-ui;color:#b9cee1}.sp-info.ok b{color:#5df09a}.sp-info.hot b{color:#ff8f6b}.sp-what{font:900 12px system-ui;letter-spacing:.06em;color:#fff}.vt-job .sp-spray{min-height:62px;background:#d8462c;border:2px solid #ffc3a5;color:#fff;font:900 20px system-ui;letter-spacing:.06em;touch-action:none}.vt-job .sp-spray.on{background:#fff;color:#a52a16}
 .rv-controls[data-kind=wait]{grid-template-columns:1fr auto;align-items:center}.rv-controls[data-kind=wait] .rv-next{grid-column:1/-1}.vt-job .sp-take:not(:disabled){background:#ffd269;border-color:#fff0b9;color:#142137;font-weight:900}.vt-job .sp-take{min-height:52px;font-size:14px}.sp-on{grid-column:1/-1}
 .sp-job .rv-desk{background:linear-gradient(90deg,#1d4a33 calc(var(--fill,0)*100%),#0a0f17 0)}
-@media(max-width:760px){.sp-panel:has(.sp-hands)>p[data-rv-text=brief]{display:none}}
+@media(max-width:760px),(max-height:480px){.sp-panel:has(.sp-hands)>p[data-rv-text=brief]{display:none}}
 /* The lowest phones on their side: the controls and the crew's buttons come before the title and the step bar. */
 @media(max-height:360px){.sp-panel>:is(h3,.rv-steps){display:none}}
 @media(max-width:760px){.sp-job .rv-controls[data-kind=end]{grid-template-columns:1.4fr 1fr}.sp-job .rv-score{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:5px}.sp-job .rv-score span{padding:5px 3px;font-size:11px;text-align:center}.sp-job .rv-score b{font-size:20px}}

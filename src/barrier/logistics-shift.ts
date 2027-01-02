@@ -530,7 +530,7 @@ export class LogisticsShift {
    const soon=c.stage==='Approach'&&far/SITE_WALK<=Math.abs(this.off(p.root,look))/TURN;this.face(p.root,c.gripped||soon?look:on?way:p.root.rotation.y,dt);
    const phase=walkPhase(this.walked[i])+i*Math.PI,h=T.MathUtils.clamp(folded?(moving?.32+.67*c.open:c.y+.10):c.y+.56,.28,1.28),bend=c.gripped?1-smooth((c.y-.15)/.5):0;
    // Down and up again at a person's speed; between the edge of a section and the rail of its leaf they stay down.
-   const hands=own&&c.gripped?own.hands():null,between=!!own&&!c.gripped&&folded&&c.stage!=='Approach',want=own&&(hands||between)?own.low:0;this.bent[i]+=T.MathUtils.clamp(want-this.bent[i],-BENDS*dt,BENDS*dt);pose(this.crew[i],on?phase:0,own?!!hands:c.gripped);if(own)this.proper!.take(this.crew[i],hands,this.bent[i],hands?own.lean:0);else this.proper?.hold(this.crew[i],h,bend);
+   const hands=own&&c.gripped?own.hands():null,between=!!own&&!c.gripped&&folded&&c.stage!=='Approach',want=own&&(hands||between)?own.low:0;this.bent[i]+=T.MathUtils.clamp(want-this.bent[i],-BENDS*dt,BENDS*dt);pose(this.crew[i],on?phase:0,own?!!hands:c.gripped);if(own){this.proper!.take(this.crew[i],hands,this.bent[i],hands?own.lean:0);this.proper!.stands(this.crew[i],folded?c.floor:null);}else this.proper?.hold(this.crew[i],h,bend);
   });
   this.redraw=true;if(this.actionStage!==c.stage){this.actionStage=c.stage;this.root.dataset.motionStage=c.stage;this.brief.textContent=c.stage+' · Two-person crew';}
   // Close up once they have hold of it: until then the whole site shows them walking to it.

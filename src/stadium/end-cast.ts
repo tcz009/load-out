@@ -57,8 +57,8 @@ export class EndCast{
   const shade=new Many(this.root,low.clone(),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),18);this.shade=shade;this.all.push(shade);this.mats.push(shade.mesh.material as T.Material);
  }
  private shade:Many;
- /** Everybody in their own body. Half of every carry is walked backwards, so nobody's hips may go down with it. */
- private dressed(audio:ConstructorParameters<typeof CrewCast>[0],crew:Crew){this.skins=new CrewCast(audio);this.actors.forEach((a,i)=>{const body=crew[i];if(!body)return;this.skins.add(CREW[i],a,body,i*7+3);this.skins.skin(CREW[i])!.hipsUp=true;});}
+ /** Everybody in their own body. */
+ private dressed(audio:ConstructorParameters<typeof CrewCast>[0],crew:Crew){this.skins=new CrewCast(audio);this.actors.forEach((a,i)=>{const body=crew[i];if(!body)return;this.skins.add(CREW[i],a,body,i*7+3);});}
  private at(x:number,y:number,z:number,yaw=0,sy=1,out=this.m){return out.compose(this.p.set(x,y,z),this.q.setFromEuler(this.e.set(0,yaw,0)),this.s.set(1,sy,1));}
  private piece(kind:Kind,x:number,y:number,z:number,yaw:number,/** 0 legs down, 1 folded away */fold:number,row:number,near:boolean){
   this.at(x,y,z,yaw);if(kind==='seats'){(near?this.many.seats:this.many.far).put(this.m);if(near)this.shade.put(this.m);return;}if(kind==='decks'){this.many.decks.put(this.m);return;}

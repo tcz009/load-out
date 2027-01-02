@@ -28,7 +28,7 @@ const LEVERS=V(.63,1.07,.235),STICK={r:.013,low:1.005,long:.12} as const,PUSH=LE
 function stretch(m:T.Mesh,a:T.Vector3,b:T.Vector3){const d=b.clone().sub(a),l=d.length();m.position.copy(a).addScaledVector(d,.5);m.scale.set(1,l,1);m.quaternion.setFromUnitVectors(UP,d.divideScalar(l));}
 /** A safety strap with some slack: off the back of the harness the way the back faces, then down to where it is clipped. */
 const STRAP={r:.012,parts:10,out:.26};
-export function strapWay(from:T.Vector3,out:T.Vector3,to:T.Vector3){const a=from.clone().addScaledVector(out,STRAP.out),b=to.clone().lerp(a,.3);b.y-=.1;return new T.CubicBezierCurve3(from,a,b,to);}
+export function strapWay(from:T.Vector3,out:T.Vector3,to:T.Vector3){const a=from.clone().addScaledVector(out,STRAP.out),b=to.clone().lerp(a,.3);b.y-=.08;b.z-=.05;return new T.CubicBezierCurve3(from,a,b,to);}
 /** Lays a plain cylinder along it, ring by ring. */
 function lay(m:T.Mesh,way:T.CubicBezierCurve3){
  const p=m.geometry.getAttribute('position') as T.BufferAttribute,n=m.geometry.getAttribute('normal') as T.BufferAttribute,around=p.count/(STRAP.parts+1),x=V(0,0,0),y=V(0,0,0);m.position.set(0,0,0);m.quaternion.identity();m.scale.set(1,1,1);

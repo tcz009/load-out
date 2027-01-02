@@ -24,13 +24,14 @@ export const CREW_SKINS = { sound: 'assets/models/crew/sound-adae4c92.glb', medi
 export type CrewSkinId = keyof typeof CREW_SKINS;
 export type CrewActor = ReturnType<typeof makeMojoCrew>['actors'][number];
 
-export interface CrewTemplate { scene: THREE.Object3D; idle: THREE.AnimationClip; gait: JimGait }
+export interface CrewTemplate { scene: THREE.Object3D; idle: THREE.AnimationClip; gait: JimGait; /** The walk as it was before every boot rolled on its toe cap, for the jobs passed with it. */ passed(): JimGait }
 const ready = new Map<CrewSkinId, Promise<CrewTemplate | null>>();
 
 export function readCrewTemplate(gltf: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): CrewTemplate {
   const clip = (name: string) => { const c = gltf.animations.find((a) => a.name === name); if (!c) throw new Error(`Crew model has no ${name}`); return c; };
   mendHands(gltf.scene);
-  return { scene: gltf.scene, idle: clip('Idle'), gait: readJimGait(gltf.scene, clip('Idle'), clip('Walk')) };
+  let old: JimGait | null = null;
+  return { scene: gltf.scene, idle: clip('Idle'), gait: readJimGait(gltf.scene, clip('Idle'), clip('Walk'), true), passed: () => (old ??= readJimGait(gltf.scene, clip('Idle'), clip('Walk'))) };
 }
 
 /** Null when it cannot be had; the next job asks again. */
@@ -52,8 +53,10 @@ const STEP = { most: 0.62, least: 0.26, base: 0.27, perSpeed: 0.23, aside: 0.3, 
 /** Colin's legs are short for the step everybody takes: in a corner the hips sank to 71% of their height. This step is made to the legs, and a boot left too far
  * off does not wait its turn. Colin alone: on Lee and Rosa the same drops an ordinary corner faster than today. Tested in walk-of-colin.test.ts. */
 export const SHORT_LEGS: Record<string, { step: number; far: number; hurry: number }> = { Colin: { step: 0.6, far: 0.45, hurry: 1.2 } };
-/** The same for a boot left too far off by anybody, going backwards and otherwise, in a job that asks for it: see `hipsUp`. */
-const QUICK_BACK = { far: 0.36, hurry: 1.2 }, QUICK_ON = { far: 0.56, hurry: 2 };
+/** How far behind its place a boot is when it leaves the ground, in steps, with a little to spare; and the most a step is hurried for one that would be further. */
+const BEHIND = 0.88, HURRY = 2.6;
+/** How much shorter a step is on the turn, and the turning, in radians a second, at which it is: the boot on the outside has further to go, and pulled the hips down by as much as 18 cm. */
+const ROUND_STEP = { less: 0.2, at: 2.4 };
 const SETTLE_SECONDS = 0.3;
 /** A boot this far off its place, or turned this far, is picked up and put right. */
 const OFF = 0.07, TWISTED = 0.5;
@@ -67,13 +70,16 @@ const ALONG = new THREE.Vector3();
 /** Read between the moments the walk was measured at: at the nearest one alone a boot in the air goes 9 cm in one picture and 1 in the next, and the hips jump after it. */
 const between = (list: readonly number[], at: number): number => { const i = Math.max(0, Math.min(list.length - 1, Math.floor(at))), j = Math.min(list.length - 1, i + 1); return lerp(list[i], list[j], clamp(at - i, 0, 1)); };
 /** The fastest the hips come down to a boot, metres a second, the highest a heel goes up and how fast, radians. */
-const DOWN = 0.9, HEEL_MOST = 0.9, HEEL_UP = 7, BALL = new THREE.Vector3(), SIDE = new THREE.Vector3(), HEEL = new THREE.Quaternion();
+/** How fast the hips come down to a boot, metres a second: a heel lifts a little sooner instead. At the first figure, still used where the walk was passed, the head went down with them at over a metre a second. */
+const DOWN = { passed: 0.9, now: 0.7 }, HEEL_MOST = 0.9, HEEL_UP = 7, BALL = new THREE.Vector3(), SIDE = new THREE.Vector3(), HEEL = new THREE.Quaternion();
 const bow = (need: number, bend: number): number => (need > 0 ? Math.max(bend, need * FOLD) : bend);
 const BOW = [0.42, 0.26, 0.32] as const; const PLUMB = BOW[0] + BOW[1] + BOW[2];
 /** Jim's arms go round Jim. On anybody slimmer they hang closer, with the palms to the legs. */
 const PALM_ROLL = 0.45;
 const HANG = 0.17 /* or person.json armsIn */, TURN_IN = 0.8;
 const LOST = 0.4, SNAP = 0.6;
+/** A boot with less than this much of it over an edge is put down short of it, and this far off: its tip goes 3 cm further as the heel comes up. */
+const EDGE = { over: 0.16, spare: 0.05 };
 /** Most ground walked in one go. A long frame is walked in several, or a boot misses its turn and is left behind. */
 const PACE_BIT = 0.08;
 /** Seconds of turning a boot is put down ahead of the body, and the most of it in radians. */
@@ -89,32 +95,32 @@ const GIVE = 0.003;
 const TRODDEN = 0.01;
 /** How high up a boot its underside is measured: a toe cap turns up a good way, and comes down first when the heel lifts. And the longest sole that rolls as Jim's does. */
 const TOE_CAP = 0.06, LONG_SOLE = 0.23;
-interface WholeBoot { sole: Record<Side, BootSole>; /** How much less a long boot rolls over its toes. */ roll: number; /** In an ordinary step the whole boot goes into the floor as its heel comes up: the walk never knew how long it is. */ digs: boolean }
-const wholeBoots = new WeakMap<THREE.Object3D, WholeBoot>();
+interface WholeBoot { sole: Record<Side, BootSole>; /** How much less a long boot rolls over its toes. */ roll: number; /** In an ordinary step the whole boot goes into the floor as its heel comes up: the walk never knew how long it is. */ digs: boolean; /** All round and under each boot, across and ahead of its ankle, every few centimetres. */ outline: Record<Side, readonly (readonly [number, number])[]> }
+const wholeBoots = new WeakMap<JimGait, WholeBoot>();
 /** The whole underside of both boots, toe cap and all, once for each person: the walk's own sole is only what touches the ground standing. */
-function readBoots({ scene: model, gait }: CrewTemplate): WholeBoot {
-  const known = wholeBoots.get(model); if (known) return known;
+function readBoots(model: THREE.Object3D, gait: JimGait): WholeBoot {
+  const known = wholeBoots.get(gait); if (known) return known;
   model.updateWorldMatrix(true, true);
-  const p = new THREE.Vector3(), q = new THREE.Vector3(); let tip = 0.01, flat = 0.01;
+  const p = new THREE.Vector3(), q = new THREE.Vector3(); let tip = 0.01, flat = 0.01; const cells = { L: new Map<string, [number, number]>(), R: new Map<string, [number, number]>() };
   const read = (s: Side): BootSole => {
-    const foot = model.getObjectByName('foot' + s)!, toe = model.getObjectByName('toe' + s)!, toFoot = foot.matrixWorld.clone().invert(), toToe = toe.matrixWorld.clone().invert(), heel = foot.getWorldPosition(new THREE.Vector3()).z, f: number[] = [], t: number[] = [], share: number[] = [];
+    const foot = model.getObjectByName('foot' + s)!, toe = model.getObjectByName('toe' + s)!, toFoot = foot.matrixWorld.clone().invert(), toToe = toe.matrixWorld.clone().invert(), ankle = foot.getWorldPosition(new THREE.Vector3()), heel = ankle.z, f: number[] = [], t: number[] = [], share: number[] = [];
     model.traverse((o) => {
       if (!(o instanceof THREE.SkinnedMesh) || /_Far/.test(o.name) || /_Far/.test(o.parent?.name ?? '')) return;
       const { skinIndex, skinWeight } = o.geometry.attributes, bones = o.skeleton.bones;
       for (let i = 0; i < skinIndex.count; i++) {
         let onToe = 0, onFoot = 0; for (let k = 0; k < 4; k++) { const b = bones[skinIndex.getComponent(i, k)].name, w = skinWeight.getComponent(i, k); if (b === toe.name) onToe += w; else if (b === foot.name) onFoot += w; }
         if (onToe + onFoot < 0.5) continue; o.getVertexPosition(i, p).applyMatrix4(o.matrixWorld); if (p.y > TOE_CAP) continue;
-        share.push(onToe / (onToe + onFoot)); f.push(...q.copy(p).applyMatrix4(toFoot).toArray()); t.push(...q.copy(p).applyMatrix4(toToe).toArray()); tip = Math.max(tip, p.z - heel); if (p.y <= 0.006) flat = Math.max(flat, p.z - heel);
+        { const x = p.x - ankle.x, z = p.z - ankle.z; cells[s].set(`${Math.round(x / 0.02)} ${Math.round(z / 0.02)}`, [x, z]); } share.push(onToe / (onToe + onFoot)); f.push(...q.copy(p).applyMatrix4(toFoot).toArray()); t.push(...q.copy(p).applyMatrix4(toToe).toArray()); tip = Math.max(tip, p.z - heel); if (p.y <= 0.006) flat = Math.max(flat, p.z - heel);
       }
     });
     return { foot: new Float32Array(f), toe: new Float32Array(t), toeShare: new Float32Array(share), hinge: toe.position.clone() };
   };
-  const made: WholeBoot = { sole: { L: read('L'), R: read('R') }, roll: 1, digs: false }; const all = Math.min(1, LONG_SOLE / tip) ** 2; if (all < 0.9 * Math.min(1, LONG_SOLE / flat) ** 2) made.roll = all; // else the walk knew this boot's length already
+  const made: WholeBoot = { sole: { L: read('L'), R: read('R') }, roll: 1, digs: false, outline: { L: [...cells.L.values()], R: [...cells.R.values()] } }; if (gait.long) { wholeBoots.set(gait, made); return made; } const all = Math.min(1, LONG_SOLE / tip) ** 2; if (all < 0.9 * Math.min(1, LONG_SOLE / flat) ** 2) made.roll = all; // else the walk knew this boot's length already
   if (made.roll < 1) {
     const turn = new THREE.Quaternion(), toe = new THREE.Quaternion();
     made.digs = SIDES.some((s) => gait[s].cycle.some((c, i) => { if (i > TOE_OFF * SAMPLES) return false; turn.copy(c.turn).multiply(gait[s].stand.turn); toe.copy(turn).multiply(c.toe); return soleBottom(gait[s].sole, turn, toe) - soleBottom(made.sole[s], turn, toe) > 0.03; }));
   }
-  wholeBoots.set(model, made); return made;
+  wholeBoots.set(gait, made); return made;
 }
 
 /** How thick the back of the thigh and the front of the shin are, clothes and all, from hip to knee and knee to ankle; how far the seat is below the hips; and how far the hips can come down with the boots under them. */
@@ -217,15 +223,15 @@ export class CrewSkin {
   watch: THREE.Vector3 | null = null;
   /** They have hold of something on wheels. Pulled backwards, they look over their shoulder at where they are going (rule 75). Jobs set it while the hands are on it. */
   wheels = false;
-  /** For a job where people carry things backwards and set off from all sides. Going backwards the boot stays flat, and no heel comes up to make the leg longer, so an ordinary step pulls the hips down by 13 to 16 cm: here it is a shorter one. And a boot left far behind does not wait its turn, which took them down by as much as 55. */
-  hipsUp = false;
   /** Seconds they have been going backwards with it, and seconds left of looking once they stop. */
   private backing = 0; private lookOn = 0;
   private lamps: { sky: THREE.HemisphereLight | null; sun: THREE.DirectionalLight | null } | null = null;
   private readonly feet: Record<Side, Foot>;
+  /** How high what they stand on is at a place, for a job where they step up on to something: each boot then has its own, and not the height of the body. */
+  floor: ((x: number, z: number) => number) | null = null; private readonly under: Record<Side, number> = { L: 0, R: 0 }; private readonly held: Record<Side, number> = { L: 0, R: 0 };
   private readonly targets: Record<Side, FootTarget>;
   private readonly home: Record<Side, THREE.Vector3>;
-  private readonly chance: () => number;
+  private readonly chance: () => number; private readonly gait: JimGait;
   private readonly last = new THREE.Vector3(NaN, 0, 0);
   private readonly heading = new THREE.Vector3(0, 0, 1);
   private readonly boot: WholeBoot; private readonly thick: Legs;
@@ -271,7 +277,8 @@ export class CrewSkin {
   private ring: { mesh: THREE.SkinnedMesh; point: number } | null = null;
   brow = 0; stare = 0; wink = 0; talking = false; readonly nod = new THREE.Vector3();
 
-  constructor(readonly actor: CrewActor, private readonly source: CrewTemplate, seed = 1) {
+  constructor(readonly actor: CrewActor, private readonly source: CrewTemplate, seed = 1, /** The walk as Tommy passed it, for a job whose movement is settled: nothing of it may change there. */ private readonly passed = false) {
+    this.gait = passed ? source.passed() : source.gait;
     const model = cloneSkinned(source.scene); this.root = model; model.name = 'crew-skin';
     this.ownWalk = model.children.concat(model).map((o) => SHORT_LEGS[o.name.split('_')[0]]).find(Boolean);
     this.chance = mulberry32(seed * 7919); const dressed = new Map<THREE.Material, THREE.MeshStandardMaterial>();
@@ -290,14 +297,14 @@ export class CrewSkin {
     if (this.far.length) this.checkWhenDrawn(model);
     const bone = (n: string) => { const b = model.getObjectByName(n); if (!b) throw new Error(`Crew model has no ${n}`); return b; };
     this.hips = bone('hips'); this.spine = bone('spine'); this.chest = bone('chest'); this.head = bone('head');
-    this.boot = readBoots(source); this.thick = readLegs(source.scene, (sink, fold) => this.back(sink, fold)); this.legs = new JimLegs(model); this.arms = { L: new JimArm(model, 'L'), R: new JimArm(model, 'R') };
+    this.boot = readBoots(source.scene, this.gait); this.thick = readLegs(source.scene, (sink, fold) => this.back(sink, fold)); this.legs = new JimLegs(model); this.arms = { L: new JimArm(model, 'L'), R: new JimArm(model, 'R') };
     this.armLength = bone('forearmL').position.length() + bone('forearm_twistL').position.length() * 2;
     model.updateMatrixWorld(true); model.worldToLocal(bone('upper_armR').getWorldPosition(this.thumbAt)); this.thumbAt.addScaledVector(THUMB_AT, this.armLength); const height = (n: string) => bone(n).getWorldPosition(new THREE.Vector3());
     this.height = height('head').y + 0.3; this.hipHeight = height('hips').y; this.wide = height('upper_armL').x; this.trunk = [height('spine').y - this.hipHeight, height('chest').y - height('spine').y, height('upper_armL').y - height('chest').y];
     this.mixer = new THREE.AnimationMixer(model);
     this.idle = this.mixer.clipAction(source.idle).play(); this.idle.time = this.chance() * source.idle.duration;
-    this.stride = this.mixer.clipAction(source.gait.clips.walk).play().setEffectiveWeight(0); this.stride.timeScale = 0;
-    this.home = { L: source.gait.L.stand.at.clone(), R: source.gait.R.stand.at.clone() };
+    this.stride = this.mixer.clipAction(this.gait.clips.walk).play().setEffectiveWeight(0); this.stride.timeScale = 0;
+    this.home = { L: this.gait.L.stand.at.clone(), R: this.gait.R.stand.at.clone() };
     const foot = (): Foot => ({ x: 0, z: 0, yaw: 0, down: true, fromX: 0, fromZ: 0, fromYaw: 0, t: 0 }), target = (): FootTarget => ({ at: new THREE.Vector3(), turn: new THREE.Quaternion(), toe: new THREE.Quaternion(), planted: true });
     this.feet = { L: foot(), R: foot() }; this.targets = { L: target(), R: target() };
     actor.wear(model); const bones = (s: Side) => ['thigh', 'shin', 'foot', 'toe'].map((n) => model.getObjectByName(n + s)!); this.leg = { L: bones('L'), R: bones('R') };
@@ -339,6 +346,8 @@ export class CrewSkin {
     this.time += dt;
     if (this.sat) { this.sit(dt, this.sat); return; }
     let mx = p.x - this.last.x, mz = p.z - this.last.z, moved = Math.hypot(mx, mz);
+    // The same moment drawn again, in the middle of a step: nobody has stopped. Taken as a stop, it put the heel down and the hips dropped after it.
+    if (!this.passed && dt === 0 && moved === 0 && yaw === this.lastYaw && this.going > 0.05) return;
     // Put somewhere else, or turned round, in a single frame: both boots go straight under them. Legs never swing round to catch up.
     if (this.aloft > 0 || this.over || this.riding || this.seated || !(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
     if (dt > 0) this.turning = THREE.MathUtils.damp(this.turning, near(Number.isNaN(this.lastYaw) ? yaw : this.lastYaw, yaw) / dt, 18, dt);
@@ -379,7 +388,7 @@ export class CrewSkin {
     need *= ease(reach);
     const k = dt > 0 ? 1 - Math.exp(-14 * dt) : 1;
     this.sink += (Math.min(this.thick.sink, Math.max(pose.low, need * this.dip)) - this.sink) * k; const most = this.grip > 0.01 || reach > 0 ? UPRIGHT * dt : Infinity; this.fold += clamp((bow(need, pose.bend) - this.fold) * k, -most, most); this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
-    this.hips.position.y -= this.sink - this.raised; this.hips.position.z -= this.back(this.sink, this.fold) + this.source.gait.lean * stride;
+    this.hips.position.y -= this.sink - this.raised; this.hips.position.z -= this.back(this.sink, this.fold) + this.gait.lean * stride;
     this.tip(this.hips, this.fold * BOW[0]); this.tip(this.spine, this.fold * BOW[1]); this.tip(this.chest, this.fold * BOW[2]); this.tip(this.head, -this.fold * 0.45);
     if (this.over) this.lean(this.over.roll);
     // Bent over, a loose arm still hangs down: it does not swing out behind with the back.
@@ -388,7 +397,7 @@ export class CrewSkin {
 
     this.root.updateWorldMatrix(true, true);
     if (this.seated) for (const s of SIDES) this.root.getObjectByName(`thigh${s}`)!.scale.setScalar(0.001);
-    else { for (const s of SIDES) this.step(s, p.y, yaw, own, forward); this.openKnees(); if (dt > 0 && !own && !this.over && !(this.aloft > 0)) this.hipsDown(dt); else this.heel = { L: 0, R: 0 }; if (this.sink > 0.2 && !this.over && !(this.aloft > 0)) this.clearFloor(p.y); this.legs.place(this.targets, dt); }
+    else { for (const s of SIDES) this.step(s, this.floor && !own ? this.ground(s, dt) : (this.under[s] = p.y), yaw, own, forward); this.openKnees(); if (dt > 0 && !own && !this.over && !(this.aloft > 0)) this.hipsDown(dt); else this.heel = { L: 0, R: 0 }; if (this.sink > 0.2 && !this.over && !(this.aloft > 0)) this.clearFloor(p.y); this.legs.place(this.targets, dt); }
     this.follow(this.over || pose.clap ? null : { hands, rail: pose.rail, one: pose.one }, reach, dt);
     if (this.grip > 0.01) SIDES.forEach((s) => { if (this.grips[s].fingers && this.grips[s].weight >= 1) return; if (pose.rail) this.bar(s, pose.rail, ease(this.grip) * (this.over ? (s === 'L' ? this.over.freeL : this.over.freeR) : 1)); else if (s === 'R' || !pose.one) this.hold(s, both[s === 'L' ? 1 : 0], ease(this.grip)); });
     for (const s of SIDES) { const g = this.grips[s]; if (g.weight > 0.01) this.clasp(s, g, ease(g.weight)); }
@@ -411,7 +420,7 @@ export class CrewSkin {
       this.hips.position.add(V2.copy(s.hips).sub(this.root.worldToLocal(at)));
     }, () => {
       for (const k of SIDES) {
-        const f = s.feet[k], g = this.source.gait[k].stand, out = this.targets[k]; Q.setFromEuler(EULER.set(-f.up, (k === 'L' ? 1 : -1) * f.out, 0, 'YXZ')); EULER.order = 'XYZ';
+        const f = s.feet[k], g = this.gait[k].stand, out = this.targets[k]; Q.setFromEuler(EULER.set(-f.up, (k === 'L' ? 1 : -1) * f.out, 0, 'YXZ')); EULER.order = 'XYZ';
         out.at.set(0, g.at.y, 0).applyQuaternion(Q).add(f.at); this.root.localToWorld(out.at); out.turn.copy(whole).multiply(Q).multiply(g.turn); out.toe.copy(g.toe); out.planted = true;
       }
       return this.targets;
@@ -488,8 +497,9 @@ export class CrewSkin {
   /** Footfalls from the ground he really covers: a boot stays where it lands until it is its turn to leave. */
   private walk(moved: number, p: { x: number; z: number }, yaw: number, toward: number, first: boolean): void {
     const aside = Math.abs(this.heading.x * Math.cos(yaw) - this.heading.z * Math.sin(yaw));
-    const back = this.hipsUp ? clamp(-(this.heading.x * Math.sin(yaw) + this.heading.z * Math.cos(yaw)), 0, 1) : 0;
-    const own = this.ownWalk, shared = Math.min(clamp(STEP.base + STEP.perSpeed * this.speed, STEP.least, STEP.most), lerp(STEP.most, STEP.aside, aside), back ? lerp(STEP.most, STEP.back, back) : STEP.most), length = own ? shared * (this.hipHeight / 0.95) ** own.step : shared;
+    // Going backwards the boot stays flat, and no heel comes up to make the leg longer: an ordinary step pulled the hips down by 9 to 14 cm, so it is a shorter one.
+    const back = !this.passed ? clamp(-(this.heading.x * Math.sin(yaw) + this.heading.z * Math.cos(yaw)), 0, 1) : 0;
+    const own = this.ownWalk, shared = Math.min(clamp(STEP.base + STEP.perSpeed * this.speed, STEP.least, STEP.most), lerp(STEP.most, STEP.aside, aside), back ? lerp(STEP.most, STEP.back, back) : STEP.most), length = (own ? shared * (this.hipHeight / 0.95) ** own.step : shared) * (this.passed ? 1 : 1 - ROUND_STEP.less * Math.min(1, Math.abs(this.turning) / ROUND_STEP.at));
     if (first && this.going < 0.05 && this.feet.L.down && this.feet.R.down) {
       // The boot left pointing the wrong way goes first; if neither is, the one further behind.
       const behind = (s: Side) => (this.feet[s].x - p.x) * this.heading.x + (this.feet[s].z - p.z) * this.heading.z;
@@ -499,19 +509,32 @@ export class CrewSkin {
     // Off while one boot is still being put down: that one goes on into its step, and the other leaves half a round later.
     const air = first && this.stood ? SIDES.filter((s) => !this.feet[s].down) : [], caught = air.length === 1 ? air[0] : null;
     if (caught) { this.restart(Math.floor(this.phase) + TOE_OFF + (1 - TOE_OFF) * clamp(this.feet[caught].t, 0, 0.9) + (caught === 'L' ? 0 : 0.5)); this.started = 1; }
-    const quick = back > 0.5 ? QUICK_BACK : own ?? (this.hipsUp ? QUICK_ON : undefined); let hurry = 1; if (quick) { let off = 0; for (const s of SIDES) if (this.feet[s].down) { const h = this.spot(s, p, yaw); off = Math.max(off, Math.hypot(h.x - this.feet[s].x, h.z - this.feet[s].z) / this.hipHeight); } hurry += quick.hurry * clamp((off - quick.far) / 0.12, 0, 1); }
-    this.phase += hurry * (moved / (2 * length)) * (1 + 0.7 * this.started); this.started = Math.max(0, this.started - moved / length);
+    let hurry = 1; if (own) { let off = 0; for (const s of SIDES) if (this.feet[s].down) { const h = this.spot(s, p, yaw); off = Math.max(off, Math.hypot(h.x - this.feet[s].x, h.z - this.feet[s].z) / this.hipHeight); } hurry += own.hurry * clamp((off - own.far) / 0.12, 0, 1); }
+    const rate = this.passed ? 1 : Math.min(HURRY, Math.max(hurry * (1 + 0.7 * this.started), this.due(length, p, yaw)));
+    this.phase += this.passed ? hurry * (moved / (2 * length)) * (1 + 0.7 * this.started) : (moved / (2 * length)) * rate; this.started = Math.max(0, this.started - moved / length);
     for (const s of SIDES) {
       const f = this.feet[s], c = THREE.MathUtils.euclideanModulo(this.phase + (s === 'L' ? 0 : 0.5), 1);
       if (c < TOE_OFF) { if (!f.down) { f.down = true; } continue; }
       if (f.down) { f.down = false; f.fromX = f.x; f.fromZ = f.z; f.fromYaw = f.yaw; }
       f.t = (c - TOE_OFF) / (1 - TOE_OFF);
       const ahead = (1 - c) * 2 * length + 0.52 * length, goal = this.spot(s, p, toward, lerp(0.7, 1, aside));
-      const u = between(this.source.gait[s].swing, c * SAMPLES);
+      const u = between(this.gait[s].swing, c * SAMPLES);
       // Turned back with this boot in the air: it goes on from where it is.
       if ((this.about && first) || s === caught) { const k = Math.max(0.05, 1 - u); f.fromX = (f.x - (goal.x + this.heading.x * ahead) * (1 - k)) / k; f.fromZ = (f.z - (goal.z + this.heading.z * ahead) * (1 - k)) / k; f.fromYaw = f.yaw; }
       f.x = lerp(f.fromX, goal.x + this.heading.x * ahead, u); f.z = lerp(f.fromZ, goal.z + this.heading.z * ahead, u); f.yaw = f.fromYaw + near(f.fromYaw, toward) * ease(f.t);
     }
+  }
+
+  /** How much quicker than an ordinary step this one has to be, so that no boot is still down when it is a whole step behind. Walking straight on it is 1. A step changes length when they turn from
+   * sideways to backwards, or round a corner: the boot already down had been put there for the other one, was left up to 63 cm off, and took the hips down with it by as much as 46. */
+  private due(length: number, p: { x: number; z: number }, yaw: number): number {
+    let most = 1; const far = BEHIND * length;
+    for (const s of SIDES) {
+      const f = this.feet[s], left = TOE_OFF - THREE.MathUtils.euclideanModulo(this.phase + (s === 'L' ? 0 : 0.5), 1); if (!f.down || left <= 0) continue;
+      const h = this.spot(s, p, yaw), x = f.x - h.x, z = f.z - h.z, ahead = x * this.heading.x + z * this.heading.z, aside = Math.abs(x * this.heading.z - z * this.heading.x), room = ahead + Math.sqrt(Math.max(0, far * far - aside * aside));
+      most = Math.max(most, (2 * length * left) / Math.max(1e-3, room));
+    }
+    return most;
   }
 
   /** Standing still or turning on the spot: one boot at a time is picked up and put down where it belongs. */
@@ -530,8 +553,21 @@ export class CrewSkin {
   }
 
   /** Pose one boot on its real sole, heel first and off the toe when he walks forwards, flat for anything else. */
+  /** The height under one boot, all of it. On its way through the air it is up before it gets there, and one that would only just reach over an edge is put down short of it. */
+  private ground(s: Side, dt: number): number {
+    const f = this.feet[s], n = Math.sin(f.yaw), c = Math.cos(f.yaw), line = this.boot.outline[s], held = this.held;
+    const under = (x: number, z: number, on = 0) => { let top = 0; for (const [a, b] of line) top = Math.max(top, this.floor!(x + a * c + (b + on) * n, z - a * n + (b + on) * c)); return top; };
+    let to = 0;
+    if (!f.down) {
+      const left = this.going > 0.05 ? 0.3 * (1 - f.t) : 0, x = f.x + this.heading.x * left, z = f.z + this.heading.z * left; let over = 0;
+      if (under(x, z, EDGE.spare) > 0) { while (over < EDGE.over && under(x, z, EDGE.spare - over) > 0) over += 0.01; if (over >= EDGE.over) over = 0; }
+      held[s] += clamp(over - held[s], -1.5 * dt, 1.5 * dt); to = under(x, z, -over);
+    }
+    to = Math.max(to, under(f.x, f.z, -held[s]));
+    const was = this.under[s]; return this.under[s] = was + clamp(to - was, -2 * dt, 1.5 * dt);
+  }
   private step(s: Side, ground: number, yaw: number, own: boolean, forward: number): void {
-    const f = this.feet[s], out = this.targets[s], g = this.source.gait[s], size = 1;
+    const f = this.feet[s], out = this.targets[s], g = this.gait[s], size = 1;
     let along = 0, lift = 0, turn = f.yaw, x = f.x, z = f.z;
     out.planted = f.down; out.turn.identity(); out.toe.copy(g.flat.toe);
     if (own) {
@@ -549,7 +585,8 @@ export class CrewSkin {
     }
     out.turn.multiply(g.stand.turn);
     const low = -soleBottom(g.sole, out.turn, Q.copy(out.turn).multiply(out.toe));
-    const clear = Math.max(0, -soleBottom(this.boot.sole[s], out.turn, Q) - lerp(TRODDEN, GIVE, this.whole) - low - lift);
+    const clear = Math.max(0, -soleBottom(this.boot.sole[s], out.turn, Q) - (this.passed ? lerp(TRODDEN, GIVE, this.whole) : GIVE) - low - lift);
+    if (this.floor && !own) { x -= Math.sin(turn) * this.held[s]; z -= Math.cos(turn) * this.held[s]; }
     out.at.set(x + Math.sin(turn) * along * size, ground + low + lift + clear, z + Math.cos(turn) * along * size);
     out.turn.premultiply(Q.setFromAxisAngle(UP, turn));
     if (this.over) { const o = this.over[s], t = this.over.twist?.[s]; out.at.set(o.x, o.y + low, o.z); out.planted = false; if (t) out.turn.premultiply(Q.setFromAxisAngle(UP, t)); }
@@ -592,7 +629,7 @@ export class CrewSkin {
   /** Deep down, the knees go out to the sides and the body comes down between them. The legs' own reach then keeps the boots where they are. */
   /** The hips come down to a boot at a person's pace. A boot in the air waits for them and stays up until then; one on the ground behind lifts its heel, over toes that stay where they are. They used to be pulled down after either in a single picture, and the head with them. */
   private hipsDown(dt: number): void {
-    const most = this.legs.sunk + DOWN * dt;
+    const most = this.legs.sunk + (this.passed ? DOWN.passed : DOWN.now) * dt;
     for (const s of SIDES) {
       const out = this.targets[s], [thigh, shin, foot, toe] = this.leg[s], hip = thigh.getWorldPosition(V1), knee = shin.getWorldPosition(V2), reach = (hip.distanceTo(knee) + knee.distanceTo(foot.getWorldPosition(V3))) * 0.997;
       const short = (at: THREE.Vector3) => { const flat = Math.hypot(at.x - hip.x, at.z - hip.z); return hip.y - at.y - Math.sqrt(Math.max(0, reach * reach - flat * flat)); };
