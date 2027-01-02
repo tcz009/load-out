@@ -9,7 +9,7 @@ const root=fileURLToPath(new URL('..',import.meta.url)),port=Number(process.env.
 const server=await createServer({root,configFile:false,cacheDir:'./.vite-pit-bake',server:{host:'127.0.0.1',port,strictPort:true}});
 await server.listen();
 try {
- const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({channel:process.env.LOADOUT_PIT_BAKE_CHANNEL||undefined,args:['--enable-unsafe-swiftshader']});
  try{
   const page=await browser.newPage();
   await page.route(url+'/__pit_bake',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>LOAD OUT pit bake</title>'}));
