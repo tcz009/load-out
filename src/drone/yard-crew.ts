@@ -1,7 +1,6 @@
 import type * as T from 'three';
-import type {CrewActor} from '../barrier/mojo-crew-actor';
 import {CrewCast} from '../render/crew-cast';
-import {loadCrewSkin,type CrewSkinId,type CrewTemplate} from '../render/crew-skin';
+import {loadCrewSkin,type CrewActor,type CrewSkinId,type CrewTemplate} from '../render/crew-skin';
 import {SILENT} from '../render/proper-crew';
 
 /** Who stands by in the City yard: one at the van, one at the far end of the bays. */

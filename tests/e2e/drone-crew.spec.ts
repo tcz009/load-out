@@ -51,6 +51,6 @@ test('City Celebration: Terry and Maya stand by while the cases roll, upright an
  await expect(view).toHaveAttribute('data-crew3d','terry,maya',{timeout:60000});
  const pictures=async(name:string)=>{for(const [w,h] of [[390,844],[844,390]] as const){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(600);await info.attach('drone-'+name+'-'+w+'x'+h,{body:await page.screenshot(),contentType:'image/png'});}await page.setViewportSize({width:390,height:844});};
  await pictures('stand-by');await action('select').first().click();await action('place').click();await page.waitForTimeout(2500);await pictures('case-rolling');
- // Close to each of them: the same pinch and drag a player has.
- const box=(await view.locator('canvas').boundingBox())!;await page.mouse.move(box.x+box.width/2,box.y+box.height/2);for(let i=0;i<12;i++)await page.mouse.wheel(0,-240);await page.waitForTimeout(800);await pictures('near');
+ // Close to them. The event is made in the page, because the iPhone browser has no mouse wheel to turn.
+ await view.locator('canvas').evaluate(c=>{const b=c.getBoundingClientRect();for(let i=0;i<12;i++)c.dispatchEvent(new WheelEvent('wheel',{deltaY:-240,clientX:b.x+b.width/2,clientY:b.y+b.height/2,bubbles:true,cancelable:true}));});await page.waitForTimeout(800);await pictures('near');
 });
