@@ -31,7 +31,8 @@ export const CREW_PLACES = {
   'rubbish-round': { title: 'Rubbish Round', lines: { 'last-orders': 'rosa-finish' } },
   'chair-clear-up': { title: 'Chair Clear-up', lines: { 'last-look': 'sam-finish' } },
   'rig-prep': { title: 'Rigging Prep', lines: { begin: 'rigger-hello' } },
-  festival: { title: 'Living festival', lines: { begin: 'maya-start', gates: 'lee-start', 'stage-done': 'maya-well-done', 'site-done': 'sam-well-done', 'first-aid': 'medic-start', end: 'maya-finish' } },
+  'medic-play': { title: 'Living festival, you are Nia', lines: { open: 'medic-start', arrive: 'medic-hello', drink: 'medic-waiting', dancing: 'medic-well-done' } },
+  festival: { title: 'Living festival', lines: { begin: 'maya-start', gates: 'lee-start', 'stage-done': 'maya-well-done', 'site-done': 'sam-well-done', end: 'maya-finish' } },
 } as const satisfies Record<string, { title: string; lines: Record<string, CrewLineId> }>;
 
 export type CrewPlace = keyof typeof CREW_PLACES;

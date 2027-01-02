@@ -1,6 +1,6 @@
 import {initialGuest,isGuestKind,guestPriority,guestMood,advanceGuestNeeds,arriveGuest,serviceGuest,type GuestExperience} from './guest-experience';
 import {SHOW_CONTROL_CORE,WELFARE_NIA} from './crew-roster';
-import {newManager,advanceManager,activeJob,assignManager,finishManagerJob,type ManagerState,type ManagerCommand,type ManagerJob} from './manager';
+import {newManager,advanceManager,activeJob,assignManager,playedManagerJob,finishManagerJob,type ManagerState,type ManagerCommand,type ManagerJob} from './manager';
 /** Game-only autonomous people. No real-world crowd or security planning. */
 import {CREATIVE_BY_ID,itemFootprint,itemQuantity,partsFor,type CreativeDraft} from '../venues/creative-plan';
 import {seedVenue} from '../venues/venue-plan';
@@ -267,10 +267,10 @@ export function experienceSummary(s:LivingState){
   patrolRounds:s.experience?.patrolRounds??0,stageChecks:s.experience?.stageChecks??0};
 }
 export type LivingSave={version:1|2;signature:string;ticks:number;speed:0|1|2|4;commands?:ManagerCommand[];admission?:true;experience?:true};
-export function assignLiving(s:LivingState,jobId:string,personId:string){
+export function assignLiving(s:LivingState,jobId:string,personId:string,played=false){
  const person=s.people.find(p=>p.id===personId&&p.kind==='crew');
  if(!s.manager||!person)return 'Select a crew member.';
- return assignManager(s.manager,s.ticks,jobId,personId,person.role);
+ return (played?playedManagerJob:assignManager)(s.manager,s.ticks,jobId,personId,person.role);
 }
 export function restoreLiving(d:CreativeDraft,raw:unknown){
  if(!raw||typeof raw!=='object')return;
@@ -281,7 +281,7 @@ export function restoreLiving(d:CreativeDraft,raw:unknown){
  for(const c of log){if(!c||typeof c!=='object'||!Number.isInteger(c.tick)||c.tick<last||c.tick<0||c.tick>x.ticks!||typeof c.jobId!=='string'||typeof c.personId!=='string')return;last=c.tick;}
  let cursor=0;
  for(let t=0;t<=x.ticks!;t++){
-  while(log[cursor]?.tick===t){const c=log[cursor++];if(assignLiving(s,c.jobId,c.personId))return;}
+  while(log[cursor]?.tick===t){const c=log[cursor++];if(assignLiving(s,c.jobId,c.personId,c.played===true))return;}
   if(t<x.ticks!)stepLiving(s);
  }
  return {state:s,speed:x.speed!};
