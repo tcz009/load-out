@@ -2,16 +2,16 @@ import {describe,expect,it} from 'vitest';
 import {ForkliftAssist,ForkliftMotion,axle,overlaps,type Solid,type StillagePose} from '../src/plant/forklift-motion';
 import {cannotSeePast} from '../src/plant/reverse-view';
 import {STAGES,begin,courseFor,normaliseProgress,recordPlantProgress,stageAllowed} from '../src/plant/training';
-import {CARRY,CASES,DRIVEN,FORK_COURSES,LIFT_COURSES,LIFT_HOME,Steady,coneLands,coneSolid,failed,faultLines,forkSteps,hallSolids,joinSteps,mayCross,onMark,parkedUp,yardSolids,type ForkPart} from '../src/plant/ticket-plan';
+import {CARRY,CASES,DRIVEN,FORK_COURSES,forwards,LIFT_COURSES,LIFT_HOME,Steady,coneLands,coneSolid,failed,faultLines,forkSteps,hallSolids,joinSteps,mayCross,onMark,parkedUp,yardSolids,type ForkPart} from '../src/plant/ticket-plan';
 import {banksmanSpot} from '../src/plant/ticket-mate';
 import {findWayNow} from '../src/scissor/scissor-assist';
 import {ScissorMotion} from '../src/scissor/scissor-motion';
 import {lampById,lampSpot,reachSide,PERSON,underLamp} from '../src/scissor/scissor-plan';
 const rects=(list:readonly Solid[])=>list.map(s=>({...s,yaw:s.yaw??0}));
 describe('driven forklift ticket',()=>{
- it('has a load the driver cannot see past, so it has to come out backwards',()=>expect(cannotSeePast(CASES,CARRY)).toBe(true));
+ it('goes backwards down the lane with a load the driver cannot see past, and forwards only with one they can',()=>{for(const stage of STAGES){const c=FORK_COURSES[stage];expect(cannotSeePast(c.cargo,CARRY),stage).toBe(!forwards(c));}expect(FORK_COURSES.contract.cargo).toBe(CASES);});
  for(const stage of STAGES)it(stage+' can be driven start to finish without touching a thing',()=>{
-  const c=FORK_COURSES[stage],m=new ForkliftMotion(c.start.x,c.start.z,c.start.heading,CASES),solids=[...yardSolids(c),...c.cones.map(coneSolid)];let load:StillagePose={...c.load,y:0,yaw:0},time=0;const times:string[]=[];
+  const c=FORK_COURSES[stage],m=new ForkliftMotion(c.start.x,c.start.z,c.start.heading,c.cargo),solids=[...yardSolids(c),...c.cones.map(coneSolid)];let load:StillagePose={...c.load,y:0,yaw:0},time=0;const times:string[]=[];
   for(const part of ['fetch','out','in','set','park'] as ForkPart[]){const robot=new ForkliftAssist(forkSteps(c,part)),from=time;
    while(!robot.done&&time<200){m.bump=null;const r=m.step(robot.input(m,load,.025),.025,solids,[],load);load=r.stillage!;time+=.025;expect(m.bump,part+' at '+JSON.stringify(m.pose)).toBeNull();}
    expect(robot.done,part).toBe(true);times.push(part+' '+(time-from).toFixed(1));}
@@ -52,7 +52,7 @@ describe('both driven tickets',()=>{
    if(walk)for(let u=0;u<=1;u+=.02){const q={x:walk.from.x+(walk.to.x-walk.from.x)*u,z:walk.from.z+(walk.to.z-walk.from.z)*u,hx:PERSON+.3,hz:PERSON+.02,yaw:0};for(const s of rects([...solids,...cones.map(coneSolid)]))expect(overlaps(q,s),stage+' walkway and '+s.id).toBe(false);}
   }});
  it('fail on one error more than the ticket has always allowed, and never in practice',()=>{
-  expect(DRIVEN).toEqual(['forklift','scissor']);for(const id of DRIVEN){const two=courseFor(id,'assessment');expect(failed(two,['cone','cone'])).toBe(false);expect(failed(two,['cone','cone','hit'])).toBe(true);expect(failed(courseFor(id,'practice'),Array(50).fill('cone'))).toBe(false);}
+  expect(DRIVEN).toEqual(['forklift','scissor','telehandler']);for(const id of DRIVEN){const two=courseFor(id,'assessment');expect(failed(two,['cone','cone'])).toBe(false);expect(failed(two,['cone','cone','hit'])).toBe(true);expect(failed(courseFor(id,'practice'),Array(50).fill('cone'))).toBe(false);}
   expect(faultLines(['hit','cone','cone'])).toEqual([{text:'Knocked a cone over',n:2},{text:'Hit something solid',n:1}]);
  });
  it('record in the same save as before, and unlock the same things',()=>{

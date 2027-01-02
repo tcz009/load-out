@@ -64,7 +64,7 @@ export class PlantYard{
   this.root.innerHTML='<div class="tr-loading"><p role="status">Getting the '+ticketDef(id).name.toLowerCase()+' ready…</p><button data-plant-ui="hub" type="button">Courses</button></div>';this.root.focus({preventScroll:true});
   const host={audio:this.opts.audio,course,reduced:this.opts.reducedMotion,record:(mistakes:number)=>this.record(mistakes),next:(s:Stage)=>this.launch(id,s),leave:()=>this.hub()};
   try{
-   const run=id==='forklift'?await (await import('./forklift-ticket')).ForkliftTicket.create(this.root,host):await (await import('./scissor-ticket')).ScissorTicket.create(this.root,host);
+   const run=id==='forklift'?await (await import('./forklift-ticket')).ForkliftTicket.create(this.root,host):id==='telehandler'?await (await import('./tele-ticket')).TeleTicket.create(this.root,host):await (await import('./scissor-ticket')).ScissorTicket.create(this.root,host);
    if(turn!==this.turn||this.lifetime.signal.aborted){run.destroy();return;}this.driven=run;this.root.querySelector('.tr-loading')?.remove();
   }catch(err){if(turn!==this.turn)return;console.error('Driven ticket could not open',err);this.root.dataset.mode='error';this.root.querySelectorAll('.ticket-run').forEach(e=>e.remove());this.root.querySelector('[role=status]')!.textContent='The training yard could not load. Go back to courses and try again.';}
  }

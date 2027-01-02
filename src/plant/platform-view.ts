@@ -20,13 +20,13 @@ export function blendShot(a:Shot,b:Shot,u:number):Shot{const s=u*u*(3-2*u);retur
 export type Around={/** the player */me:{x:number;z:number};/** what they are sent to */thing:Outline;/** nothing left in between: the label goes on the thing itself, not on a corner */last:boolean;/** buttons and words in the way, on the screen */clear?:readonly Box[];/** this is the second pointer, and gives way to this one */after?:WayMarker};
 /** Points to a place on the floor: over it when it is in the picture, at the edge when it is not. */
 export class WayMarker{
- readonly root=document.createElement('p');private arrow=document.createElement('i');private label=document.createElement('b');private q=new T.Vector3();private wide=0;private place:number|undefined;/** where the label is now, and what it keeps clear of */box:Box|null=null;private kept:Box[]=[];
+ readonly root=document.createElement('p');private arrow=document.createElement('i');private label=document.createElement('b');private q=new T.Vector3();private wide=0;private place:number|undefined;/** where the label is now, and what it keeps clear of */box:Box|null=null;private kept:Box[]=[];/** nothing higher than this, in pixels: words are up there just now */top=0;
  constructor(host:HTMLElement){this.root.className='way-marker';this.root.setAttribute('aria-hidden','true');this.root.hidden=true;this.root.append(this.arrow,this.label);host.append(this.root);}
  hide(){this.root.hidden=true;this.box=null;this.place=undefined;}
  show(to:{x:number;z:number;/** height, for a place that is not on the floor */y?:number},text:string,camera:T.PerspectiveCamera,w:number,h:number,/** pixels on the right taken up by buttons */right=0,around?:Around){
   const q=this.q.set(to.x,to.y??.5,to.z),tall=w<h;camera.updateMatrixWorld();q.applyMatrix4(camera.matrixWorldInverse);const behind=q.z>-.1;if(behind)q.z=-.1;q.applyMatrix4(camera.projectionMatrix);
   // Kept clear of the header, the prompt and both thumbs.
-  let x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*h;const half=Math.max(58,text.length*3.9+22),x0=half,x1=w-half-right,y0=tall?h*.17:h*.25,y1=tall?h*.62:h*.56,cx=w/2,cy=(y0+y1)/2;let turn=90,edge=false;
+  let x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*h;const half=Math.max(58,text.length*3.9+22),x0=half,x1=w-half-right,y0=Math.max(tall?h*.17:h*.25,Math.min(h*.5,this.top+18)),y1=tall?h*.62:h*.56,cx=w/2,cy=(y0+y1)/2;let turn=90,edge=false;
   if(behind||x<x0||x>x1||y<y0||y>y1){let dx=x-cx,dy=y-cy;if(behind&&Math.abs(dx)<1&&Math.abs(dy)<1)dy=1;const k=Math.min(Math.abs(dx)>1e-3?((dx>0?x1:x0)-cx)/dx:1e9,Math.abs(dy)>1e-3?((dy>0?y1:y0)-cy)/dy:1e9);x=cx+dx*k;y=cy+dy*k;turn=Math.atan2(dy,dx)*180/Math.PI;edge=true;}
   this.root.hidden=false;if(this.label.textContent!==text){this.label.textContent=text;this.wide=0;}
   if(around){

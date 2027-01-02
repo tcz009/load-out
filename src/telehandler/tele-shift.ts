@@ -49,7 +49,7 @@ export class TeleShift{
   this.motion=new TeleMotion(c.startX??0,c.startZ??START_Z,c.startHeading??0);const foh=c.surface==='foh';if(foh)this.motion.maxLift=35;
   this.solids=siteSolids(c);const height=HEIGHT[foh?'foh':c.cargo];
   this.decks=[{id:'platform',label:'platform',x:0,z:c.target,hx:1.17,hz:.69,y:c.targetTop,why:l=>Math.abs(wrapAngle(l.yaw))>.2?'Square it up to the platform first.':null}];
-  this.loads=[{id:'load-1',x:LINE,z:c.pickup,y:.006,yaw:0,height}];if(foh)this.loads.push({id:'load-2',x:WAITING.x,z:c.pickup+WAITING.z,y:.006,yaw:0,height});
+  this.loads=[{id:'load-1',x:LINE+(c.loadX??0),z:c.pickup,y:.006,yaw:0,height}];if(foh)this.loads.push({id:'load-2',x:WAITING.x,z:c.pickup+WAITING.z,y:.006,yaw:0,height});
  }
  /** The load to deal with now. */
  get job():Load{return this.loads[Math.min(this.c.surface==='foh'?this.phase==='retract'||this.phase==='return'?Math.max(0,this.delivered-1):this.delivered:0,this.loads.length-1)];}

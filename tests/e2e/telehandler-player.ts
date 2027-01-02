@@ -14,15 +14,10 @@ export class Fingers{
  async lift(id:number){if(!this.down.delete(id))return;const left=this.points();await this.cdp.send('Input.dispatchTouchEvent',{type:left.length?'touchMove':'touchEnd',touchPoints:left});}
  async all(){this.down.clear();await this.cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
 }
-export type Beat='line up'|'forks in'|'pickup'|'carry'|'raise'|'reach'|'landed'|'out'|'home'|'handover'|'finish';
-/** Plays the shift that is open to its end through the player's own controls.
- * It reads only what the page publishes about itself. With `touch` it has a
- * thumb on the stick and one on each boom lever; without, one thumb on the
- * stick and the keys R, F, C and Z. */
-export async function playShift(page:Page,on:(beat:Beat,delivered:number)=>Promise<void>=async()=>{},opts:{touch?:boolean;limit?:number}={}){
- const job=page.locator('.tele-job'),read=()=>job.evaluate(e=>({...(e as HTMLElement).dataset,note:e.querySelector('[data-tel-guide]')?.textContent??''}) as Record<string,string>),end=Date.now()+(opts.limit??400000);
- const fingers=opts.touch?await Fingers.on(page):null,keys=new Set<string>(),key=async(k:string,down:boolean)=>{if(down===keys.has(k))return;if(down){keys.add(k);await page.keyboard.down(k);}else{keys.delete(k);await page.keyboard.up(k);}};
- const mid=async(sel:string)=>{const b=(await job.locator(sel).boundingBox())!;return {x:b.x+b.width/2,y:b.y+b.height/2,h:b.height};};
+/** Thumbs on the stick and both boom levers of the telehandler in the job at `root`: real fingers, or one on the stick and the keys R, F, C and Z. */
+export async function teleHands(page:Page,root:string,touch=false){
+ const fingers=touch?await Fingers.on(page):null,keys=new Set<string>(),key=async(k:string,down:boolean)=>{if(down===keys.has(k))return;if(down){keys.add(k);await page.keyboard.down(k);}else{keys.delete(k);await page.keyboard.up(k);}};
+ const mid=async(sel:string)=>{const b=(await page.locator(root+' '+sel).boundingBox())!;return {x:b.x+b.width/2,y:b.y+b.height/2,h:b.height};};
  let stick:Spot|null=null,held=false;const spots:Record<string,{x:number;y:number;h:number}>={};
  const push=async(steer:number,throttle:number)=>{
   const n=Math.hypot(steer,throttle);if(n<.03){if(held){held=false;if(fingers)await fingers.lift(1);else await page.mouse.up();}return;}
@@ -35,6 +30,17 @@ export async function playShift(page:Page,on:(beat:Beat,delivered:number)=>Promi
   if(Math.abs(v)<.03){await fingers.lift(id);return;}const b=spots[sel]??=await mid(sel),d=(Math.abs(v)**(1/1.3)*.88+.12)*b.h*.25;await fingers.put(id,{x:b.x,y:b.y-Math.sign(v)*d});
  };
  const rest=async()=>{await push(0,0);await lever(2,'.pt-lift:not(.pt-reach)','r','f',0);await lever(3,'.pt-reach','c','z',0);};
+ const letGo=async()=>{await (fingers?fingers.all():held?page.mouse.up():Promise.resolve()).catch(()=>{});for(const k of [...keys])await key(k,false).catch(()=>{});};
+ return {push,lever,rest,letGo,key};
+}
+export type Beat='line up'|'forks in'|'pickup'|'carry'|'raise'|'reach'|'landed'|'out'|'home'|'handover'|'finish';
+/** Plays the shift that is open to its end through the player's own controls.
+ * It reads only what the page publishes about itself. With `touch` it has a
+ * thumb on the stick and one on each boom lever; without, one thumb on the
+ * stick and the keys R, F, C and Z. */
+export async function playShift(page:Page,on:(beat:Beat,delivered:number)=>Promise<void>=async()=>{},opts:{touch?:boolean;limit?:number}={}){
+ const job=page.locator('.tele-job'),read=()=>job.evaluate(e=>({...(e as HTMLElement).dataset,note:e.querySelector('[data-tel-guide]')?.textContent??''}) as Record<string,string>),end=Date.now()+(opts.limit??400000);
+ const {push,lever,rest,letGo}=await teleHands(page,'.tele-job',opts.touch);
  const said=new Set<string>(),tell=async(b:Beat,n:number)=>{if(said.has(b+n))return;said.add(b+n);await rest();await on(b,n);};
  let s=await read();const shadow=new TeleShift(teleScenario(s.scenario)),driver=new TeleDriver(true);let still='',since=Date.now(),crept=0;
  try{while(Date.now()<end){
@@ -51,7 +57,7 @@ export async function playShift(page:Page,on:(beat:Beat,delivered:number)=>Promi
   if(s.phase==='retract'){await tell('landed',n);if(reach<.5)await tell('out',n);}
   if(s.phase==='return'&&speed<-.4)await tell('home',n);
   await page.waitForTimeout(20);
- }}finally{await (fingers?fingers.all():held?page.mouse.up():Promise.resolve()).catch(()=>{});for(const k of [...keys])await key(k,false).catch(()=>{});}
+ }}finally{await letGo();}
  throw new Error('Out of time: '+JSON.stringify(await read()));
 }
 /** Opens the job from the Workshop and starts a shift. */

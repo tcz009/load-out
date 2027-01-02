@@ -1,7 +1,7 @@
 /** Fictional in-game training. These values are not real machine operating guidance. */
 export const START_Z=-3.8, PICKUP_Z=2.6, BARRIER_Z=5.05, BARRIER_HALF=.23, BARRIER_TOP=.86, TARGET_Z=8.5, TARGET_TOP=.68, MAX_DRIVE=1.70;
 const SLIDE=4.652;
-export type TeleScenario={id:string;title:string;location:string;description:string;pickup:number;barrier:number;barrierTop:number;target:number;targetTop:number;stop:number;startX?:number;startZ?:number;startHeading?:number;surface:'yard'|'field'|'arena'|'night'|'foh';cargo:'case'|'trackway'|'rack'|'ballast'|'mojo';par:number};
+export type TeleScenario={id:string;title:string;location:string;description:string;pickup:number;barrier:number;barrierTop:number;target:number;targetTop:number;stop:number;startX?:number;startZ?:number;startHeading?:number;/** how far to one side of the lane the load waits */loadX?:number;surface:'yard'|'field'|'arena'|'night'|'foh';cargo:'case'|'trackway'|'rack'|'ballast'|'mojo';par:number};
 export const TELE_SCENARIOS:TeleScenario[]=[
  {id:'TH001',title:'Over the Barrier',location:'Training yard',description:'Learn low pickup, a reach over the barrier and a controlled landing.',pickup:PICKUP_Z,barrier:BARRIER_Z,barrierTop:BARRIER_TOP,target:TARGET_Z,targetTop:TARGET_TOP,stop:MAX_DRIVE,surface:'yard',cargo:'case',par:75},
  {id:'TH002',title:'Festival Trackway Drop',location:'Festival field',description:'Deliver the ground-protection load across a service barrier to a low landing pad.',pickup:2.3,barrier:4.8,barrierTop:.68,target:7.65,targetTop:.22,stop:1.5,startX:-1.9,startZ:-7,startHeading:.36,surface:'field',cargo:'trackway',par:85},

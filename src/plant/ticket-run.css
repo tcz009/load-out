@@ -12,3 +12,7 @@
 .tr-level b{position:absolute;top:6px;left:50%;width:42px;height:26px;margin-left:-21px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff,#f4ffd0 45%,#c9e06c);box-shadow:0 0 0 2px #5c7420aa}
 .tr-level.ok{box-shadow:inset 0 3px 9px #2b3a0a99,0 0 0 4px #5df09a}
 .tr-veil{position:absolute;inset:0;background:#0c192d;opacity:0;pointer-events:none}
+/* The gaffer is heard and read once, under the crew buttons: not in a second box over the picture as well. */
+body:has(.ticket-run.pit-team.bc-shift.tele-job) #gaffer-subtitle{display:none!important}
+/* Sideways the errors stay on the same line as the speed. */
+@media(max-height:460px){.ticket-run .pt-gauge{white-space:nowrap}}

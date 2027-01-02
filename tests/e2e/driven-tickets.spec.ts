@@ -33,3 +33,15 @@ test('Escape and Back go to the courses and leave nothing running',async({page})
  await open(page,{});await startTicket(page,'forklift','practice');await run(page).locator('[data-tr=start]').click();await page.keyboard.press('Escape');await expect(yard(page)).toHaveAttribute('data-mode','hub');await expect(run(page)).toHaveCount(0);
  await startTicket(page,'forklift','practice');await run(page).locator('[data-pt=exit]').click();await expect(yard(page)).toHaveAttribute('data-mode','hub');expect(await saved(page)).toEqual({});
 });
+test('the forklift stick means the same from start to finish, in every view, forwards and backwards',async({page})=>{
+ test.setTimeout(300_000);await page.setViewportSize({width:390,height:844});await page.addInitScript(()=>localStorage.setItem('loadout.crew-speed.v1','3'));await open(page,{forklift:{practice:done,assessment:done}});await startTicket(page,'forklift','contract');const r=run(page);
+ // The crew pick the tall load up. It is the one nobody can see past, so it is driven backwards.
+ await r.locator('[data-tr=start]').click();await r.locator('[data-pt=crew-next]').click();await expect(r).toHaveAttribute('data-part','out',{timeout:90_000});await expect(r).toHaveAttribute('data-assist','false',{timeout:30_000});
+ const now=()=>r.evaluate(e=>{const d=(e as HTMLElement).dataset;return {steer:Number(d.fork!.split(',')[5]),speed:Number(d.fork!.split(',')[4]),facing:Math.abs(Number(d.facing)),view:d.view};});
+ for(const view of ['chase','cab','forks','top'])for(const go of ['s','w']){
+  await expect(r).toHaveAttribute('data-view',view);await page.keyboard.down(go);await page.waitForTimeout(go==='s'?1900:900);
+  // Let go of the wheel and take it again, which is when it used to change over.
+  for(const [key,side] of [['d',1],['a',-1]] as const){await page.keyboard.down(key);await expect.poll(async()=>(await now()).steer*side,{message:view+' '+go+' '+key}).toBeGreaterThan(.1);await page.keyboard.up(key);await page.waitForTimeout(250);}
+  if(view==='chase')expect((await now()).facing).toBeLessThan(1);await page.keyboard.up(go);if(go==='w')await r.locator('[data-pt=view]').click();
+ }
+});

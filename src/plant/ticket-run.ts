@@ -7,10 +7,10 @@ import {CAR_PARK_ASSETS} from '../site-service/car-park-assets';
 import {Copies} from '../nye/crew-instancing';
 import {compactPlantProp,loadPlantArt} from './native-plant';
 import {CREW_ROW,CrewTurn,crewPad} from './crew-turn';
-import {DriveControls,NEW_SHOT,placeSoundPanel} from './drive-controls';
+import {DRIVE_PAD,DriveControls,NEW_SHOT,placeSoundPanel} from './drive-controls';
 import type {Pt,Solid} from './forklift-motion';
 import {WayMarker,type Shot} from './platform-view';
-import {BRIEFS,FAULTS,coneLands,coneSolid,failed,faultLines,type Fault} from './ticket-plan';
+import {BRIEFS,FAULTS,coneLands,coneSolid,failed,faultLines,type Driven,type Fault} from './ticket-plan';
 import type {Course,Stage} from './training';
 import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
@@ -26,8 +26,11 @@ export type TicketHost={
  next(stage:Stage):void;leave():void;
 };
 const STAGE_NAME:Record<Stage,string>={practice:'PRACTICE',assessment:'ASSESSMENT',contract:'ADVANCED SHIFT'},WON:Record<Stage,string>={practice:'Assessment unlocked',assessment:'Ticket earned',contract:'Advanced shift done'};
+const NAMES:Record<Driven,string>={forklift:'forklift',scissor:'scissor lift',telehandler:'telehandler'};
 const NOT_REAL='<p class="tr-warning">Not a real operator qualification.</p>';
 const clock=(s:number)=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+/** One model on its feet, middle at nought, welded so that many can be drawn. */
+export async function standing(url:string){const g=await loadPlantArt(url);compactPlantProp(g,true);g.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});const b=new T.Box3().setFromObject(g),c=b.getCenter(V(0,0,0));g.position.x-=c.x;g.position.y-=b.min.y;g.position.z-=c.z;const o=new T.Group();o.add(g);return o;}
 /** Cones that go over when they are hit, and stay over. */
 export class Cones{
  private at:{p:Pt;root:T.Group;down:number;to:Pt}[]=[];private copies:Copies;
@@ -45,16 +48,16 @@ export abstract class TicketRun{
  protected phase:'brief'|'run'|'done'='brief';protected faults:Fault[]=[];/** the crew drove some of it */protected helped=false;/** seconds since the picture opened, and seconds driven */protected time=0;protected clock=0;/** seconds since it ended */protected after=0;protected passed=false;
  protected cut=true;protected viewAt=0;protected holding=false;protected pointers=new Set<number>();protected readonly reduced:boolean;protected dead=false;
  protected abstract readonly views:readonly string[];
- private readonly quality:JobQuality;private readonly abort=new AbortController();private readonly observer:ResizeObserver;private raf=0;private last=0;private eye=V(0,6,-8);private target=V(0,1,0);private wantedEye=V(0,0,0);private wantedTarget=V(0,0,0);private note='';private noteTime=0;private bad=false;private words='';private gaugeWas='';private soundOpen=false;private card=false;private result:ReturnType<TicketHost['record']>|null=null;private holdWas='';
- constructor(container:HTMLElement,protected readonly host:TicketHost,protected readonly machine:'forklift'|'scissor',exposure:number){
+ private readonly quality:JobQuality;private readonly abort=new AbortController();private readonly observer:ResizeObserver;private raf=0;private last=0;private eye=V(0,6,-8);private target=V(0,1,0);private wantedEye=V(0,0,0);private wantedTarget=V(0,0,0);private note='';private noteTime=0;private bad=false;private words='';private gaugeWas='';private soundOpen=false;private card=false;private result:ReturnType<TicketHost['record']>|null=null;private holdWas='';private raised=0;
+ constructor(container:HTMLElement,protected readonly host:TicketHost,protected readonly machine:Driven,exposure:number,/** the levers this machine has */pad=DRIVE_PAD){
   const {audio,course}=host;this.reduced=host.reduced||matchMedia('(prefers-reduced-motion: reduce)').matches;
   this.root.className='bc-shift pit-team lamp-focus ticket-run';Object.assign(this.root.dataset,{job:'plant-ticket',machine,stage:course.stage});
   this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to courses">‹ Back</button><div><small>TRAINING YARD · '+STAGE_NAME[course.stage]+'</small><h2>'+course.title+'</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Venue'],['sfxVolume','Machines'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
-   +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="tr-sign" hidden></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()
+   +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="tr-sign" hidden></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad(pad)
    +'<button type="button" class="sl-clamp" data-tr-hold aria-label="Hold" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle class="sl-turn" cx="50" cy="50" r="45" pathLength="100"/></svg><b></b><small>HOLD<kbd>SPACE</kbd></small></button><div class="sl-card tr-card" hidden></div>';
   this.view=this.q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,this.q('.pt-voice'));
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{throws:true});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:exposure});this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D training yard with a '+(machine==='forklift'?'forklift':'scissor lift'));this.view.append(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{throws:true});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:exposure});this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D training yard with a '+NAMES[machine]);this.view.append(this.renderer.domElement);
   this.quality=new JobQuality('ticket-'+machine,this.renderer,this.scene,1.5,()=>this.resize());
   container.append(this.root);const signal=this.abort.signal;
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.phase==='run',manual:()=>this.manual(),press:k=>this.press(k),escape:()=>this.press('exit'),leaving:()=>this.letGo()});
@@ -135,13 +138,16 @@ export abstract class TicketRun{
   else if(!r)setHtml(card,'<h3>That is how it goes</h3><p>The crew drove some of that, so it does not count towards your ticket. Your turn.</p><div>'+button('again','Drive it yourself',true)+button('leave','Courses')+'</div>'+NOT_REAL);
   else setHtml(card,'<h3>✓ '+WON[this.stage]+'</h3><p>'+clock(this.clock)+' · '+(this.faults.length?this.faults.length+' error'+(this.faults.length===1?'':'s'):'not a scratch')+(r.reward?' · <b class="tr-reward">+'+r.reward+' hire credits</b>':'')+'</p>'+list+(r.saved?'':'<p>Progress could not be saved on this device.</p>')+'<div>'+(r.next?button('next',r.next==='assessment'?'Take the assessment':'Advanced shift',true):'')+button('again','Do it again')+button('leave','Courses')+'</div>'+NOT_REAL);
  }
- private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
+ private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;if(this.raised){this.raised=0;this.camera.clearViewOffset();}this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
+ /** Upright, the levers fill the bottom of the screen, so the picture sits a little higher: how much, in screens. */
+ protected raise(){return this.tall&&this.phase==='run'&&this.viewAt===0?.055:0;}
  protected get tall(){return this.camera.aspect<.8;}
  /** How quickly the picture follows; a fixed view follows at once. */
  protected follow(){return 7;}
  private frame(dt:number){
   const v=this.shot();if(!this.controls.looking&&Math.max(this.wantedEye.distanceTo(v.eye),this.wantedTarget.distanceTo(v.target))>NEW_SHOT)this.cut=true;this.wantedEye.copy(v.eye);this.wantedTarget.copy(v.target);
   const k=this.cut?1:1-Math.exp(-dt*this.follow());this.cut=false;this.eye.lerp(v.eye,k);this.target.lerp(v.target,k);this.camera.position.copy(this.eye);this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov=lerp(this.camera.fov,v.fov,k);this.camera.updateProjectionMatrix();}
+  const up=this.raise();if(up!==this.raised){const w=this.view.clientWidth,h=this.view.clientHeight;this.raised=Math.abs(up-this.raised)<.002||k===1?up:lerp(this.raised,up,k);if(this.raised)this.camera.setViewOffset(w,h,0,this.raised*h,w,h);else this.camera.clearViewOffset();}
  }
  private readonly loop=()=>{
   if(this.dead)return;this.raf=requestAnimationFrame(this.loop);const now=performance.now(),dt=this.last?clamp((now-this.last)/1000,0,.3):0;this.last=now;if(document.hidden)return;
@@ -149,10 +155,10 @@ export abstract class TicketRun{
   if(this.phase==='done'&&!this.card&&this.after>(this.passed?2.6:1.3)){this.card=true;this.hud();}
   this.draw(dt);
   const run=this.phase==='run',words=this.noteTime>0?this.note:run?this.guide():'';if(words!==this.words){this.words=words;const e=this.q('.pt-step');e.textContent=words;e.classList.toggle('bad',this.noteTime>0&&this.bad);}
-  if(run){const {limit}=this.host.course,g=[...this.gauge(),'ERRORS '+this.faults.length+(Number.isFinite(limit)?' / '+limit:'')].map(t=>'<span>'+t+'</span>').join(' ');if(g!==this.gaugeWas){this.gaugeWas=g;this.q('.pt-gauge').innerHTML=g;}}
+  if(run){const {limit}=this.host.course,g=[...this.gauge(),/* practice fails nobody, so nobody is counting */...Number.isFinite(limit)?['ERRORS '+this.faults.length+' / '+limit]:[]].map(t=>'<span>'+t+'</span>').join(' ');if(g!==this.gaugeWas){this.gaugeWas=g;this.q('.pt-gauge').innerHTML=g;}}
   const h=run?this.holdFor():null,b=this.q('.sl-clamp'),key=h?h.text+h.done.toFixed(2):'';if(key!==this.holdWas){this.holdWas=key;b.hidden=!h;if(h){b.querySelector('b')!.textContent=h.text;b.setAttribute('aria-label','Hold: '+h.text.toLowerCase());b.querySelector<SVGElement>('.sl-turn')!.style.strokeDashoffset=String(100-h.done*100);}else this.pointers.clear();}
   if(this.soundOpen)placeSoundPanel(this.root);
-  this.frame(dt);const to=run?this.goal():null;if(to)this.way.show(to,to.text,this.camera,this.view.clientWidth,this.view.clientHeight,this.view.clientWidth>this.view.clientHeight?244:0);else this.way.hide();
+  this.frame(dt);const to=run?this.goal():null,said=this.q('.pt-voice');/* what is being said comes first: the label stays under it */if(to&&!said.hidden){const t=said.parentElement!;this.way.top=t.offsetTop+said.offsetTop+said.offsetHeight;}else this.way.top=0;if(to)this.way.show(to,to.text,this.camera,this.view.clientWidth,this.view.clientHeight,this.view.clientWidth>this.view.clientHeight?244:0);else this.way.hide();
   this.quality.frame();this.renderer.render(this.scene,this.camera);Object.assign(this.root.dataset,{clock:this.time.toFixed(3),ran:this.clock.toFixed(1),calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles),rendered:'true'});
  };
  destroy(){if(this.dead)return;this.dead=true;cancelAnimationFrame(this.raf);this.quiet();this.voice.destroy();this.abort.abort();this.observer.disconnect();const {audio}=this.host;audio.stopAllYard({fade:.15});audio.setAmbience(null,{fade:.4});audio.setMusicCue('menu');this.scrap();this.quality.end();this.scene.environment?.dispose();this.scene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();});this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}

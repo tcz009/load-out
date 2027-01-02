@@ -10,15 +10,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {instantiateEquipment} from '../render/equipment-models';
-import { loadFleetGlb, type FleetGlb } from '../render/fleet-glb';
 import {BARRIER_HALF,FOH_LOADS,FOH_PARK_Z,TELE_CHALLENGES,TELE_SCENARIOS,readTeleProgress,recordTeleProgress,teleScenario,type Phase} from './job';
 import {FOH,TeleShift,YARD,yardEnd} from './tele-shift';
-import {PALLET,T9,forkHeight,forkPoint,type Load} from './tele-motion';
-import {cabEye,createCab} from './cab';
+import {PALLET,T9,forkHeight} from './tele-motion';
+import {LandingGuide,TeleRig,teleEase,teleShot,timberPallet} from './tele-rig';
 import {BOOM_PAD,DriveControls,NEW_SHOT,driveGauge} from '../plant/drive-controls';
-import {at} from '../plant/forklift-motion';
 import {PICTURE} from '../plant/picture-time';
-import {WayMarker,blendShot,type Shot} from '../plant/platform-view';
+import {WayMarker,type Shot} from '../plant/platform-view';
 import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
 import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
@@ -38,8 +36,6 @@ const metal=mat(0x274252), floorMat=mat(0x707c88), yellow=mat(0xffbf31), black=m
 function box(parent:T.Object3D,w:number,h:number,d:number,x:number,y:number,z:number,m:T.Material){
   const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o;
 }
-/** A timber pallet whose slots are where the tines go in. */
-function timber(p:T.Object3D){for(const [x,hx] of PALLET.bearers)box(p,hx*2,PALLET.boards,.82,x,PALLET.boards/2,0,wood);for(let z=-.36;z<=.38;z+=.18)box(p,.96,.04,.14,0,PALLET.boards+.02,z,lightWood);}
 /** Telehandler Crew: six deliveries over a barrier, every one driven and
  * reached by hand on the controls all the plant jobs share. */
 export class TelehandlerSideJob {
@@ -51,11 +47,9 @@ export class TelehandlerSideJob {
   private renderer:T.WebGLRenderer;
   private yard=new T.Group();
   private scenery=new T.Group();
-  /** The machine as it sits, with its nod under braking. */
-  private rig=new T.Group();
   private pallets:T.Group[]=[];
   private fohTransfer=[0,0];private bringing=0;
-  private fleet:FleetGlb|null=null;
+  private rig:TeleRig|null=null;
   private scenario=TELE_SCENARIOS[0];
   private shift=new TeleShift(this.scenario);
   private card:'brief'|'pause'|'result'|''='brief';
@@ -71,12 +65,10 @@ export class TelehandlerSideJob {
   private readonly observers:ResizeObserver;
   private readonly lifetime=new AbortController();
   private done=false;
-  private view:View='chase';private eye=V(0,5,-12);private target=V(0,1,0);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private reach=0;private near=0;private tidied='';private readonly calm:boolean;
-  private nod={at:0,speed:0,last:0};
-  private cab=createCab();private cabGlass:T.MeshStandardMaterial[]=[];
+  private view:View='chase';private eye=V(0,5,-12);private target=V(0,1,0);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private close={reach:0,near:0};private tidied='';private readonly calm:boolean;
   private sceneryShared=new Set<T.Texture>();private borrowed=new Set<Owned>([metal,floorMat,yellow,black,teal,blue,wood,lightWood,caseBlack,caseEdge]);
   private receivers=new T.Group();private pair:T.Group[]=[];private receivingProgress=0;private receivedBarrier=new T.Group();
-  private landing=new T.Group();private landingMat=new T.MeshBasicMaterial({color:0xffce49,transparent:true,opacity:.9,depthWrite:false});private aimLine:T.Mesh;
+  private landing=new LandingGuide();
   private way:WayMarker;
   private words='';private gauge='';private failed=false;
   private viewBox:HTMLElement;
@@ -101,13 +93,11 @@ export class TelehandlerSideJob {
     this.scene.fog=new T.Fog(0xb8c9d4,24,47);
     this.scene.add(new T.HemisphereLight(0xf2faff,0x657688,2.5));
     const sun=new T.DirectionalLight(0xffedd1,2.35);sun.position.set(-8,16,-6);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=15;sun.shadow.camera.bottom=-12;sun.shadow.normalBias=.035;this.scene.add(sun,this.yard);
-    this.rig.rotation.order='YXZ';this.yard.add(this.scenery,this.rig);this.buildYard();
+    this.yard.add(this.scenery);this.buildYard();
     const shade=document.createElement('canvas');shade.width=64;shade.height=64;const ctx=shade.getContext('2d')!;
     const gradient=ctx.createRadialGradient(32,32,8,32,32,32);gradient.addColorStop(0,'rgba(8,15,22,.37)');gradient.addColorStop(1,'rgba(8,15,22,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
     const map=new T.CanvasTexture(shade);this.contactShadow=new T.Mesh(new T.PlaneGeometry(3.8,5.6),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));this.contactShadow.rotation.x=-Math.PI/2;this.contactShadow.position.y=.027;this.yard.add(this.contactShadow);
-    // Where the load would come down now: an outline under it, and a line ahead to steer by.
-    for(const s of [-1,1]){const a=new T.Mesh(new T.PlaneGeometry(PALLET.hx*2+.07,.07),this.landingMat),b=new T.Mesh(new T.PlaneGeometry(.07,PALLET.hz*2+.07),this.landingMat);a.position.z=s*PALLET.hz;b.position.x=s*PALLET.hx;for(const m of [a,b]){m.rotation.x=-Math.PI/2;this.landing.add(m);}}
-    this.aimLine=new T.Mesh(new T.PlaneGeometry(.09,1).rotateX(-Math.PI/2),this.landingMat);this.landing.visible=this.aimLine.visible=false;this.yard.add(this.landing,this.aimLine);
+    this.yard.add(this.landing.root);
     container.append(this.root);this.way=new WayMarker(this.root);
     const signal=this.lifetime.signal;
     this.controls=new DriveControls(this.root,this.viewBox,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>{},press:act=>this.press(act),escape:()=>this.pause(),leaving:()=>{if(this.active)this.pause();}});
@@ -117,17 +107,14 @@ export class TelehandlerSideJob {
     this.observers=new ResizeObserver(()=>this.resize());this.observers.observe(this.viewBox);
     void options.audio.preloadYard?.(['machine.ignition','machine.diesel_idle','machine.diesel_pull','machine.reverse_beep','machine.mast_up','machine.boom_extend','machine.boom_retract','machine.lift_stop','machine.hydraulic_release','machine.forks_in','machine.forks_out','machine.van_horn','machine.engine_stop']);
     this.hud();
-    void loadFleetGlb('T9').then(fleet=>{
-      if(this.done){fleet.dispose();return;}
-      if(!fleet.node('ForkSocket')||!fleet.node('BoomElevation')||!fleet.node('AttachmentTilt')){fleet.dispose();throw Error('The T9 fork rig is unavailable');}
-      this.fleet=fleet;
-      fleet.root.traverse(o=>{if(o instanceof T.Mesh){for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial&&m.name==='glass'&&!this.cabGlass.includes(m))this.cabGlass.push(m);}});
-      fleet.root.add(this.cab.root);fleet.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});this.rig.add(fleet.root);this.setView(this.view);this.hud();
+    void TeleRig.create().then(rig=>{
+      if(this.done){rig.dispose();return;}
+      this.rig=rig;this.yard.add(rig.root);this.setView(this.view);this.hud();
     }).catch(()=>{if(!this.done){this.failed=true;this.hud();}});
     this.resize();
   }
   /** The player has the machine. */
-  private get active(){return Boolean(this.fleet)&&!this.done&&this.card===''&&this.shift.driving;}
+  private get active(){return Boolean(this.rig)&&!this.done&&this.card===''&&this.shift.driving;}
   private field(sel:string){return this.root.querySelector<HTMLElement>(sel)!;}
   private press(act:string){
     if(!this.active)return;
@@ -145,7 +132,7 @@ export class TelehandlerSideJob {
     else if(act==='confirm'){this.shift.confirm();this.settle();}
   }
   private pause(){
-    if(!this.fleet||this.card==='brief'||this.card==='result')return;
+    if(!this.rig||this.card==='brief'||this.card==='result')return;
     this.card=this.card==='pause'?'':'pause';this.controls.clear();this.sound.pause(this.card==='pause');
     if(this.card)this.stalled=this.engine.running;this.hud();if(!this.card)this.root.focus({preventScroll:true});
   }
@@ -157,15 +144,14 @@ export class TelehandlerSideJob {
   private restart(){
     this.sound.pause(false);this.sound.hush();this.engine.stop(false);this.stalled=false;this.controls.clear();this.controls.resetLook();this.controls.creep=false;
     this.options.stopVoice();this.cuePlayed.clear();this.fohTransfer=[0,0];this.bringing=0;this.receivingProgress=0;this.shift=new TeleShift(this.scenario);
-    this.elapsed=0;this.reactions.reset();this.idleSeconds=0;this.resultAge=0;this.praisePending=false;this.nextOptionalAttempt=0;this.nod={at:0,speed:0,last:0};this.reach=0;this.cut=true;
+    this.elapsed=0;this.reactions.reset();this.idleSeconds=0;this.resultAge=0;this.praisePending=false;this.nextOptionalAttempt=0;this.rig?.settle();this.close.reach=0;this.cut=true;
   }
   private chooseScenario(id:string){
     const s=teleScenario(id);this.scenario=s;this.placeBed();this.restart();this.freeScenery();this.scenery.clear();this.receivers=new T.Group();this.pair=[];this.receivedBarrier=new T.Group();this.buildYard();this.card='brief';this.hud();
   }
   private freeScenery(){disposeSceneResources(this.scenery,new Set<T.Material|T.Texture>([metal,floorMat,yellow,black,teal,blue,wood,lightWood,caseBlack,caseEdge,...this.sceneryShared]));this.sceneryShared.clear();}
   private setView(view:View){
-    this.view=view;this.cut=true;this.controls.resetLook();this.cab.root.visible=view==='cab';
-    for(const m of this.cabGlass){m.transparent=view==='cab';m.opacity=view==='cab'?.09:1;m.depthWrite=view!=='cab';m.needsUpdate=true;}
+    this.view=view;this.cut=true;this.controls.resetLook();this.rig?.inside(view==='cab');
   }
   // ---- Play -----------------------------------------------------------------
   /** Everything that happened in the last step: heard, spoken, saved. */
@@ -205,7 +191,7 @@ export class TelehandlerSideJob {
   // ---- What the player is told ----------------------------------------------
   private hud(){
     const s=this.shift,d=this.root.dataset,c=this.scenario,foh=c.surface==='foh',best=this.progress[c.id]?.best;
-    d.phase=s.phase;d.scenario=c.id;d.card=this.card;d.paused=String(this.card==='pause');d.ready=String(Boolean(this.fleet));d.driving=String(this.active);d.camera=this.view;d.precision=String(this.controls.creep);if(foh)d.delivered=String(s.delivered);else delete d.delivered;
+    d.phase=s.phase;d.scenario=c.id;d.card=this.card;d.paused=String(this.card==='pause');d.ready=String(Boolean(this.rig));d.driving=String(this.active);d.camera=this.view;d.precision=String(this.controls.creep);if(foh)d.delivered=String(s.delivered);else delete d.delivered;
     this.field('.pt-drive').hidden=!this.active;this.field('[data-tel-guide]').hidden=this.card!==''||s.phase==='complete';this.field('[data-pt=view]').hidden=!this.active;setHtml(this.field('[data-pt=view]'),'VIEW<span> · '+VIEW_NAMES[this.view]+'</span>');this.field('[data-tel-action=pause]').hidden=!this.active;this.field('[data-tel-handover]').hidden=this.card!==''||s.phase!=='handover';
     this.field('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));
     this.field('[data-tel-title]').textContent=c.title;
@@ -217,7 +203,7 @@ export class TelehandlerSideJob {
     this.field('[data-tel-chooser]').hidden=this.card==='pause';this.field('[data-tel-progress]').textContent=done+' of '+TELE_CHALLENGES.length+' shifts done · '+record;
     this.field('[data-tel-heading]').textContent=this.failed?'Not available':this.card==='pause'?'Paused':this.card==='result'?'Shift done in '+clock(this.elapsed):c.location;
     this.field('[data-tel-text]').textContent=this.failed?'The telehandler model did not load. Go back and try again.':this.card==='pause'?'The machine is stopped where it stands.':this.card==='result'?(this.elapsed<=c.par?'Inside par. ':'')+(s.rough?'Load landed and boom stowed, with a knock or two on the way.':'Load landed and boom stowed. Not a scratch.'):c.description;
-    const go=this.root.querySelector<HTMLButtonElement>('[data-tel-action=go]')!;setText(go,this.card==='pause'?'Carry on':this.card==='result'?'Again':this.fleet?'Start':'Loading…');go.disabled=!this.fleet;go.classList.toggle('main',this.card!=='result');
+    const go=this.root.querySelector<HTMLButtonElement>('[data-tel-action=go]')!;setText(go,this.card==='pause'?'Carry on':this.card==='result'?'Again':this.rig?'Start':'Loading…');go.disabled=!this.rig;go.classList.toggle('main',this.card!=='result');
     this.field('[data-tel-action=restart]').hidden=this.card!=='pause';const next=this.field('[data-tel-action=next]');next.hidden=this.card!=='result';next.classList.toggle('main',this.card==='result');
   }
   private readout(){
@@ -284,11 +270,11 @@ export class TelehandlerSideJob {
     if(c.surface==='foh'){this.buildFohPallet(p,'foh-sound-desk-case',token);this.buildFohPallet(this.pallets[1],'foh-lighting-desk-case',token);}
     else if(c.cargo==='mojo'){this.addArt('mojo-transport-stillage',art,0,.02,0,0,token,[.96,.60,.82]);}
     else if(c.cargo==='trackway'){this.addArt('flooring-heavy-pallet-loaded',art,0,.02,0,0,token,[.96,.60,.82]);}
-    else if(c.cargo==='ballast'){timber(p);this.addArt('festival-ballast',art,0,.13,0,0,token,[.9,.58,.74]);}
+    else if(c.cargo==='ballast'){timberPallet(p,wood,lightWood);this.addArt('festival-ballast',art,0,.13,0,0,token,[.9,.58,.74]);}
     else{
       const model=instantiateEquipment(c.cargo==='rack'?'touring_rack':'flight_large',true);
       model.traverse(o=>{if(o instanceof T.Mesh){for(const m of Array.isArray(o.material)?o.material:[o.material])for(const v of Object.values(m))if(v instanceof T.Texture){this.sceneryShared.add(v);this.borrowed.add(v);}o.geometry=o.geometry.clone();o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();}});
-      timber(p);
+      timberPallet(p,wood,lightWood);
       this.fitArt(model,art,[.88,.64,.70],.14);
     }
   }
@@ -323,7 +309,7 @@ export class TelehandlerSideJob {
     for(const x of [-3,3])this.addArt('mojo-front-barrier',g,x,0,c.target+.7,0,this.artToken+1,[1.3,1.27,.85]);
   }
   private buildFohPallet(p:T.Group,id:string,token:number){
-    timber(p);
+    timberPallet(p,wood,lightWood);
     // Match the catalogue: the actual supplied sound and lighting desk transport GLBs.
     this.addArt(id,p,0,.14,0,0,token,[.88,.36,.70]);
   }
@@ -389,25 +375,9 @@ export class TelehandlerSideJob {
     if(this.camera.aspect<.75)this.camera.setViewOffset(w,h,0,h*.07,w,h);else this.camera.clearViewOffset();this.camera.updateProjectionMatrix();
   }
   // ---- Picture --------------------------------------------------------------
-  private shot():Shot{
-    const s=this.shift,p=s.motion.pose,c=this.scenario,look=this.controls.look,tall=this.camera.aspect<.8,o=(x:number,y:number,z:number)=>{const q=at(p,x,z);return V(q.x,y,q.z);},f=forkPoint(p,T9.forkY,.85),turn=(v:T.Vector3)=>{const q=v.clone();q.x-=p.x;q.z-=p.z;return q.applyAxisAngle(V(0,1,0),look.yaw).add(V(p.x,0,p.z));};
-    if(this.view==='cab'){const e=cabEye(p.heading,p.x,p.z,look.yaw),up=clamp((f.y-.5)*.55,0,1.7);return {eye:e.position,target:e.target.add(V(0,up*1.4-look.pitch*3,0)),fov:(tall?80:64)*look.zoom};}
-    if(this.view==='forks'){const e=o(-2.35,Math.max(1.75,f.y+1.75),f.z-1.6);return {eye:e,target:o(-.1,Math.max(.1,f.y-.15-look.pitch),f.z+.6),fov:(tall?66:56)*look.zoom};}
-    if(this.view==='top'){const n=o(0,0,lerp(2,(f.z+1)/2,this.reach));return {eye:V(n.x,(tall?17:14)*look.zoom,n.z),target:n,fov:50};}
-    if(this.view==='side'){const mid=lerp(1.6,(c.target-p.z+f.z)/2-.6,this.reach),away=(tall?11:9.5)*look.zoom*(1+.18*this.reach),y=lerp(1.2,Math.max(1.2,f.y*.7),this.reach);return {eye:turn(o(-away,y+2+look.pitch*3,mid-1.6)),target:o(0,y,mid),fov:tall?62:44};}
-    // Behind and to the boom side; as the boom goes out the picture comes round to show how far and how high.
-    // Close to the pallet it comes round and up, so the wheel and boom do not hide the forks going in.
-    const back=(tall?10.4:8)*look.zoom,h=p.heading+Math.PI+look.yaw+.44+.24*this.near,e=clamp(.5+.2*this.near+look.pitch*.6,.1,1.35),m=o(-.1,1.1,1.4);
-    const low:Shot={eye:V(m.x+Math.sin(h)*back*Math.cos(e),m.y+Math.sin(e)*back,m.z+Math.cos(h)*back*Math.cos(e)),target:o(tall?-.05:0,tall?.6:.8,tall?2.5:2.8),fov:tall?58:50};
-    if(!this.reach)return low;
-    const bay=c.target-p.z,high=Math.max(f.y,c.targetTop*.6),work:Shot={eye:turn(o((tall?-5.6:-5.2)*look.zoom,high+(tall?3.2:2.5)+look.pitch*3,Math.min(f.z,bay)-(tall?5.2:4.3)*look.zoom)),target:o(-.1,lerp(f.y,c.targetTop+.3,.35)+(tall?0:.1),lerp(f.z,bay,.45)),fov:tall?62:52};
-    return blendShot(low,work,this.reach);
-  }
+  private shot():Shot{return teleShot(this.view,this.shift.motion.pose,this.scenario,this.controls.look,this.camera.aspect<.8,this.close);}
   private frame(dt:number){
-    // The working view comes in only when the boom is really the job: past the angle it may travel at, or going out.
-    // It also shows the finished drop.
-    const p=this.shift.motion.pose,want=!this.shift.motion.stowed||!this.shift.driving?1:0;this.reach=this.calm?want:clamp(this.reach+clamp(want-this.reach,-.9*dt,.9*dt),0,1);
-    const s=this.shift,close=s.phase==='carry'||s.phase==='collect'&&s.motion.entry(s.job).inserted>-1.9?1:0;this.near=this.calm?close:clamp(this.near+clamp(close-this.near,-.8*dt,.8*dt),0,1);
+    const p=this.shift.motion.pose;teleEase(this.close,this.shift,dt,this.calm);
     // From the side, the yard's own clutter would stand in front of the job; from above, the roof would.
     const seen=this.view+this.scenery.children.length;if(seen!==this.tidied){this.tidied=seen;for(const m of this.scenery.children){if(m.name==='roof'||m.name==='foh-deck-sign')m.visible=this.view!=='top';else if(m.position.x<-5&&(m.position.y>.1||m instanceof T.Group))m.visible=this.view!=='side';}}
     const v=this.shot(),limit=yardEnd(this.scenario)-.4;if(this.scenario.surface==='arena')v.eye.z=Math.min(v.eye.z,limit);
@@ -419,33 +389,16 @@ export class TelehandlerSideJob {
   /** Puts the model, the loads and the painted aids where the shift says they are. */
   private pose(dt:number){
     const s=this.shift,m=s.motion,p=m.pose,c=this.scenario;
-    // It leans on its springs as it picks up speed and as it stops.
-    const n=this.nod,pull=dt>0?clamp((p.speed-n.last)/dt,-4,4):0;n.last=p.speed;for(let left=Math.min(dt,.3);left>1e-4;){const d=Math.min(1/60,left);n.speed+=((-pull*.0055-n.at)*95-n.speed*11)*d;n.at+=n.speed*d;left-=d;}
-    this.rig.position.set(p.x,0,p.z);this.rig.rotation.set(this.calm?0:n.at,p.heading,0);
-    const fleet=this.fleet;if(fleet){
-      const angle=p.lift*Math.PI/180;fleet.rotate('BoomElevation','x',-angle);for(let i=0;i<2;i++)fleet.translate('Extension_'+i,'z',T9.slide/2*p.reach);fleet.rotate('AttachmentTilt','x',angle-p.tilt);this.cab.wheel.rotation.z=p.steer*2.2;
-      for(const w of fleet.wheels){fleet.rotate(w.wheel.name,'x',p.roll);if(w.steer)fleet.rotate(w.steer.name,'y',p.steer*T9.maxSteer*(w.rear?T9.rearSteer:-1));}
-    }
+    this.rig?.pose(p,dt,this.calm);
     if(this.contactShadow){this.contactShadow.position.set(p.x,.027,p.z);this.contactShadow.rotation.z=p.heading;this.contactShadow.visible=!this.renderer.shadowMap.enabled;}
-    this.rig.updateMatrixWorld(true);
-    s.loads.forEach((l,i)=>this.place(this.pallets[i],l,l===m.load));
-    const spot=s.phase==='carry'&&this.card===''?s.landing():null;this.landing.visible=this.aimLine.visible=!!spot;
-    if(spot){
-      this.landing.position.set(spot.x,spot.y+.022,spot.z);this.landing.rotation.y=spot.yaw;const off=Math.abs(s.aim()),good=p.reach>.02?spot.ok:off<.3;this.landingMat.color.set(good?0x5dff9b:0xffce49);
-      const from=m.load!,far=Math.max(.2,(c.barrier-BARRIER_HALF-from.z-PALLET.hz)/Math.max(.3,Math.cos(p.heading)));this.aimLine.visible=p.reach<.02&&from.z+PALLET.hz<c.barrier-.6&&Math.cos(p.heading)>.3;this.aimLine.scale.z=far;this.aimLine.rotation.y=p.heading;this.aimLine.position.set(from.x+Math.sin(p.heading)*(PALLET.hz+far/2),.03,from.z+Math.cos(p.heading)*(PALLET.hz+far/2));
-    }
+    s.loads.forEach((l,i)=>{const g=this.pallets[i];if(this.rig)this.rig.place(g,l,l===m.load?p:null);else g.position.set(l.x,l.y,l.z);});
+    this.landing.show(s,this.card==='');
     if(c.cargo==='mojo'){
       const t=this.receivingProgress,approach=Math.min(1,t/.24),carry=Math.max(0,(t-.24)/.76);
       for(const [i,person] of this.pair.entries()){const side=i?1:-1;person.position.set(side*lerp(1.7,.72,approach),0,c.target+.8*(1-approach)+carry*2.65);person.rotation.y=t>.24?-side*Math.PI/2:Math.PI;}
       this.receivedBarrier.visible=t>=.24;this.receivedBarrier.position.set(0,lerp(c.targetTop,.04,carry),c.target+carry*2.65);
       this.root.dataset.handover=t>=1?'received':s.phase==='handover'?'awaiting':t>0?'moving':'waiting';
     }else delete this.root.dataset.handover;
-  }
-  private place(g:T.Group,l:Load,held:boolean){
-    if(!held){g.position.set(l.x,l.y,l.z);g.rotation.set(0,l.yaw,0);return;}
-    // On the forks it leans and nods with the machine.
-    const p=this.shift.motion.pose,c=Math.cos(p.heading),s=Math.sin(p.heading),dx=l.x-p.x,dz=l.z-p.z,yaw=l.yaw-p.heading;
-    g.position.set(dx*c-dz*s,l.y,dx*s+dz*c);this.rig.localToWorld(g.position);g.quaternion.copy(this.rig.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(-(l.pitch??0)*(Math.cos(yaw)<0?-1:1),yaw,0,'YXZ')));
   }
   update(dt:number,raw=dt){
     if(this.done||document.hidden||!Number.isFinite(raw)){this.idleSeconds=0;return;}
@@ -481,10 +434,10 @@ export class TelehandlerSideJob {
     if(this.elapsed>=this.nextOptionalAttempt&&this.idleSeconds>=35){this.nextOptionalAttempt=this.elapsed+5;this.reactions.easterIdle({idleSeconds:this.idleSeconds,safe,workAvailable:true,paused:false,timed:false},this.elapsed,play);}
   }
   destroy(){
-    if(this.done)return;this.done=true;this.engine.stop(false);this.sound.dispose();this.lifetime.abort();this.observers.disconnect();this.options.stopVoice();if(this.fleet)this.fleet.dispose();else disposeSceneResources(this.cab.root);
+    if(this.done)return;this.done=true;this.engine.stop(false);this.sound.dispose();this.lifetime.abort();this.observers.disconnect();this.options.stopVoice();this.rig?.dispose();
     this.freeScenery();this.scenery.clear();
     if(this.contactShadow)disposeSceneResources(this.contactShadow);this.contactShadow=null;
-    this.fleet=null;this.cabGlass=[];this.pair=[];this.pallets=[];this.receivers.clear();this.receivedBarrier.clear();
-    this.yard.clear();disposeSceneResources([this.scene,this.landing,this.aimLine]);this.scene.clear();releaseBorrowedResources(this.borrowed);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();this.root.replaceChildren();
+    this.rig=null;this.pair=[];this.pallets=[];this.receivers.clear();this.receivedBarrier.clear();
+    this.yard.clear();disposeSceneResources([this.scene,this.landing.root]);this.scene.clear();releaseBorrowedResources(this.borrowed);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();this.root.replaceChildren();
   }
 }

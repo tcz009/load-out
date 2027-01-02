@@ -7,16 +7,19 @@ import type {Spot} from '../scissor/scissor-motion';
  * they are asked, and what counts as an error. Pure data and arithmetic. The
  * ticket ids, stages, error limits and saves all stay in training.ts.
  * Game fun, not training. */
-export const DRIVEN:readonly TicketId[]=['forklift','scissor'];
-export const isDriven=(id:TicketId)=>DRIVEN.includes(id);
+export const DRIVEN=['forklift','scissor','telehandler'] as const satisfies readonly TicketId[];
+export type Driven=typeof DRIVEN[number];
+export const isDriven=(id:TicketId):id is Driven=>(DRIVEN as readonly TicketId[]).includes(id);
 /** Everything here that is ours until Tommy says so. */
 export const GUESSES={
- /** GUESS: seconds of holding still before the platform may go up, and how far the bubble may wander while it counts. */
+ /** GUESS: seconds of standing still before the platform may go up, and how far the bubble may wander while it counts. It counts by itself. */
  steady:1.3,bubble:.34,
  /** GUESS: metres and radians off the mark that still count as on it. */
  mark:{practice:.36,assessment:.3,contract:.26} as Record<Stage,number>,square:.24,
  /** GUESS: metres a second at which touching something solid counts as a hit. Slower is a nudge. */
  knock:.25,
+ /** GUESS: and how fast the boom may be moving when it touches something. */
+ boomKnock:.3,
 } as const;
 /** The one wording for every error, so the card and the prompt always agree. */
 export const FAULTS={
@@ -40,9 +43,11 @@ export function coneLands(cone:Pt,from:Pt,solids:readonly Solid[]):Pt{
 /** Three flight cases banded on a pallet: the pallet is the one under the bar
  * stock, the height is measured on the case model. Taller than the driver's eye. */
 export const CASES:CargoProfile={...POP_CARGO,hx:.62,hz:.507,height:2.04,loaded:2.04};
+/** Two of them: the driver sees over the top, so it can be driven forwards all the way. */
+export const CASES2:CargoProfile={...CASES,height:1.41,loaded:1.41};
 export const SUBS={hx:.615,hz:.485,h:1.62} as const;
 export type YardBlock={kind:'cases'|'subs';x:number;z:number};
-export type ForkCourse={start:{x:number;z:number;heading:number};load:Pt;mark:Pt;/** middle of the machine's own box */park:Pt;/** corner where it swings, and the end of the lane */turn:Pt;end:Pt;cones:readonly Pt[];blocks:readonly YardBlock[];walk:Walkway|null};
+export type ForkCourse={/** what is on the pallets */cargo:CargoProfile;start:{x:number;z:number;heading:number};load:Pt;mark:Pt;/** middle of the machine's own box */park:Pt;/** corner where it swings, and how far back it goes */turn:Pt;end:Pt;cones:readonly Pt[];blocks:readonly YardBlock[];walk:Walkway|null};
 export const YARD={x0:-11.5,x1:11.5,z0:-5.6,z1:7.8} as const;
 export const PICK=.096,CARRY=PICK+TRAVEL.load;
 /** Machine origin behind the middle of a load it has right on, and its axle likewise. */
@@ -51,20 +56,24 @@ const axleAt=(load:Pt):Pt=>({x:load.x,z:load.z-REACH});
 const LANE=-1.2;
 /** Cones either side of the lane: all along the far side, and on the near side only where nothing has to swing in. */
 const lane=(half:number,far:readonly number[],near:readonly number[]):Pt[]=>[...far.map(x=>({x,z:LANE-half})),...near.map(x=>({x,z:LANE+half}))];
-const flip=(c:ForkCourse):ForkCourse=>{const m=(p:Pt):Pt=>({x:-p.x,z:p.z});return {start:{...m(c.start),heading:-c.start.heading},load:m(c.load),mark:m(c.mark),park:m(c.park),turn:m(c.turn),end:m(c.end),cones:c.cones.map(m),blocks:c.blocks.map(b=>({...b,...m(b)})),walk:c.walk&&{...c.walk,from:m(c.walk.from),to:m(c.walk.to)}};};
+const flip=(c:ForkCourse):ForkCourse=>{const m=(p:Pt):Pt=>({x:-p.x,z:p.z});return {cargo:c.cargo,start:{...m(c.start),heading:-c.start.heading},load:m(c.load),mark:m(c.mark),park:m(c.park),turn:m(c.turn),end:m(c.end),cones:c.cones.map(m),blocks:c.blocks.map(b=>({...b,...m(b)})),walk:c.walk&&{...c.walk,from:m(c.walk.from),to:m(c.walk.to)}};};
 const base={turn:{x:5,z:LANE},load:{x:5,z:6},mark:{x:-3.6,z:6},park:{x:-3.6,z:-1.6}};
+/** Back out of the row, tail round to the fence, and the nose is pointing down the lane. */
+const BACK:Pt={x:8.2,z:LANE};
+/** The load can be seen over: out, round, and forwards to the mark. Otherwise it goes backwards down the lane. */
+export const forwards=(c:ForkCourse)=>(c.end.x-c.load.x)*(c.load.x-c.mark.x)>0;
 export const FORK_COURSES:Record<Stage,ForkCourse>={
- practice:{...base,start:{x:5,z:-1.6,heading:0},end:{x:-7.9,z:LANE},cones:lane(2,[2,-.6,-3.2,-5.8],[1,-.9]),blocks:[{kind:'cases',x:7.4,z:6},{kind:'subs',x:2.5,z:6.2},{kind:'subs',x:1,z:6.2},{kind:'subs',x:-7.2,z:6.2}],walk:null},
+ practice:{...base,cargo:CASES2,start:{x:5,z:-1.6,heading:0},end:BACK,cones:lane(2,[2,-.6,-3.2,-5.8],[1,-.9]),blocks:[{kind:'cases',x:7.4,z:6},{kind:'subs',x:2.5,z:6.2},{kind:'subs',x:1,z:6.2},{kind:'subs',x:-7.2,z:6.2}],walk:null},
  // The other way round, so the swing is on the other side.
- assessment:flip({...base,start:{x:7.6,z:-2.2,heading:-.5},end:{x:-7.9,z:LANE},cones:lane(1.6,[2.2,.9,-1.9,-5.6],[1.2,-1.75]),blocks:[{kind:'cases',x:7,z:6},{kind:'subs',x:3.1,z:6.2},{kind:'subs',x:1.6,z:6.2},{kind:'cases',x:-5.2,z:6},{kind:'subs',x:-7,z:6.2}],walk:{from:{x:-.45,z:-4.7},to:{x:-.45,z:4.4},wait:3.6,start:.35}}),
- contract:{...base,mark:{x:-4.4,z:6},park:{x:-4.4,z:-1.6},start:{x:2.6,z:-2.2,heading:.5},end:{x:-8.6,z:LANE},cones:lane(1.42,[2.6,1.2,-1.6,-2.8,-6.2],[1.5,-1.75]),blocks:[{kind:'cases',x:6.6,z:6},{kind:'cases',x:3.4,z:6},{kind:'subs',x:1.6,z:6.2},{kind:'cases',x:-5.95,z:6},{kind:'cases',x:-2.85,z:6}],walk:{from:{x:-.2,z:-4.7},to:{x:-.2,z:4.4},wait:2.2,start:.6}},
+ assessment:flip({...base,cargo:CASES2,start:{x:7.6,z:-2.2,heading:-.5},end:BACK,cones:lane(1.6,[2.2,.9,-1.9,-5.6],[1.2,-1.75]),blocks:[{kind:'cases',x:7.2,z:6},{kind:'subs',x:2.75,z:6.2},{kind:'subs',x:1.25,z:6.2},{kind:'cases',x:-5.2,z:6},{kind:'subs',x:-7,z:6.2}],walk:{from:{x:-.45,z:-4.7},to:{x:-.45,z:4.4},wait:3.6,start:.35}}),
+ contract:{...base,cargo:CASES,mark:{x:-4.4,z:6},park:{x:-4.4,z:-1.6},start:{x:4,z:-1.2,heading:.1},end:{x:-8.6,z:LANE},cones:lane(1.42,[2.6,1.2,-1.6,-2.8,-6.2],[1.5,-1.75]),blocks:[{kind:'cases',x:6.6,z:6},{kind:'cases',x:3.4,z:6},{kind:'subs',x:1.6,z:6.2},{kind:'cases',x:-5.95,z:6},{kind:'cases',x:-2.85,z:6}],walk:{from:{x:-.2,z:-4.7},to:{x:-.2,z:4.4},wait:7.5,start:.05}},
 };
 const wall=(id:string,x:number,z:number,hx:number,hz:number):Solid=>({id,x,z,hx,hz,y1:1.1});
 /** Everything that stands still in the yard, at the size it is drawn. */
 export function yardSolids(c:ForkCourse):Solid[]{
  const {x0,x1,z0,z1}=YARD,cx=(x0+x1)/2,cz=(z0+z1)/2,w=(x1-x0)/2,d=(z1-z0)/2;
  return [wall('fence',x0,cz,.24,d),wall('fence',x1,cz,.24,d),wall('fence',cx,z0,w,.24),wall('fence',cx,z1,w,.24),
-  ...c.blocks.map((b,i):Solid=>b.kind==='cases'?{id:'load-'+i,x:b.x,z:b.z,hx:CASES.hx,hz:CASES.hz,y1:CASES.loaded}:{id:'load-'+i,x:b.x,z:b.z,hx:SUBS.hx,hz:SUBS.hz,y1:SUBS.h})];
+  ...c.blocks.map((b,i):Solid=>b.kind==='cases'?{id:'load-'+i,x:b.x,z:b.z,hx:CASES.hx,hz:CASES.hz,y1:c.cargo.loaded}:{id:'load-'+i,x:b.x,z:b.z,hx:SUBS.hx,hz:SUBS.hz,y1:SUBS.h})];
 }
 export type ForkPart='fetch'|'out'|'in'|'set'|'park';
 /** The line the crew drive for each part of the job. */
@@ -134,13 +143,17 @@ export class Steady{
  }
 }
 // ---- What the player is told before they start ----------------------------------
-export const BRIEFS:Record<'forklift'|'scissor',Record<Stage,string>>={
+export const BRIEFS:Record<Driven,Record<Stage,string>>={
  forklift:{
-  practice:'Pick up the cases. You cannot see past them, so reverse out down the lane, then nose in where the banksman wants you. Take your time: nothing here can fail you.',
-  assessment:'Same job, tighter lane, and the crew are walking across it. Three errors and you go again.',
-  contract:'A gap with a load either side, and the crew are busy. Three errors and you go again.'},
+  practice:'Pick up the cases, swing round, take them down through the cones and set them on the mark. The banksman sees you in. Nothing here can fail you.',
+  assessment:'The other way round, closer cones, and the crew are walking across. Three errors and you go again.',
+  contract:'Three cases high this time: you cannot see past them, so go backwards down the lane. Then into a gap with a load either side. Three errors and you go again.'},
+ telehandler:{
+  practice:'Pick the pallet up, bring it round to the yellow line and reach it over the barrier on to the deck. Then park up. Nothing here can fail you.',
+  assessment:'A higher deck and closer cones. Boom down before you drive, and three errors and you go again.',
+  contract:'Higher again, round a tighter corner. Three errors and you go again.'},
  scissor:{
-  practice:'Drive to the yellow box, steady the lift, go up and point one lamp. Then right down, and park it. Nothing here can fail you.',
+  practice:'Drive to the yellow box, let it settle, go up and point one lamp. Then right down, and back it into its box. Nothing here can fail you.',
   assessment:'Further to go, through the cones, and the crew are carrying across. Three errors and you go again.',
   contract:'One gap through the cases, a smaller mark and a lamp that creeps. Three errors and you go again.'},
 };
