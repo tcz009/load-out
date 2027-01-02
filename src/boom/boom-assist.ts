@@ -28,7 +28,7 @@ export function boomFor(p:{x:number;z:number;heading:number},l:Lamp):Aim3|null{
 function levers(p:BoomPose,out:number,round:number,up:number):Partial<BoomInput>{
  const way=p.heading+p.slew,b=basketOf(p),x=Math.sin(way)*out+Math.cos(way)*round,z=Math.cos(way)*out-Math.sin(way)*round,fx=Math.sin(b.heading),fz=Math.cos(b.heading);return {push:x*fx+z*fz,sway:-x*fz+z*fx,lift:up};
 }
-export type AssistTask={park:Park|null;lamp:Lamp|null;hand:LampHand|null;act:Act|null;shift:ShiftPlan;solids:readonly Solid[];/** the crew member crossing, when there is one */crosser:Crosser|null};
+export type AssistTask={park:Park|null;/** where it is put away, when that is not the bay */home?:Spot;lamp:Lamp|null;hand:LampHand|null;act:Act|null;shift:ShiftPlan;solids:readonly Solid[];/** the crew member crossing, when there is one */crosser:Crosser|null};
 /** What the crew are on: one of these is one "next move". */export type Doing='drive'|'up'|'lamp'|'down'|'home';
 export type AssistOut={doing:Doing;input:BoomInput;swing:{pan:number;tilt:number};hold:boolean;thinking:boolean;lost:boolean;/** seconds whoever is about to cross is asked to hold on */stay:number};
 /** How far under its place the basket travels, so nobody's hard hat meets the roof. */
@@ -42,7 +42,7 @@ export class BoomAssist{
  /** `rough` above 1 settles for less exact places: for hands that see a little late, and read where it is to the millimetre: they go a centimetre inside the edge, not on to it */constructor(private rough=1){}
  private parkedOk(p:Place,m:Spot,home:boolean){const e=lineUp(p,m),k=home?.42:.3;return Math.abs(e.across)<=k&&Math.abs(e.along)<=k&&Math.abs(e.yaw)<=(home?.3:.2);}
  next(dt:number,m:BoomMotion,t:AssistTask):AssistOut{
-  const zero:BoomInput={throttle:0,steer:0,lift:0,sway:0,push:0,reach:0},out:AssistOut={doing:'drive',input:zero,swing:{pan:0,tilt:0},hold:false,thinking:false,lost:this.lost,stay:0},p=m.pose,home=!t.park,base:Spot=t.park??BAY,both=home||!!t.park?.both,flip=both&&Math.abs(lineUp(p,base).yaw)>1.85,spot=flip?turned(base):base;
+  const zero:BoomInput={throttle:0,steer:0,lift:0,sway:0,push:0,reach:0},out:AssistOut={doing:'drive',input:zero,swing:{pan:0,tilt:0},hold:false,thinking:false,lost:this.lost,stay:0},p=m.pose,home=!t.park,base:Spot=t.park??t.home??BAY,both=home||!!t.park?.both,flip=both&&Math.abs(lineUp(p,base).yaw)>1.85,spot=flip?turned(base):base;
   const want=t.lamp?boomFor(p,t.lamp):null,good=!!t.lamp&&seat(p,t.lamp,this.rough>1?-.01:0).ok,there=this.parkedOk(p,spot,home)||!!t.lamp&&!m.folded&&!!want||good;
   if(!there||home){if(!m.folded){out.doing='down';this.landed=true;out.input={...zero,...this.fold(p)};
     // On the way down they look where to go next, and whoever is about to cross there waits for the machine to be away.

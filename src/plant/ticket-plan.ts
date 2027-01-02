@@ -7,7 +7,7 @@ import type {Spot} from '../scissor/scissor-motion';
  * they are asked, and what counts as an error. Pure data and arithmetic. The
  * ticket ids, stages, error limits and saves all stay in training.ts.
  * Game fun, not training. */
-export const DRIVEN=['forklift','scissor','telehandler'] as const satisfies readonly TicketId[];
+export const DRIVEN=['forklift','scissor','telehandler','cherry'] as const satisfies readonly TicketId[];
 export type Driven=typeof DRIVEN[number];
 export const isDriven=(id:TicketId):id is Driven=>(DRIVEN as readonly TicketId[]).includes(id);
 /** Everything here that is ours until Tommy says so. */
@@ -144,6 +144,10 @@ export class Steady{
 }
 // ---- What the player is told before they start ----------------------------------
 export const BRIEFS:Record<Driven,Record<Stage,string>>={
+ cherry:{
+  practice:'Drive in to the marked spot, swing the basket up to the lamp and see to it by hand. Then fold it right down and park it. Nothing here can fail you.',
+  assessment:'Closer cones, and the crew are walking across. Fold it down before you drive. Three errors and you go again.',
+  contract:'A tighter way in and more to do up there. Three errors and you go again.'},
  forklift:{
   practice:'Pick up the cases, swing round, take them down through the cones and set them on the mark. The banksman sees you in. Nothing here can fail you.',
   assessment:'The other way round, closer cones, and the crew are walking across. Three errors and you go again.',

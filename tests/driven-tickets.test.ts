@@ -52,7 +52,7 @@ describe('both driven tickets',()=>{
    if(walk)for(let u=0;u<=1;u+=.02){const q={x:walk.from.x+(walk.to.x-walk.from.x)*u,z:walk.from.z+(walk.to.z-walk.from.z)*u,hx:PERSON+.3,hz:PERSON+.02,yaw:0};for(const s of rects([...solids,...cones.map(coneSolid)]))expect(overlaps(q,s),stage+' walkway and '+s.id).toBe(false);}
   }});
  it('fail on one error more than the ticket has always allowed, and never in practice',()=>{
-  expect(DRIVEN).toEqual(['forklift','scissor','telehandler']);for(const id of DRIVEN){const two=courseFor(id,'assessment');expect(failed(two,['cone','cone'])).toBe(false);expect(failed(two,['cone','cone','hit'])).toBe(true);expect(failed(courseFor(id,'practice'),Array(50).fill('cone'))).toBe(false);}
+  expect(DRIVEN).toEqual(['forklift','scissor','telehandler','cherry']);for(const id of DRIVEN){const two=courseFor(id,'assessment');expect(failed(two,['cone','cone'])).toBe(false);expect(failed(two,['cone','cone','hit'])).toBe(true);expect(failed(courseFor(id,'practice'),Array(50).fill('cone'))).toBe(false);}
   expect(faultLines(['hit','cone','cone'])).toEqual([{text:'Knocked a cone over',n:2},{text:'Hit something solid',n:1}]);
  });
  it('record in the same save as before, and unlock the same things',()=>{

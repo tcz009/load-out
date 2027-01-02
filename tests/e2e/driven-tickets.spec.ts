@@ -29,6 +29,15 @@ test('the crew can do the whole of it, but that never earns the ticket',async({p
   await run(page).locator('[data-tr=leave]').click();expect(await saved(page)).toEqual(old);
  }
 });
+/** The rest of the yard: one thumb on the stick and one on the levers, then the crew on the hardest one with the phone on its side. */
+const REST=['telehandler','cherry'] as const;
+for(const machine of REST)test(machine+': the assessment by thumb, and the crew can do the last stage',async({page},info)=>{
+ test.setTimeout(480_000);await page.setViewportSize({width:390,height:844});const old={height:{practice:done,assessment:done},[machine]:{practice:done}};await open(page,old);
+ await startTicket(page,machine,'assessment');await driveTicket(page,machine,'assessment','touch');await page.screenshot({path:info.outputPath(machine+'-assessment.png')});await expect(run(page)).toHaveAttribute('data-passed','true');
+ const now=await saved(page);expect(now[machine].assessment.plays).toBe(1);expect(now[machine].practice).toEqual(done);await run(page).locator('[data-tr=leave]').click();
+ await page.setViewportSize({width:844,height:390});await startTicket(page,machine,'contract');await run(page).locator('[data-tr=start]').click();await run(page).locator('[data-pt=crew-whole]').click();
+ await expect(run(page)).toHaveAttribute('data-phase','done',{timeout:240_000});await expect(run(page)).toHaveAttribute('data-passed','true');await expect(run(page)).toHaveAttribute('data-faults','');expect(await saved(page)).toEqual(now);
+});
 test('Escape and Back go to the courses and leave nothing running',async({page})=>{
  await open(page,{});await startTicket(page,'forklift','practice');await run(page).locator('[data-tr=start]').click();await page.keyboard.press('Escape');await expect(yard(page)).toHaveAttribute('data-mode','hub');await expect(run(page)).toHaveCount(0);
  await startTicket(page,'forklift','practice');await run(page).locator('[data-pt=exit]').click();await expect(yard(page)).toHaveAttribute('data-mode','hub');expect(await saved(page)).toEqual({});
