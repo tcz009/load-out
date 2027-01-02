@@ -6,7 +6,9 @@ test('Stadium Pyro Crew: steer a unit onto its tape, match numbers, save and res
  const at=async(stage:string,more:object={})=>{await page.evaluate(([k,s])=>localStorage.setItem(k,s),[KEY,JSON.stringify({version:1,stage,done:[],cue:0,byHand:0,mistakes:0,lit:0,ending:null,hands:false,bang:0,bumps:0,onTime:0,...more})]);await openWorkshopJob(page,'open-stadium-pyro');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});};
  const leave=async()=>{await root.locator('[data-rv="exit"]').first().click();await expect(root).toHaveCount(0);};
  // Hands on: number 13 comes down the ramp, then it is the player's to push. The crew will finish it if asked.
- await at('setup',{hands:true});await expect(root).toHaveAttribute('data-hands','push',{timeout:60000});const metres=async()=>parseFloat((await root.locator('.sp-info b').textContent())!),far=await metres();const stick=(await root.locator('.sp-stick').boundingBox())!;expect(Math.min(stick.width,stick.height)).toBeGreaterThanOrEqual(100);
+ await at('setup',{hands:true});await expect(root).toHaveAttribute('data-hands','push',{timeout:60000});const metres=async()=>parseFloat((await root.locator('.sp-info b').textContent())!);
+ // The pad is drawn one picture before its number is: wait for the number itself.
+ await expect.poll(metres).toBeGreaterThan(0);const far=await metres();const stick=(await root.locator('.sp-stick').boundingBox())!;expect(Math.min(stick.width,stick.height)).toBeGreaterThanOrEqual(100);
  await page.keyboard.down('w');await expect.poll(metres,{timeout:20000}).toBeLessThan(far-.4);await page.keyboard.up('w');await page.screenshot({path:info.outputPath('stadium-hands.png')});await root.locator('[data-pt=crew-next]').click();await expect(root).not.toHaveAttribute('data-done','0',{timeout:60000});await leave();
  // Just watching: the number on the chip is the only one the van will give up.
  await at('setup',{done:['flame-13','flame-11','flame-15','flame-12'],byHand:4});
