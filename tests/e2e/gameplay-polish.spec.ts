@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {boot,openWorkshopJob,openLocker} from './helpers';
+import {boot,openWorkshopJob,openLocker,openSetup} from './helpers';
 import {finishStrike,ledgerState,operation,operateAndStrike} from './creative-show-helpers';
 import {CORE_DEPARTMENTS} from '../../src/venues/creative-career';
 test.use({serviceWorkers:'block'});
@@ -29,7 +29,7 @@ test('starter park career earns one settlement after strike, ledger persists and
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:320,height:568});await page.addInitScript(({core})=>{localStorage.setItem('loadout.event-builder.training.v1',JSON.stringify(core));localStorage.setItem('loadout.save.v1',JSON.stringify({version:1,stars:{L001:3}}));},{core:CORE_DEPARTMENTS});
  await boot(page);await openWorkshopJob(page,'open-own-event');const root=page.getByTestId('creative-event'),action=(a:string)=>root.locator('[data-ce-action="'+a+'"]'),field=(n:string)=>root.locator('[data-ce="'+n+'"]');
  await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});await expect(root).toHaveAttribute('data-career-unlocked','true');await expect(root.locator('.ce-management')).not.toHaveAttribute('open','');await page.screenshot({path:info.outputPath('simplified-mobile-start.png')});
- await action('career').click();await expect.poll(()=>root.locator('.ce-build').evaluate(e=>e.clientHeight)).toBeGreaterThanOrEqual(80);await action('instant').click();
+ await openSetup(page);await action('career').click();await expect(root.locator('.ce-setup')).not.toHaveAttribute('open');await expect.poll(()=>root.locator('.ce-build').evaluate(e=>e.clientHeight)).toBeGreaterThanOrEqual(80);await openSetup(page);await action('instant').click();
  const place=async(id:string,x:number,z:number)=>{await root.locator('[data-ce-action=pick][data-id='+id+']').click();await field('x').fill(String(x));await field('x').press('Tab');await field('z').fill(String(z));await field('z').press('Tab');await action('confirm-target').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});};
  await place('set-lounge',0,-12);await action('focus').click();await root.locator('.ce-view canvas').click();await expect(root.locator('.ce-selected')).toBeVisible();await expect(field('selected')).toContainText('Live lounge');await action('cancel-view').click();await place('set-power',15,0);await place('set-pit',0,-2);
  const before=await ledgerState(page);
