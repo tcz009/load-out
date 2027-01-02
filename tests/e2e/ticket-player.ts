@@ -82,7 +82,7 @@ async function driveTele(page:Page,stage:Stage,on:On,tell:Tell){
   Object.assign(m.pose,{x,z,heading,lift,reach,speed,steer,liftRate,reachRate});Object.assign(s.loads[0],{x:lx,z:lz,yaw,y:ly});s.delivered=d.part==='retract'||d.part==='park'?1:0;s.phase=(d.part==='park'?'complete':d.part) as typeof s.phase;m.load=d.carrying==='true'?s.loads[0]:null;
   if(d.part!==part){if(d.part==='park')brain=new TeleAssist(1e9);part=d.part;await say(part);}if(part==='carry'&&reach>.3)await say('reach');if(d.sign)await say('sign-'+d.sign);
   if(was!==d.tele){was=d.tele;since=Date.now();}else if(Date.now()-since>30_000)throw new Error('Stuck: '+JSON.stringify(d));
-  const now=Number(d.clock),o=brain.next(clock<0?.03:Math.max(.005,Math.min(.3,now-clock)),s,{park:c.park,solids:s.solids});clock=now;if(o.lost)throw new Error('No way: '+JSON.stringify(d));
+  const now=Number(d.clock),o=brain.next(clock<0?.03:Math.max(.005,Math.min(.3,now-clock)),s,{park:c.park,solids:s.solids,eased:true});clock=now;if(o.lost)throw new Error('No way: '+JSON.stringify(d));
   await hands.push(o.input.steer,o.input.throttle);await hands.lever(2,'.pt-lift:not(.pt-reach)','r','f',o.input.lift);await hands.lever(3,'.pt-reach','c','z',o.input.reach??0);await page.waitForTimeout(16);
  }}finally{await hands.letGo();}
 }
