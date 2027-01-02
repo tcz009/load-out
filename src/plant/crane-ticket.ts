@@ -120,7 +120,7 @@ export class CraneTicket extends TicketRun{
  protected shot():Shot{
   const m=this.job.m,p=m.pose,tall=this.tall,look=this.controls.look,g=m.hook,s=Math.sin(p.slew),c=Math.cos(p.slew),at=(out:number,right:number,y:number)=>V(s*out-c*right,y,CRANE.slewZ+c*out+s*right);
   if(this.phase==='brief'){const a=this.reduced?.6:.6+Math.sin(this.time*.18)*.14;return {eye:V(Math.sin(a)*(tall?15:12.5),4.6,Math.cos(a)*(tall?15:12.5)),target:V(0,tall?1.2:3.1,0),fov:tall?64:54};}
-  if(this.phase==='done'&&this.passed){const b=this.c.mate,d=Math.hypot(b.x,b.z);return {eye:V(b.x*(1-3.1/d),1.75,b.z*(1-3.1/d)),target:V(b.x+(tall?.35:.8),tall?.75:1.15,b.z),fov:tall?58:46};}
+  if(this.phase==='done'&&this.passed){/* past the deck, not across it */const b=this.c.mate,w=Math.atan2(-b.x,-b.z)+(this.c.deck?1.15:0);return {eye:V(b.x+Math.sin(w)*3.1,1.75,b.z+Math.cos(w)*3.1),target:V(b.x+(tall?.35:.8)*(this.c.deck?Math.cos(w):1),tall?.75:1.15,b.z-(this.c.deck?(tall?.35:.8)*Math.sin(w):0)),fov:tall?58:46};}
   const body=m.hooked?m.load.y+.3:p.h,turn=(v:Shot)=>{if(!look.yaw&&!look.pitch)return v;const d=v.eye.clone().sub(v.target),h=Math.atan2(d.x,d.z)+look.yaw,e=clamp(Math.asin(d.y/d.length())+look.pitch,.04,1.4),n=d.length();v.eye.set(v.target.x+Math.sin(h)*n*Math.cos(e),Math.max(.6,v.target.y+Math.sin(e)*n),v.target.z+Math.cos(h)*n*Math.cos(e));return v;};
   // Every picture looks out along the boom, so right is always right and up is always further out.
   if(this.viewAt===3){const q=at(p.r*.62,0,0);return {eye:at(p.r*.62-.6,0,(tall?21:15)*look.zoom),target:q,fov:50};}
