@@ -66,5 +66,5 @@ export class YardHand{
  }
  /** Down first, then the hands close; and up again only as they come away. */
  *touch(g:Grip,c:number,label:string):Script{yield* this.tween(label,.6+.28*c+(g().lean?.25:0),u=>this.hands(g,c*Math.min(1,u*1.25),false,undefined,u));}
- *release(g:Grip,c:number,label:string,also?:(u:number)=>void):Script{yield* this.tween(label,.4+.23*c+(g().lean?.2:0),u=>{also?.(u);this.hands(g,c*(1-u),false,undefined,Math.max(0,1-u*1.5));});this.hands();}
+ *release(g:Grip,c:number,label:string,also?:(u:number)=>void):Script{yield* this.tween(label,.4+.23*c+.9*Math.max(0,c-2.5)+(g().lean?.2:0),u=>{also?.(u);this.hands(g,c*(1-u),false,undefined,Math.max(0,1-u*1.5));});this.hands();}
 }
