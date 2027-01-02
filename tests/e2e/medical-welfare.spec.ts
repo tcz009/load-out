@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openSetup} from './helpers';
 import {MEDICAL_FIELD_CHECKPOINT} from '../../src/festival/festival-layout';
 test.use({serviceWorkers:'block'});
 test('medical welfare is delivered at the real legacy checkpoint and independently placed in Own Your Event',async({page},info)=>{
@@ -16,7 +16,7 @@ test('medical welfare is delivered at the real legacy checkpoint and independent
  await field.locator('.f2f-head [data-f2f=exit]').click();
  await openWorkshopJob(page,'open-own-event');const root=page.getByTestId('creative-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
- await root.locator('[data-ce-action=instant]').click();
+ await openSetup(page);await root.locator('[data-ce-action=instant]').click();
  const place=async(id:string,name:string,x:number,z:number)=>{await root.locator('[data-ce=search]').fill(name);await root.locator('[data-ce-action=pick][data-id='+id+']').click();await root.locator('[data-ce=x]').fill(String(x));await root.locator('[data-ce=x]').press('Tab');await root.locator('[data-ce=z]').fill(String(z));await root.locator('[data-ce=z]').press('Tab');await root.locator('[data-ce-action=confirm-target]').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});};
  await place('medical-tent','Medical welfare tent',-5,0);await expect(root).toHaveAttribute('data-items','1');
  await place('medical-crew','Medical crew pair',-5,4);await expect(root).toHaveAttribute('data-items','2');

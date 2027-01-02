@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {beforeAll,expect,it,vi} from 'vitest';
-import {COMPLETE,aheadOfYours,finishTask,initialStadiumPyro,nextOff,openTasks,pressCue,stageOf,type StadiumPyroState} from '../src/nye/stadium-pyro-state';
+import {COMPLETE,skipAhead,finishTask,initialStadiumPyro,nextOff,openTasks,pressCue,stageOf,tasksNow,type StadiumPyroState} from '../src/nye/stadium-pyro-state';
 import {BED,FLAMES,SOLID,VAN,gatherAt} from '../src/nye/stadium-pyro-plan';
 import {ROOM} from '../src/nye/match-moves';
 /** The whole of Stadium Pyro by the crew through the real scene: who comes how
@@ -23,7 +23,7 @@ type How='whole'|'next'|'hands'|'cuts';
 async function shift(how:How,only?:string){
  const {StadiumPyroScene}=await import('../src/nye/stadium-pyro-scene');let s:StadiumPyroState={...initialStadiumPyro(how==='whole'?0:57),hands:how==='hands'||how==='cuts'};let idle=0;const mine=new Set<string>();
  const scene=await StadiumPyroScene.create(new FakeEl() as never,s,id=>{s=finishTask(s,id,false);scene.sync(s);}) as unknown as Inside;
- const seen:Record<string,Stage>={},was=new Map<number,T.Vector3>();let rest=0,watch=0;const tall:number[]=[];
+ const seen:Record<string,Stage>={},was=new Map<number,T.Vector3>();let rest=0,watch=0,given='',cuts=0;const fetched:[string,number,boolean][]=[];const tall:number[]=[];
  const step=()=>{
   const name=s.stage;scene.time+=DT;scene.advance(DT);scene.passing?.(DT);const o=seen[name]??={seconds:0,near:9,nearAt:'',fast:0,fastAt:'',kit:9,kitAt:'',solid:0,solidAt:'',units:9,unitsAt:'',mat:9,matAt:'',up:0,upAt:''};o.seconds+=DT;if(o.seconds>LONGEST*(how==='next'?3:1))throw Error('Jammed in '+s.stage+' with '+s.done.length+' done: '+scene.crew.map((a,i)=>(i+1)+(scene.busy.has(a)?'*':'')+(scene.loaded.has(a)?'!':'')+a.root.position.x.toFixed(1)+','+a.root.position.z.toFixed(1)).join(' '));
   const high=scene.crew.map(a=>a.root.position.y),at=scene.crew.map((a,i)=>a.root.visible?new T.Vector3(a.root.position.x+(scene.aside?.[i]?.x??0),0,a.root.position.z+(scene.aside?.[i]?.z??0)):null),say=(p:T.Vector3)=>p.x.toFixed(1)+','+p.z.toFixed(1)+' t'+o.seconds.toFixed(1);
@@ -39,10 +39,13 @@ async function shift(how:How,only?:string){
  };
  while(s.stage!==COMPLETE){
   const stage=stageOf(s)!;
-  if(scene.you)scene.letCrew();
+  if(scene.you){given=[...mine].find(id=>scene.claimed.includes(id))??'';scene.letCrew();}
   if(stage.jobs&&(how==='hands'||how==='cuts')&&!/check|still/.test(stage.id)){const n=nextOff(s,scene.claimed);if(n){scene.begin(n.task,n.yours);if(n.yours)mine.add(n.task.id);}
-   // As the job does it: three and a half seconds of watching, then straight to the player's own next piece.
-   if(how==='cuts'){for(const id of mine)if(s.done.includes(id)||!stage.jobs.length||!scene.claimed.includes(id))mine.delete(id);const rest=aheadOfYours(s,[...mine]);idle=rest.length>1?idle+DT:0;if(idle>3.5){idle=0;was.clear();s=rest.reduce((s,t)=>finishTask(s,t.id,false),s);scene.cut(s);mine.clear();seen[stage.id].seconds+=1.1;}}}
+   // As the job does it: three and a half seconds of watching, then straight to the player's own next piece, the walk to it done in the dark.
+   if(how==='cuts'){if(given&&(s.done.includes(given)||!tasksNow(s).some(t=>t.id===given)))given='';for(const id of mine)if(s.done.includes(id)||!tasksNow(s).some(t=>t.id===id))mine.delete(id);const to=given?null:skipAhead(s,[...mine]);idle=to?idle+DT:0;
+    if(to&&idle>3.5){idle=0;was.clear();if(to!==s){s=to;scene.cut(s);mine.clear();}cuts++;let dark=0;
+     while(!scene.you&&skipAhead(s,[...mine])){const n=nextOff(s,scene.claimed);if(n){scene.begin(n.task,n.yours);if(n.yours)mine.add(n.task.id);}step();dark+=DT;if(dark>40)break;}
+     if(dark)fetched.push([s.stage,dark,!!scene.you]);}}}
   else if(stage.jobs){const open=openTasks(s,scene.claimed);for(const t of how==='next'?scene.claimed.length?[]:open.slice(0,1):open)scene.begin(t);}
   else if(stage.called){if(scene.lineClear&&(watch+=DT)>6){watch=0;scene.fire(s.cue);s=pressCue(s);scene.sync(s);}}
   else if(scene.idle&&(rest+=DT)>1.2){rest=0;const id=stage.id,c=s.cue;
@@ -50,6 +53,9 @@ async function shift(how:How,only?:string){
    if(id==='crew-out')c?scene.crewOut():scene.radioCheck();if(id==='stand-by')c?scene.radioCheck():scene.crewIn();if(id==='stand-back'&&!c)scene.standBack();s=pressCue(s);scene.sync(s);}
   step();if(only&&seen[only]&&s.stage!==only)break;
  }
+ if(how==='cuts'){if(process.env.PYRO)process.stderr.write('> cuts '+cuts+' '+JSON.stringify(fetched)+'\n');
+  // However long the walk, it is over when the light comes back, and the player has the piece in hand.
+  if(!only)expect(fetched.length).toBeGreaterThan(5);for(const [at,dark,ready] of fetched){expect(ready,at).toBe(true);expect(dark,at).toBeLessThan(30);}}
  return seen;
 }
 it('nobody holds on to a place in the queue that the next one has taken',async()=>{

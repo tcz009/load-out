@@ -6,7 +6,7 @@ import {HAND_PAD,HandStick,pressGrade} from './hand-drive';
 import {NYE_CROWD} from './nye-finale-audio';
 import {RUN_ON,STAGES,TASKS,YOU,stageAt,type Job,type Task} from './stadium-pyro-plan';
 import type {HandsEvent,StadiumPyroScene} from './stadium-pyro-scene';
-import {COMPLETE,aheadOfYours,canSneak,finishTask,freeTask,initialStadiumPyro,loadStadiumPyro,marksShown,nextOff,openTasks,outCount,pickMark,pressCue,saveStadiumPyro,sneakIn,stageOf,tasksNow} from './stadium-pyro-state';
+import {COMPLETE,skipAhead,canSneak,finishTask,freeTask,initialStadiumPyro,loadStadiumPyro,marksShown,nextOff,openTasks,outCount,pickMark,pressCue,saveStadiumPyro,sneakIn,stageOf,tasksNow} from './stadium-pyro-state';
 import '../venues/venue-job.css';
 import './riverside.css';
 import './stadium-pyro.css';
@@ -23,6 +23,8 @@ type Call={cue:number;said:number|null;asked:number};
 const TOO_LATE=4.2;
 /** Seconds the crew are watched at it, with nothing for the player to do, before the picture moves on; and how long the van and everybody leaving is. */
 const WATCH=3.5,OFF=9,FADE=350,DARK=750;
+/** Longest walk to the player's next piece that is skipped in the dark, in seconds of the job. */
+const FETCH=40;
 /** Stages where any piece nobody has started can be taken over. */
 const TAKE=['setup','mats','load'];
 const HOW:Record<string,string>={push:'Up to push, down to pull back, sides to steer. Stop it on the tape.',carry:'Walk it over and stop on the tape.',spray:'Find the flame, face it and hold SPRAY till it is out.',rounds:'Walk the rows. Stand by each unit for its tick.'};
@@ -36,7 +38,7 @@ export class StadiumPyroJob{
   host.append(this.root);document.body.classList.add('has-vt-job');
   this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});void audio.preloadYard([NYE_CROWD,LOOP.rolling,LOOP.hiss]).catch(()=>{});
   this.black.className='sp-cut';this.black.setAttribute('role','status');this.view().append(this.black);
-  const on={signal:this.ac.signal};this.stick=new HandStick(this.root,this.ac.signal,()=>!!this.scene?.you&&!this.busy);
+  const on={signal:this.ac.signal};this.stick=new HandStick(this.root,this.ac.signal,/* from the moment it is theirs, even while the light is still coming back */()=>!!this.scene?.you);
   this.crew=new CrewShiftTurn({root:this.root,audio,render:()=>this.render(),move:()=>this.state.stage+this.state.cue+'/'+this.state.done.length,go:()=>this.sinceGo(),cue:()=>this.press(this.state.cue),
    showing:()=>!!stageOf(this.state)?.called,state:()=>{const s=stageOf(this.state);return !s?'done':this.busy||!this.scene?'wait':s.called?'desk':s.cues?'button':'kit';},/* a piece in the player’s own hands does not keep them from handing it over */moving:()=>!!this.scene&&!this.scene.idle&&!this.scene.you,
    kit:all=>{const scene=this.scene!;if(scene.you){scene.letCrew();this.byHand.clear();return;}const open=openTasks(this.state,this.claimed());for(const t of all?open:this.claimed().length?[]:open.slice(0,1))scene.begin(t);}},this.ac.signal);
@@ -79,19 +81,30 @@ export class StadiumPyroJob{
   this.moveOn();
   const scene=this.scene!,stage=stageOf(this.state);if(!stage?.jobs||!this.state.hands||this.busy||this.crew.on)return;
   if(stage.id==='check'){scene.startRounds();return;}if(stage.id==='still-alight'){scene.startRun();return;}
-  const next=nextOff(this.state,this.claimed().filter(id=>tasksNow(this.state).some(t=>t.id===id)));if(!next)return;if(next.yours)this.byHand.add(next.task.id);scene.begin(next.task,next.yours);this.render();
+  this.give();
  }
- /** Nobody plays to stand and watch: a few seconds after the last thing in the player's hands the picture cuts to their next piece, or to the next job. */
+ /** The next piece to whoever's turn it is. */
+ private give(){
+  const next=nextOff(this.state,this.claimed().filter(id=>tasksNow(this.state).some(t=>t.id===id)));if(!next)return;if(next.yours)this.byHand.add(next.task.id);this.scene!.begin(next.task,next.yours);if(!this.busy)this.render();
+ }
+ /** Nobody plays to stand and watch: a few seconds after the last thing in the player's hands the picture cuts to their next piece, already in their hands, or to the next job. */
  private moveOn(){
-  const now=performance.now(),stage=stageOf(this.state),rest=this.state.hands&&!this.busy&&!this.crew.on&&!this.scene!.you&&!document.hidden?aheadOfYours(this.state,[...this.byHand]):[];
-  if(rest.length<2){this.idleFrom=0;return;}if(!this.idleFrom){this.idleFrom=now;return;}if(now-this.idleFrom<WATCH*1000)return;this.idleFrom=0;
-  const s=rest.reduce((s,t)=>finishTask(s,t.id,false),this.state);this.cut(s,s.stage===stage!.id?'The crew bring the next few.':'The crew get the rest done.');
+  const now=performance.now(),s=this.state.hands&&!this.busy&&!this.crew.on&&!this.scene!.you&&!document.hidden?skipAhead(this.state,[...this.byHand]):null;
+  if(!s){this.idleFrom=0;return;}if(!this.idleFrom){this.idleFrom=now;return;}if(now-this.idleFrom<WATCH*1000)return;this.idleFrom=0;
+  this.cut(s,s===this.state?'Yours is ready.':s.stage===this.state.stage?'The crew bring the next few.':'The crew get the rest done.');
  }
  /** Dark, everything where the saved job says, light again. */
  private cut(next:typeof this.state,words:string){
-  const moved=next.stage!==this.state.stage;this.busy=true;this.state=next;saveStadiumPyro(next);this.black.textContent=words;this.black.classList.add('on');this.render();
-  this.timer=window.setTimeout(()=>{if(this.dead)return;this.byHand.clear();this.helped.clear();this.scene!.cut(next);this.message='';
-   this.timer=window.setTimeout(()=>{if(this.dead)return;this.black.classList.remove('on');this.busy=false;if(moved)this.arrive();this.render();},DARK);},FADE);
+  const moved=next.stage!==this.state.stage,same=next===this.state;this.busy=true;this.state=next;saveStadiumPyro(next);this.black.textContent=words;this.black.classList.add('on');this.render();
+  this.timer=window.setTimeout(()=>{if(this.dead)return;if(!same){this.byHand.clear();this.helped.clear();this.scene!.cut(next);}this.message='';
+   const from=performance.now();this.fetch(()=>{this.scene!.reframe();
+    this.timer=window.setTimeout(()=>{if(this.dead)return;this.black.classList.remove('on');this.busy=false;if(moved)this.arrive();this.render();},Math.max(150,DARK-(performance.now()-from)));});},FADE);
+ }
+ /** In the dark, and a little at a time so the phone keeps up: the walk to the player's next piece, until it is in their hands. */
+ private fetch(then:()=>void,left=FETCH){
+  if(this.dead)return;const scene=this.scene!,until=performance.now()+12;if(!this.state.hands||this.crew.on||!skipAhead(this.state,[...this.byHand])){then();return;}
+  while(left>0&&!scene.you&&performance.now()<until){this.give();scene.hurry(.04);left-=.04;}
+  if(left>0&&!scene.you)this.timer=window.setTimeout(()=>this.fetch(then,left),0);else then();
  }
  /** The stick to the scene, and the pad's own words, bar and sounds. */
  private pad(){
@@ -164,7 +177,7 @@ export class StadiumPyroJob{
   if(!sneak)this.timer=window.setTimeout(()=>{if(this.dead||!this.busy)return;this.audio.play('complete');this.cut(next,'And that’s everybody home.');},OFF*1000);
   void scene.sendVan(sneak).then(()=>{if(this.dead||this.state===next)return;clearTimeout(this.timer);this.busy=false;this.audio.play('complete');done();});
  }
- private landed(id:string){const was=this.state.stage;const mine=this.byHand.delete(id)||!this.helped.delete(id)&&this.state.hands&&(/^spot|^tick/.test(id))&&!!this.scene!.you;this.state=finishTask(this.state,id,mine);saveStadiumPyro(this.state);this.audio.play('place');this.scene!.sync(this.state);if(this.state.stage!==was){this.message='';this.arrive();}this.render();}
+ private landed(id:string){const was=this.state.stage;const mine=this.byHand.delete(id)||!this.helped.delete(id)&&this.state.hands&&(/^spot|^tick/.test(id))&&!!this.scene!.you;this.state=finishTask(this.state,id,mine);saveStadiumPyro(this.state);if(!this.busy)this.audio.play('place');this.scene!.sync(this.state);if(this.state.stage!==was){this.message='';this.arrive();}this.render();}
  private restart(){this.crew.turn.off();this.endLoops();this.scene!.destroy();this.scene=undefined;this.state={...initialStadiumPyro(),hands:this.state.hands};saveStadiumPyro(this.state);this.byHand.clear();this.helped.clear();this.message='';this.voice.reset();this.crowd?.abort();clearTimeout(this.timer);this.call=undefined;this.render();void this.open();}
  // ---- picture ------------------------------------------------------------
  private render(){

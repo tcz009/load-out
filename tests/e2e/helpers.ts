@@ -114,3 +114,5 @@ export const outOfReach=(page:Page,buttons:string)=>page.evaluate(q=>{const out:
   if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight){out.push(name+' off the screen '+box);continue;}
   for(const [x,y] of [[.5,.5],[.1,.5],[.9,.5],[.5,.15],[.5,.85]] as const){const at=document.elementFromPoint(r.x+r.width*x,r.y+r.height*y);if(!at||!b.contains(at)){out.push(name+' '+box+' under '+(at?.className||at?.tagName));break;}}}
  return out;},buttons);
+/** Own Your Event keeps Practice or Career, and crew or instant build, folded under one line. */
+export async function openSetup(page: Page){const s=page.locator('.ce-setup');if(await s.getAttribute('open')===null)await s.locator('summary').click();}
