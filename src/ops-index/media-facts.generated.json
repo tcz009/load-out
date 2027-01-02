@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 8f8d5608f9110a45755f1d8f53a8e6d9c2c5e436",
+  "baseCommit": "working-tree based on c727cd08ce94afbe788dcd296f02dc1362366d71",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3374,8 +3374,8 @@
       "src/plant/plant-yard.ts:31",
       "src/power/power-crew.ts:110",
       "src/site-access/access-round.ts:63",
-      "src/site-access/physical-access-round.ts:84",
-      "src/site-access/physical-access-round.ts:96",
+      "src/site-access/physical-access-round.ts:94",
+      "src/site-access/physical-access-round.ts:108",
       "src/site-access/site-access.ts:86",
       "src/site-service/car-park-shift.ts:137",
       "src/site-service/car-park-shift.ts:601",
@@ -3618,7 +3618,7 @@
       "src/plant/ticket-run.ts:121",
       "src/scissor/lamp-focus-shift.ts:61",
       "src/scissor/lamp-focus-shift.ts:99",
-      "src/site-access/physical-access-round.ts:117",
+      "src/site-access/physical-access-round.ts:129",
       "src/stadium/end-shift.ts:38",
       "src/stadium/end-shift.ts:71",
       "src/stadium-exterior/station-visuals.ts:48",
@@ -3933,8 +3933,8 @@
       "src/game/audio.ts:115",
       "src/plant/forklift-ticket.ts:70",
       "src/plant/forklift-ticket.ts:109",
-      "src/site-access/physical-access-round.ts:84",
-      "src/site-access/physical-access-round.ts:108",
+      "src/site-access/physical-access-round.ts:94",
+      "src/site-access/physical-access-round.ts:120",
       "src/site-service/plant-drop-shift.ts:90",
       "src/site-service/plant-drop-shift.ts:309",
       "src/stadium/end-shift.ts:38",
@@ -3943,7 +3943,7 @@
     "kit.pallet_2": [
       "src/flooring/mat-shift.ts:39",
       "src/game/audio.ts:115",
-      "src/site-access/physical-access-round.ts:108",
+      "src/site-access/physical-access-round.ts:120",
       "src/stadium/end-shift.ts:38",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],

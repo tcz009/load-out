@@ -4,8 +4,10 @@ import {makeMojoCrew} from '../src/barrier/mojo-crew-actor';
 import {thumbAxes} from '../src/forklift/drive-input';
 import {at,wrapAngle} from '../src/plant/forklift-motion';
 import {CartDrive,WORK,cartContact,transferAllowed,terminal,validSnapshot,writePhysicalSave,readPhysicalSave,freshStock,stockOnBed,siteCount,type Snapshot,type WorkId} from '../src/site-access/physical-cart-state';
+import {YardHand} from '../src/site-service/small-crew';
 import {HANDOFF,CrewHandoff,bedPose,parked,slotPose,waitPose,type CrateId,type Stock,type Pose} from '../src/site-access/site-access-handoff';
 const H=HANDOFF, d=new CartDrive(), scene=new T.Scene(), cart=new T.Group(), crates={signs:new T.Group(),clamps:new T.Group()}, crew={depot:makeMojoCrew('crew',1),signs:makeMojoCrew('crew',1),clamps:makeMojoCrew('crew',1)};
+const tail=new T.Group();cart.add(tail);let live:CrewHandoff|null=null;const hands=Object.fromEntries(Object.entries(crew).map(([id,c])=>[id,new YardHand(c.actors[0],()=>null,()=>live?.ground??[])])) as Record<WorkId,YardHand>;
 scene.add(cart,...Object.values(crates));for(const [id,c] of Object.entries(crew)){const a=c.actors[0],w=waitPose(WORK[id as WorkId]);a.root.position.set(w.x,0,w.z);a.root.rotation.y=w.heading;scene.add(a.root);}
 let stock:Stock=freshStock();
 const sync=()=>{cart.position.set(d.pose.x,0,d.pose.z);cart.rotation.y=d.pose.heading;cart.updateMatrixWorld(true);};
@@ -13,7 +15,7 @@ function place(id:CrateId){const g=crates[id];scene.attach(g);const where=stock[
 sync();for(const id of ['signs','clamps'] as const)place(id);
 function handoff(kind:'load'|'unload',id:CrateId,work:WorkId){
  assert.equal(transferAllowed(stock,d.pose,{kind,id,work}),null);d.stop();sync();scene.attach(crates[id]);
- const h=new CrewHandoff(crew[work].actors[0],crates,stock,waitPose(WORK[work]));assert(h.begin({kind,id,cart:{...d.pose},work:WORK[work]}));assert(!h.begin({kind,id,cart:{...d.pose},work:WORK[work]}));assert.deepEqual(h.checkpoint(),stock);
+ const h=new CrewHandoff(hands[work],crates,cart,tail,stock);live=h;assert(h.begin({kind,id,cart:{...d.pose},work:WORK[work]}));assert(!h.begin({kind,id,cart:{...d.pose},work:WORK[work]}));assert.deepEqual(h.checkpoint(),stock);
  let n=0;while(h.busy&&n++<2400){h.tick(1/60);assert.notEqual(h.phase,'blocked',h.reason);}
  assert.equal(h.phase,'idle');stock=h.checkpoint();assert.equal(stock[id],kind==='load'?'bed':'site');place(id);
  const a=crew[work].actors[0].root,w=waitPose(WORK[work]);assert(Math.hypot(a.position.x-w.x,a.position.z-w.z)<.02);
