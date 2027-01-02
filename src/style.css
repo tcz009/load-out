@@ -2709,6 +2709,9 @@ html:has(.app.is-menu) body {
 }
 
 /* Illustrated speaker, outside the driving picture in Forklift Frenzy. */
+/* The first thing anybody sees: in the middle of the phone, and in words that can be read. */
+.boot-screen { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); text-align: center; color: #eef4ff; }
+.boot-screen p { margin: 0; max-width: 30ch; font-size: 1.05rem; font-weight: 800; line-height: 1.35; }
 .boot-logo img { display: block; width: min(76vw, 390px); height: auto; }
 #start-again { min-height: 48px; padding: 12px 22px; border: 0; border-radius: 14px; background: #ffce49; color: #17224b; font-family: inherit; font-size: 1rem; font-weight: 900; }
 .audio-subtitle-layer { flex-direction: row; gap: 9px; }
