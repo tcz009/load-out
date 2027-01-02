@@ -19,6 +19,8 @@
 .plant-icon{display:grid;place-items:center;width:72px;height:60px;background:#213c55;border-radius:9px;font-size:2.1rem;color:#ffd458}
 .plant-name h3{margin:2px 0;font-size:1.12rem;color:#fff;line-height:1.1}
 .plant-ticket p{color:#d0e2f3;margin:0;font-size:.80rem;line-height:1.35;flex:1}
+/* A phone held sideways: the words stand closer, so the first course shows at once, in wider letters too. */
+@media(max-height:460px) and (orientation:landscape){.plant-intro{padding:6px 12px;margin-bottom:7px}.plant-intro p{font-size:.78rem;line-height:1.25}.plant-intro strong{font-size:1.05rem}.plant-warning{font-size:.7rem!important;line-height:1.2}.plant-ticket{padding:8px 10px;gap:5px}.plant-name{min-height:50px}.plant-name img{width:64px;height:48px}.plant-ticket p{font-size:.76rem;line-height:1.25}}
 .plant-course-buttons{display:grid;grid-template-columns:1fr;gap:5px}
 .plant-course-buttons button:first-child{background:#305a6a}
 .plant-course-buttons button[data-plant-stage=assessment]:not(:disabled){background:#d6a930;color:#142439;border-color:#f8d970}
