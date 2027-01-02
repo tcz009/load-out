@@ -55,6 +55,8 @@
 /* The smallest phones: between the stick and the red button, not on either. */
 @media(max-width:340px){.glass.nye-job .glass-crew{left:calc(50% + 18px)}}
 .glass.nye-job:not([data-crew-open=true]) .pt-crew{display:none}.glass.nye-job[data-crew-open=true] .pt-crew{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%)}
+/* The crew have the whole job: the stick does nothing then, so it goes and the row comes down, off the people at work. */
+.glass.nye-job[data-turn=whole] .bw-foot :is(.sp-stick,.sp-spray,.glass-crew){visibility:hidden}.glass.nye-job[data-turn=whole] .bw-foot .pt-crew{bottom:0}
 @media(prefers-reduced-motion:reduce){.glass{--fade:0s}}
 /* Somebody who asked their phone for more contrast gets solid controls that stay. */
 @media(prefers-contrast:more){.glass.glass :is(.ff-stick,.ws-stick,.sp-stick),.glass.tc-job[data-mode=drive] :is(.vt-head,.rv-controls) button{background:#0d1a33d9}.glass,.glass[data-glass-new=true]{--still:1}.glass :is(.pt-stick,.pt-lift){background:#0d1a33d9}.glass :is(.pt-mid,.pt-trim,.rs-head,.pt-head,.cp-head) button,.glass .pt-drive :is(.pt-mid,.pt-trim) button,.glass :is(.rs-status,.pt-top,.cp-status) p{background-color:#0d1a33e6!important}.glass[data-awake=false] :is(.rs-head,.pt-head,.cp-head) button:not(:focus-visible){opacity:1}}
