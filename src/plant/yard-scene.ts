@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import * as T from 'three';
 import type {Course,Pose,Run} from './training';
 import {NativePlantRig,loadPlantArt,disposePlantTree,compactPlantProp,YARD_CELL,YARD_LEVEL,PLANT_NATIVE_ASSETS} from './native-plant';
@@ -22,7 +23,7 @@ export class PlantYardScene {
  private cargoHeight=.4;
  private pending=false;
  constructor(private field:HTMLElement,private reduced:boolean,private onArtState:(ok:boolean)=>void=()=>{}){
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.14;this.renderer.setPixelRatio(Math.min(1.25,devicePixelRatio||1));
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});siteLit(this.renderer,'outdoors');this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.14;this.renderer.setPixelRatio(Math.min(1.25,devicePixelRatio||1));
   this.renderer.domElement.setAttribute('aria-label','3D training yard with marked stations');this.renderer.domElement.dataset.artReady='false';field.prepend(this.renderer.domElement);
   this.scene.background=new T.Color(0x9fb8cc);this.scene.fog=new T.Fog(0x9fb8cc,35,62);
   this.scene.add(new T.HemisphereLight(0xe9f5ff,0x8b8874,2.1));const sun=new T.DirectionalLight(0xfff2d8,2.4);sun.position.set(-8,13,8);this.scene.add(sun,this.staticRoot,this.marker,this.station,this.cargoGroup);

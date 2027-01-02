@@ -1,12 +1,14 @@
 import {expect,test,type Page} from '@playwright/test';
+import {pickView} from './ws-views';
 import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {SITE_KEY,SITE_LOADS,initialSite} from '../../src/barrier/working-site-plan';
 async function start(page:Page){await seedBarrierPrerequisites(page,'working-site');await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();const shift=page.locator('.ws-shift');await expect(shift).toHaveAttribute('data-rendered','true',{timeout:60000});return shift;}
 test('site crew tow lights into place and paired crews assemble four mesh enclosures',async({page},info)=>{
  test.setTimeout(900000);await page.emulateMedia({reducedMotion:'no-preference'});
- const shift=await start(page);await shift.locator('[data-ws="crewcam"]').click();
- await expect.poll(async()=>Number(await shift.getAttribute('data-tower-towing')),{timeout:90000}).toBeGreaterThan(0);
- await expect(shift).toHaveAttribute('data-tower-fence-panels','0');await expect(shift).toHaveAttribute('data-site-lighting-powered','false');
+ // The lights are only on tow for the first few seconds, so that is looked at before a view is picked: on a slow machine the two taps took longer.
+ const shift=await start(page);
+ await expect.poll(async()=>shift.evaluate(e=>{const d=(e as HTMLElement).dataset;return Number(d.towerTowing)>0&&d.towerFencePanels==='0'&&d.siteLightingPowered==='false';}),{timeout:90000,intervals:[100]}).toBe(true);
+ await pickView(shift,'crewcam');
  await page.screenshot({path:info.outputPath('site-crew-towing-light.png')});
  await expect.poll(async()=>Number(await shift.getAttribute('data-tower-fence-teams')),{timeout:90000}).toBeGreaterThan(0);
  await page.screenshot({path:info.outputPath('fence-crew-fitting-light-enclosure.png')});
@@ -16,7 +18,7 @@ test('site crew tow lights into place and paired crews assemble four mesh enclos
  await expect(shift).toHaveAttribute('data-tower-crew-phase','ready',{timeout:240000});await expect(shift).toHaveAttribute('data-buggies-parked','4');await expect(shift).toContainText('Buggies 4/4 parked',{timeout:12000});await page.screenshot({path:info.outputPath('four-buggies-parked-by-backstage.png')});
  await expect(shift).toHaveAttribute('data-tower-placed','4');await expect(shift).toHaveAttribute('data-tower-fence-panels','24');
  await expect(shift).toHaveAttribute('data-site-lighting','stowed');await expect(shift).toHaveAttribute('data-public-count','0');
- await shift.locator('[data-ws="camera"]').click();await page.waitForTimeout(300);await page.screenshot({path:info.outputPath('all-four-fenced-diesel-towers.png')});
+ await pickView(shift,'camera');await page.waitForTimeout(300);await page.screenshot({path:info.outputPath('all-four-fenced-diesel-towers.png')});
 });
 test('last get-out turns towers off and lowers them ahead of fence removal and tow-back',async({page},info)=>{
  test.setTimeout(600000);await page.emulateMedia({reducedMotion:'reduce'});
@@ -34,7 +36,7 @@ test('last get-out turns towers off and lowers them ahead of fence removal and t
   const observer=new MutationObserver(()=>{if(record().crewPhase==='returned')observer.disconnect();});
   observer.observe(root,{attributes:true,attributeFilter:['data-site-lighting','data-site-lighting-powered','data-site-lighting-mast','data-tower-crew-phase','data-tower-fence-panels','data-tower-placed']});
  });
- await shift.locator('[data-ws="crewcam"]').click();await expect(shift).toHaveAttribute('data-phase','complete',{timeout:130000});
+ await pickView(shift,'crewcam');await expect(shift).toHaveAttribute('data-phase','complete',{timeout:130000});
  await expect(shift).toHaveAttribute('data-site-lighting-powered','false');
  await page.screenshot({path:info.outputPath('getout-transition-after-complete.png')});
  await expect(shift).toHaveAttribute('data-site-lighting','stowed',{timeout:80000});

@@ -12,7 +12,9 @@ import {CAPSTONE_FAMILIES,CAPSTONE_KEY,CAPSTONE_SITE_KEY} from '../src/barrier/c
 import {SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,STAGE_PED_SECTIONS,STAGE_DRESSING_SOLIDS} from '../src/barrier/stage-ped-plan';
 import {pedestrianClear,type PedestrianSolid} from '../src/render/pedestrian-nav';
 import {soloHandCentre} from '../src/barrier/solo-carry';
+import {PED_CREW_REST} from '../src/barrier/stage-ped-recovery';
 import {FESTIVAL_ADMISSION_SECS,FESTIVAL_GUESTS,SWEEP_SECS,departingGuest} from '../src/barrier/working-site-visuals';
+/* Nothing is drawn here, so there is nothing to light. */vi.mock('../src/render/day-look/site-lit',()=>({siteLit(){}}));
 vi.mock('three',async load=>{const real=await load<typeof import('three')>();return {...real,WebGLRenderer:class{shadowMap={};domElement=new FakeEl('canvas');setPixelRatio(){}setSize(){}render(){}dispose(){}forceContextLoss(){}}};});
 vi.mock('three/addons/controls/OrbitControls.js',()=>({OrbitControls:class{target=new T.Vector3();update(){}dispose(){}}}));
 vi.mock('../src/render/fleet-glb',async load=>{const real=await load<typeof import('../src/render/fleet-glb')>();return {...real,loadFleetGlb:async()=>new real.FleetGlb('T9',tree('public/assets/models/forklifts/telehandler.glb'),{} as never)};});
@@ -236,6 +238,25 @@ describe('Main Stage clear-up: machines and people let each other go',()=>{
   console.log('CLEAR-UP',seed,mean,s.state.phase,t.toFixed(0)+' s','player',w.worst.player.toFixed(1),'crew',w.worst.crew.toFixed(1),w.where.player,'##',w.where.crew);
   console.log('  longest anybody was stuck',w.worst.people.toFixed(1),w.where.people);
   expect(s.state.phase).toBe('complete');expect(w.worst.player,w.where.player).toBeLessThan(LONGEST);expect(w.worst.crew,w.where.crew).toBeLessThan(LONGEST);expect(w.worst.people,w.where.people).toBeLessThan(LONGEST);expect([...w.touched]).toEqual([]);s.destroy();
+ });
+ it('the crew forklift that stepped aside drives on, though the Ped crew came to rest in front of it meanwhile',async()=>{
+  // A browser run on 2 January: it gave way to the other machine and never moved again.
+  const st=showRunning();st.phase='strike';st.stagePedInstalled=[];st.loads=SITE_LOADS.map((_,i)=>i===1?'return-forks':'yard');st.yardOrder=st.yardOrder.filter(i=>i!==1);st.helper.carried=1;
+  const s=await open(st) as any;s.setFly=()=>{};s.auto=false;s.helperEnabled=s.helperReady=false;s.state.position={x:-34,z:22.5};for(let t=0;t<12;t+=.05)s.update(.05,.05);
+  s.state.helper.position={x:-12.8,z:-24};s.state.helper.heading=0;s.helperReady=s.helperEnabled=true;s.helperDrive=s.helperLift=null;for(let t=0;t<12;t+=.05)s.update(.05,.05);
+  expect(Math.hypot(s.state.helper.position.x+12.8,s.state.helper.position.z+24)).toBeGreaterThan(4);s.destroy();
+ });
+ it('the Ped crew rest where no machine on the road can have them in front of it, whichever way it stands',async()=>{
+  const s=await open(showRunning()) as any,h=s.state.helper,blocked:string[]=[];s.setFly=()=>{};s.update(.05,.05);s.state.phase='strike';s.state.stagePedInstalled=[];s.state.position={x:-34,z:22.5};h.carried=1;s.state.loads[1]='return-forks';
+  PED_CREW_REST.forEach((p,i)=>{const a=s.stagePeds.crew[i];a.root.visible=true;a.root.position.set(p.x,0,p.z);expect(pedestrianClear(p,STAGE_DRESSING_SOLIDS,.3),'rest '+i).toBe(true);});
+  for(let x=-28;x<=15;x+=.5)for(let z=-29.5;z<=-12;z+=.5)if(siteDriveAllowed({x,z}))for(let k=0;k<24;k++){const yaw=k*Math.PI/12;h.position={x,z};h.heading=yaw;if(!s.pedCrewClear(h.position,yaw,{x:x+Math.sin(yaw)*2.6,z:z+Math.cos(yaw)*2.6}))blocked.push([x,z,yaw.toFixed(2)].join(' '));}
+  expect(blocked).toEqual([]);s.destroy();
+ });
+ it('shows the stage and the crowd while the machines are parked, until the player picks a view or the get-out begins',async()=>{
+  const s=await open(showRunning()) as any;s.setFly=()=>{};const away=()=>Math.hypot(s.camera.position.x-s.state.position.x,s.camera.position.z-s.state.position.z),run=(n:number)=>{for(let i=0;i<n;i++)s.update(1/30,1/30);};
+  s.djClose=0;run(60);expect(s.watching).toBe(true);expect(away()).toBeGreaterThan(20);
+  s.ownView=true;run(90);expect(s.watching).toBe(false);if(!s.djShot&&!s.watchShot)expect(away()).toBeLessThan(13);
+  s.ownView=false;s.state.phase='strike';run(90);expect(s.watching).toBe(false);expect(away()).toBeLessThan(13);s.destroy();
  });
  it('by hand: people go on with another barrier while the fork stands on their spot',async()=>{
   const s=await inTheLane(36,17,'player'),p=s.state.position;s.auto=false;s.pace=1;s.drive=null;s.helperEnabled=s.helperReady=false;Object.assign(s.state.helper.position,{x:-34,z:22.5});

@@ -1,4 +1,5 @@
 import {SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,STAGE_PED_SECTIONS} from '../../src/barrier/stage-ped-plan';
+import {pickView} from './ws-views';
 import {test,expect} from '@playwright/test';
 import {SITE_KEY,SITE_LOADS,SITE_SLOTS,TRUCK_DOCK,initialSite} from '../../src/barrier/working-site-plan';
 import {FESTIVAL_ADMISSION_SECS,FESTIVAL_GUESTS,FESTIVAL_PIT_GUESTS,FESTIVAL_GENERAL_GUESTS,FESTIVAL_OUT,FESTIVAL_RIGID_ROUTE} from '../../src/barrier/working-site-visuals';
@@ -74,7 +75,7 @@ test('Main Mojo final rigid travels on the clear north road beyond perimeter',as
  await page.addInitScript(({key,state})=>{localStorage.setItem(key,JSON.stringify(state));},{key:SITE_KEY,state});
  await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();
  const s=page.locator('.ws-shift');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});
- await expect(s.locator('[data-ws=drop]')).toBeEnabled({timeout:60000});await s.locator('[data-ws=crewcam]').click();await s.locator('[data-ws=drop]').click();
+ await expect(s.locator('[data-ws=drop]')).toBeEnabled({timeout:60000});await pickView(s,'crewcam');await s.locator('[data-ws=drop]').click();
  await expect(s).toHaveAttribute('data-truck-state','leaving',{timeout:60000});
  await expect.poll(async()=>Number(await s.getAttribute('data-truck-world-z')),{timeout:60000}).toBeLessThan(-36);
  await page.screenshot({path:info.outputPath('rigid-clear-north-treeline.png')});

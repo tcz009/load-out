@@ -9,6 +9,8 @@ import {markCrew} from '../venues/creative-career';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {woodland} from '../render/event-scenery';
 import {JobQuality} from '../render/job-quality';
+import {JobLook,lookReady} from '../render/day-look/job-look';
+import type {Moving} from '../render/day-look/day-look';
 import {DriveControls,NEW_SHOT,driveGauge,placeSoundPanel} from '../plant/drive-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {PICTURE} from '../plant/picture-time';
@@ -48,7 +50,7 @@ type Truck={art:ManualForklift;motion:ForkliftMotion};
 export class PlantDropShift{
  readonly root:HTMLElement;
  private state:PairState;private scene=new T.Scene();private camera=new T.PerspectiveCamera(48,1,.08,150);private renderer:T.WebGLRenderer;private quality:JobQuality;private view:HTMLElement;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private dead=false;
- private hemi=new T.HemisphereLight(0xdce9f7,0x9a957f,2);private sun=new T.DirectionalLight(0xfff1d9,2.5);private trees:ReturnType<typeof woodland>;private venues:T.Group[]=[];private owned:T.Object3D[]=[];
+ private site3d:JobLook;private shaded:Moving[]=[];private trees:ReturnType<typeof woodland>;private venues:T.Group[]=[];private owned:T.Object3D[]=[];
  private trucks:Record<ForkKey,Truck>;private lift={x:0,z:deckPlace(SCISSOR).z,heading:0};private lorryZ:number=FAR;private straps=new Map<string,TieStrap>();private bottles=new Map<string,T.Group>();private loads=new Map<string,T.Group>();private cradle:T.Object3D;private hose:T.Object3D;private door:T.Object3D;private latch:T.Object3D;private cageOpen=0;private swing=0;
  private crew=makeMojoCrew('steward',2);/** The same person on foot as in the seat. */private onFoot:CrewSkin|null=null;private own=makeMojoCrew('crew',1);private verbs:CrewVerbs;private held=new Map<T.Object3D,{a:Actor;ahead:number;y:number;turn:number;side:number}>();private marker=new T.Group();
  private scripts:Script[]=[];private busy=false;private doing='';private at:ForkKey|null=null;private assist:ForkliftAssist|null=null;private turn=new CrewTurn();private get assistOn(){return this.turn.on;}/** a plan that ran out short of the mark is made again after this long */private short=0;private assistKey='';private input:ForkInput={throttle:0,steer:0,lift:0};
@@ -61,9 +63,8 @@ export class PlantDropShift{
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Venue'],['sfxVolume','Machines'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
    +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()+'<div class="pt-actions"></div>';
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.voice=new ChapterVoice(audio,q('.pt-voice'));
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.42;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D plant yard with the low-loader');this.view.append(this.renderer.domElement);this.quality=new JobQuality('plant-drop',this.renderer,this.scene,1.5,()=>this.resize());
-  this.scene.background=new T.Color(venue.sky);this.scene.fog=new T.Fog(venue.sky,50,120);this.scene.add(this.hemi,this.sun,this.sun.target);
-  this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:64});this.sun.shadow.mapSize.set(1536,1536);this.sun.shadow.normalBias=.03;
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.domElement.setAttribute('aria-label','3D plant yard with the low-loader');this.view.append(this.renderer.domElement);this.quality=new JobQuality('plant-drop',this.renderer,this.scene,1.5,()=>this.resize());
+  this.site3d=new JobLook(this.scene,this.renderer,'outdoors','day',{from:[-9,20,-11],reach:16});
   for(const [id,x,z,yaw] of [['service',-20,-8,Math.PI/2],['highstreet',21,-12,-Math.PI/2],['service',-20,-34,Math.PI/2],['community',21,-40,-Math.PI/2]] as const){const g=buildBarrierVenue({...venue,id:'plant-'+id+z,profile:id,name:id==='community'?'Assembly Rooms':'Site Stores',accent:id==='highstreet'?'#7b4a3c':'#46718c'} as typeof venue,'logistics');g.position.set(x,0,z);g.rotation.y=yaw;this.scene.add(g);this.venues.push(g);}
   this.trees=woodland(62,130,37,[0,0,-77],true);this.trees.group.position.z=-12;this.scene.add(this.trees.group);this.site(venue.ground);
   // ---- machines
@@ -88,13 +89,16 @@ export class PlantDropShift{
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,this.abort.signal,{driving:()=>!!this.at,manual:()=>{if(this.assistOn){this.turn.off();this.assist=null;this.say('You have the forklift.');this.hud();}},press:(k,v,byKey)=>{this.byKey=byKey;this.press(k,v);},escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>this.keep()});
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);
   audio.setMusicCue('loading');audio.setAmbience('venue.loading_bay',{fade:.6});void audio.preloadYard(['machine.ignition','machine.diesel_idle','machine.diesel_pull','machine.reverse_beep','machine.mast_up','machine.air_brake','machine.tail_lift','machine.lift_stop','machine.forks_in','machine.forks_out','machine.artic_idle','machine.artic_pull','machine.electric_drive','kit.ratchet','kit.strap_pull','kit.steeldeck_2','kit.butterfly_latch','kit.chain_run','kit.pallet_1']);
+  this.site3d.dress({still:[...SITE,...this.furniture].filter(s=>s.hx<6&&s.hz<6).map(s=>({x:s.x,z:s.z,hx:s.hx,hz:s.hz,yaw:s.yaw??0})),moving:14,kit:this.venues});
   this.resize();this.restore();
  }
+ /** What stands on the ground just now, for the soft shade under it. */
+ private standing(){const out=this.shaded;out.length=0;for(const m of this.state.yard.machines)if(m.place!=='deck'){const b=this.box(m.key as MachineKey);out.push({x:b.x,z:b.z,y:0,hx:b.hx*.8,hz:b.hz*.8,yaw:b.yaw??0,show:true});}for(const {pose:l} of this.state.loads)out.push({x:l.x,z:l.z,y:l.y,hx:STILLAGE.hx,hz:STILLAGE.hz,yaw:l.yaw,show:true});for(const a of [...this.crew.actors,this.me])out.push({x:a.root.position.x,z:a.root.position.z,y:a.root.position.y,hx:.24,hz:.2,yaw:a.root.rotation.y,show:a.root.visible});return out;}
  private cage:T.Group;private templates:T.Group[];
  private get me(){return this.own.actors[0];}
  private get look(){return this.controls.look;}
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,signal?:AbortSignal){
-  await preloadPlantDrop();
+  await Promise.all([preloadPlantDrop(),lookReady()]);
   // Approved models only. A missing model stops the job; nothing is faked.
   const [lorry,a,b,scissor,gas,cage,bottle,strap,mine]=await Promise.all([LowLoader.create('#8d2f2a'),ManualForklift.create(audio,undefined,undefined,MY_DRIVER),ManualForklift.create(audio,undefined,undefined,MY_DRIVER),loadPlantArt(PLANT_NATIVE_ASSETS.scissor),siteArt('model.vehicle.f25-gas-kit'),siteArt('model.equipment.gas-cylinder-cage'),siteArt('model.equipment.forklift-gas-cylinder'),siteArt('model.equipment.plant-tie-strap'),loadCrewSkin(MY_DRIVER)]);
   if(signal?.aborted){lorry.dispose();a.dispose();b.dispose();return null;}
@@ -399,7 +403,6 @@ export class PlantDropShift{
   const e=this.cut||rigid?1:1-Math.exp(-dt*(k?6:3.2));this.cut=false;this.eye.lerp(v.eye,e);this.target.lerp(v.target,e);this.camera.position.copy(this.eye);this.camera.lookAt(this.target);
   const fov=v.fov*(this.camera.aspect<.75?1.22:1);if(Math.abs(this.camera.fov-fov)>.05){this.camera.fov=lerp(this.camera.fov,fov,e);this.camera.updateProjectionMatrix();}
   const lift=k&&!this.shot&&this.camera.aspect<.75?.055:0;if(this.raise!==lift){this.raise=Math.abs(this.raise-lift)<.002||e===1?lift:lerp(this.raise,lift,e);const w=this.view.clientWidth,h=this.view.clientHeight;if(this.raise)this.camera.setViewOffset(w,h,0,this.raise*h,w,h);else this.camera.clearViewOffset();}
-  this.sun.target.position.set(this.target.x,0,this.target.z);this.sun.position.set(this.target.x-9,20,this.target.z-11);
  }
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;if(this.raise){this.raise=0;this.camera.clearViewOffset();}this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
  private step(dt:number){
@@ -420,13 +423,13 @@ export class PlantDropShift{
   if(this.engine){const near=clamp(1-(Math.hypot(this.eye.x,this.eye.z-this.lorryZ)-8)/62,0,1)**1.6;this.engine.setVolume(.03+.52*near);this.pull?.setVolume(this.rolling?.02+.83*near:0);}
   const [text,mark]=this.guide();this.marker.visible=!!mark&&this.viewMode!=='cab';if(mark)this.marker.position.copy(mark).add(V(0,.45+.09*Math.sin(this.time*3.4),0));const words=this.noteTime>0?this.note:text;if(words!==this.prompt){this.prompt=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);
   this.publish-=total;if(this.publish<=0){this.publish=.05;const d=this.root.dataset;d.clock=this.time.toFixed(3);if(this.at){const m=this.trucks[this.at].motion,p=m.pose;d.wheel=p.steer.toFixed(3);d.fork=[p.x,p.z,p.heading,p.fork,p.speed,m.lie.y].map(n=>n.toFixed(3)).join(',');d.carrying=String(m.carrying);d.leg=this.leg();const l=this.state.loads.find(q=>q.id===LOAD_FOR[this.at!])!.pose;d.load=[l.x,l.z,l.y,l.yaw].map(n=>n.toFixed(3)).join(',');const html=driveGauge(p,m.trimmed,this.assistOn);if(html!==this.gauge){this.gauge=html;this.root.querySelector('.pt-gauge')!.innerHTML=html;}}d.lorry=this.here?'parked':this.state.yard.lorry==='gone'?'gone':'moving';}
-  this.frame(total);if(this.onFoot&&this.me.root.visible){this.onFoot.show(this.camera,this.renderer.domElement.height);this.onFoot.update(total);}this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
+  this.frame(total);if(this.onFoot&&this.me.root.visible){this.onFoot.show(this.camera,this.renderer.domElement.height);this.onFoot.update(total);}this.quality.frame();this.site3d.frame(this.camera,this.target,this.standing());this.root.dataset.rendered='true';
  }
  destroy(){
   this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.engineOn(false);this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');
   for(const s of this.straps.values())s.root.removeFromParent();for(const b of this.bottles.values())b.removeFromParent();for(const g of this.templates)disposePlantTree(g);disposePlantTree(this.cage);disposePlantTree(this.scissor);
   for(const k of FORKS)this.trucks[k].art.dispose();this.lorry.dispose();this.onFoot?.dispose();this.crew.dispose();this.own.dispose();for(const o of this.trees.owned)o.dispose();for(const g of this.venues)disposePlantTree(g);for(const o of this.owned)disposePlantTree(o);
-  this.quality.end();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
+  this.quality.end();this.site3d.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }
 /** Platform floor above the ground on the folded scissor lift. */

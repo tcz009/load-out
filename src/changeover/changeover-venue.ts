@@ -126,7 +126,7 @@ export class ChangeVenue{
  /** Which sockets are in use, and which one is being called. */
  sockets(used:ReadonlySet<SocketId>,call:SocketId|null,time:number){for(const [id,p] of this.plugs){p.visible=used.has(id)||id==='M1';this.leds.get(id)!.color.set(id===call&&Math.sin(time*7)>0?0xffe14d:p.visible?0x35ff7a:0x2a3038);}}
  /** `show` 0 is changeover light, 1 the act is on. */
- light(show:number){const m=this.mood;this.hemi.intensity=lerp(m.hemi,m.hemi*.65,show);this.work[0].intensity=lerp(this.bulbs.stage,this.bulbs.stage*.3,show);this.work[1].intensity=lerp(this.bulbs.wing,56,show);this.sun.intensity=lerp(m.key,m.key*.45,show);this.lamps.color.setScalar(lerp(.5,1,show));}
+ /** What time of day it is, for the shared look: later each shift, and later still for the show. */hour=0;light(show:number){this.hour=this.mood===MOODS[1]?.0+.15*show:this.mood===MOODS[2]?.36+.14*show:.55+.15*show;const m=this.mood;this.hemi.intensity=lerp(m.hemi,m.hemi*.65,show);this.work[0].intensity=lerp(this.bulbs.stage,this.bulbs.stage*.3,show);this.work[1].intensity=lerp(this.bulbs.wing,56,show);this.sun.intensity=lerp(m.key,m.key*.45,show);this.lamps.color.setScalar(lerp(.5,1,show));}
  step(dt:number,eye:T.Vector3,follow:{x:number;z:number}){
   for(const l of this.lids.values())if(l.open!==l.want){l.open+=clamp(l.want-l.open,-dt*3,dt*3);l.hinge.rotation.x=-1.75*l.open*l.open*(3-2*l.open);}
   this.rig.visible=eye.y<6;this.sky.position.set(eye.x,0,eye.z);const f=this.mood.from;this.sun.target.position.set(follow.x,0,follow.z);this.sun.position.set(follow.x+f[0],f[1],follow.z+f[2]);

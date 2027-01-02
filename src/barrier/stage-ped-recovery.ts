@@ -31,9 +31,10 @@ type Phase='rest'|'out'|'lift'|'home'|'set'|'leave';
 type Worker={phase:Phase;id:number|null;held:boolean;path:Stop[];t:number;step:number;heading:number;station:Station|null;from:T.Matrix4;slot:number;/** seconds stood on one spot */still:number;/** a barrier left for later because a machine stood where they lift it, and for how much longer */later:{id:number;t:number}|null};
 const SPEED=7,STEP_IN=2,GRIP={height:.65,lift:.22,crouch:.08},REACH=.40,LIFT_SECS=.31,SET_SECS=.34,STAND=.62,HALF_DEPTH=.31;
 const RACK=PED_STACK_DROP.cargo,SOUTH=0,NORTH=Math.PI;
-/** Stand-by behind the line as the last song ends, and backstage left by the rack once it is done. */
+/** Stand-by behind the line as the last song ends. Once it is done they rest up against the back of the side screen, far enough in that no machine on the
+ * road ever has them in front of it: one that stepped aside there could not set off again, and they had nowhere to go either. */
 const PED_CREW_READY=[0,1,2,3,4].map(i=>({x:-18.9+i*1.3,z:-15.9}));
-export const PED_CREW_REST=[0,1,2,3,4].map(i=>({x:i%2?-12.95:-12.1,z:-21.9+i*.55}));
+export const PED_CREW_REST=[0,1,2,3,4].map(i=>({x:-12.1-i*.78,z:-19.5}));
 export const PED_STACK_SLOT=(i:number)=>new T.Matrix4().compose(new T.Vector3(0,.08,-.39+i*.022),new T.Quaternion(),new T.Vector3(.79,.92,.22));
 /** One-way lanes. Home from the west comes down between the two forklift roads, and
  * home from the east runs behind the stage with the empty-handed going out beside it. */

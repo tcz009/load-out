@@ -65,3 +65,30 @@ body:has(.ws-shift[data-working-site=full-festival]) #gaffer-subtitle{background
  .ws-shift .ws-actions button:disabled{opacity:1;background:#1a2a42e6;border-color:#4a5f7c;color:#9fb2c8}
  .ws-shift .ws-actions{align-self:end}.ws-shift .ws-actions label{font-size:.58rem;gap:1px}.ws-shift .ws-actions button{font-size:.70rem;min-height:38px;padding:3px 5px}
 }
+
+/* Held upright: the same as sideways. The site fills the phone and the controls stand small on it, so the job can be seen
+   (Tommy, 1 January). One row of buttons at the top, one line of news, the views behind one button, stick left, buttons right. */
+.ws-shift .ws-camera [data-ws=views]{display:none}
+@media(max-width:600px) and (orientation:portrait){
+ .ws-shift .bc-head{position:relative;z-index:3;justify-content:flex-end;padding:6px 8px;background:none;border:0;pointer-events:none}.ws-shift .bc-head>div:first-child{display:none}.ws-shift .bc-head button{pointer-events:auto}
+ .ws-shift .ws-head-actions{flex:1;justify-content:flex-end;gap:5px}.ws-shift .ws-head-actions button{min-height:44px;box-shadow:0 1px 5px #0a182d66}.ws-shift .ws-head-actions [data-ws=exit]{order:-1;margin-right:auto}
+ .ws-shift .ws-view{position:absolute;inset:0;z-index:0;min-height:0}
+ .ws-shift .ws-stats{position:relative;z-index:1;align-self:flex-start;display:flex;flex-wrap:wrap;gap:0 8px;max-width:calc(100% - 92px);margin:0 8px;padding:4px 9px;border-radius:8px;background:#142541d9;text-align:left;font-size:.69rem;line-height:1.25;pointer-events:none}.ws-shift .ws-stats [data-ws-crew]{display:none}.ws-shift .ws-stats [data-ws-call]{font-size:.66rem}
+ .ws-shift .ws-view .ws-camera{top:calc(env(safe-area-inset-top,0px) + 58px);left:auto;right:8px;display:grid;grid-template-columns:repeat(2,minmax(0,92px));justify-items:end;gap:5px;z-index:2}
+ .ws-shift .ws-view .ws-camera button{min-height:44px!important;font-size:.72rem!important;background:#20334b}
+ .ws-shift .ws-view .ws-camera [data-ws=views]{display:block;grid-column:2;width:72px}.ws-shift .ws-camera [data-ws=views][aria-expanded=false]~button{display:none}
+ .ws-shift .ws-view .ws-map{top:calc(env(safe-area-inset-top,0px) + 108px);right:8px;width:96px;opacity:.94}.ws-shift[data-auto=true] .ws-map,.ws-shift .ws-view:has([data-ws=views][aria-expanded=true]) .ws-map,.ws-shift:is([data-phase=show],[data-phase=complete]) .ws-map{display:none}
+ .ws-shift .ws-floor{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:0 8px calc(env(safe-area-inset-bottom,0px) + 8px);pointer-events:none}.ws-shift .ws-floor>small{display:none}
+ .ws-shift:is(:not([data-capstone-phase]),[data-capstone-phase=mojo]) .ws-floor{background:none;border:0}.ws-shift[data-capstone-phase]:not([data-capstone-phase=mojo]) .ws-floor{padding-top:8px}
+ .ws-shift .ws-floor>p:not(.ws-radio){width:fit-content;max-width:100%;min-height:0;margin:0 auto 6px;padding:4px 10px;border-radius:8px;background:#142541d9;text-align:center;font-size:.74rem;line-height:1.25}.ws-shift .ws-floor>p:empty{display:none}
+ .ws-shift .ws-console{grid-template-columns:auto minmax(0,190px);justify-content:space-between;align-items:end}.ws-shift .ws-stick,.ws-shift .ws-actions{pointer-events:auto}.ws-shift .ws-stick{background:radial-gradient(circle,#263d62b8,#162a45b8)}
+ .ws-shift .ws-actions label{color:#ffe7a8;text-shadow:0 0 2px #0d1a30,0 0 3px #0d1a30,0 0 4px #0d1a30,0 1px 2px #0d1a30}.ws-shift .ws-actions select{text-shadow:none}
+ .ws-shift .ws-actions button{min-height:44px;font-size:.76rem}.ws-shift .ws-actions button:disabled{opacity:1;background:#1a2a42e6;border-color:#4a5f7c;color:#9fb2c8}
+ .ws-shift .ws-target,.ws-shift[data-fly][data-auto] .ws-view .ws-target{top:calc(env(safe-area-inset-top,0px) + 112px);bottom:auto;left:8px;transform:none;max-width:calc(100% - 124px);overflow:hidden;text-overflow:ellipsis}
+ .ws-shift .ws-view .ws-fly-hint,.ws-shift[data-fly][data-auto] .ws-view .ws-fly-hint{bottom:calc(var(--ws-footer-h,170px) + 6px)}
+ .ws-shift .ws-drawing{z-index:5;inset:calc(env(safe-area-inset-top,0px) + 58px) 10px 10px}
+ body:has(.ws-shift) #gaffer-subtitle{padding:5px 11px;border-width:1px;background:#0d142ed9}body:has(.ws-shift) #gaffer-subtitle .audio-subtitle-text{font-size:13px;line-height:1.25}
+}
+@media(max-width:360px) and (orientation:portrait){body:has(.ws-shift) #gaffer-subtitle{padding:3px 9px;border-radius:9px}body:has(.ws-shift) #gaffer-subtitle .audio-subtitle-speaker{font-size:9px}body:has(.ws-shift) #gaffer-subtitle .audio-subtitle-text{font-size:12px;line-height:1.2}.ws-shift .ws-stats{font-size:.62rem}}
+/* Nothing to map in this part of the job: no empty frame on the picture. */
+.ws-shift .ws-map:empty{display:none}

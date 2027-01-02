@@ -1,4 +1,5 @@
 import {expect,test} from '@playwright/test';
+import {pickView} from './ws-views';
 import {openWorkshopJob,prepareBasePedStock} from './helpers';
 import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {SITE_KEY,initialSite} from '../../src/barrier/working-site-plan';
@@ -15,7 +16,7 @@ test('main working-site crew carries actual delivered barrier stock under the so
  await expect.poll(async()=>Number(await root.getAttribute('data-pedestrian-samples'))).toBeGreaterThan(100);
  await expect(root).toHaveAttribute('data-pedestrian-violations','0');await expect(root).toHaveAttribute('data-public-count','0');
  console.log('crew-navigation',await root.getAttribute('data-pedestrian-samples'),await root.getAttribute('data-pedestrian-detours'),await root.getAttribute('data-pedestrian-recoveries'));
- await root.locator('[data-ws=crewcam]').click();await page.screenshot({path:info.outputPath('actual-crew-routed.png')});
+ await pickView(root,'crewcam');await page.screenshot({path:info.outputPath('actual-crew-routed.png')});
 });
 
 test('compact ped and logistics crew use the common solid-surface rule without preventing stock work',async({page},info)=>{

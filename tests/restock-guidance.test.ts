@@ -41,8 +41,8 @@ function delivery(z=HOME_AT,height=.236){
  const fork=Object.assign(Object.create(ManualForklift.prototype),{sync(){},sound(){},seated:true,seatedActor:{root:{},reachingOut:0,setFirstPerson(){}}});
  const hands=player();
  const shift=Object.assign(Object.create(RestockShift.prototype),{
-  controls:hands.controls,creep:false,yard,turn:new CrewTurn(),loops:new Map(),finale:null,still:0,watch:0,phaseAge:0,crewRest:0,asked:0,staged:0,skipper:{},quality:{frame(){}},root:{dataset:{}},draw(){},hum(){},
-  back:new ReverseView(),out:new LeanOut(),guide:new Guide(),marks:{draw(){}},sun:new T.DirectionalLight(),camera,fork,hints:new RestockHints(),time:2,carryView:0,view:'chase',stageIndex:0,
+  controls:hands.controls,creep:false,yard,turn:new CrewTurn(),loops:new Map(),finale:null,still:0,watch:0,phaseAge:0,crewRest:0,asked:0,staged:0,skipper:{},quality:{frame(){}},site3d:{frame(){}},root:{dataset:{}},draw(){},hum(){},
+  back:new ReverseView(),out:new LeanOut(),guide:new Guide(),marks:{draw(){}},middle:new T.Vector3(),camera,fork,hints:new RestockHints(),time:2,carryView:0,view:'chase',stageIndex:0,
   room:{stores:{truck:{}},pallets:{'pop-1':{at:{in:'slot'}}},jobs:{one:{picked:true}}},job:'one',
   renderer:{render(){}},audio:{playYard(){}},chat:{at(){}},publish(){}
  });
