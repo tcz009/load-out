@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 44e6fd751ebad8fc1f1949c3afb69022f592eb99",
+  "baseCommit": "working-tree based on b1b22a1f3811ea2e6b06c40e15aecac515eb35eb",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2322,7 +2322,7 @@
       "src/barrier/working-site-shift.ts:247",
       "src/boom/roof-lamps-shift.ts:117",
       "src/chairs/chair-clear-up-shift.ts:103",
-      "src/plant/ticket-run.ts:114",
+      "src/plant/ticket-run.ts:115",
       "src/scissor/lamp-focus-shift.ts:94",
       "src/ui/app.ts:2338",
       "src/ui/audio-mapping.ts:557",
@@ -2454,7 +2454,7 @@
     "tutorial.finish": [
       "src/game/chapter-voice.ts:19",
       "src/game/chapter-voice.ts:28",
-      "src/plant/ticket-run.ts:110",
+      "src/plant/ticket-run.ts:111",
       "src/ui/app.ts:3465",
       "src/ui/audio-mapping.ts:556"
     ],
@@ -2715,7 +2715,7 @@
       "src/changeover/changeover-shift.ts:154",
       "src/game/chapter-voice.ts:20",
       "src/game/chapter-voice.ts:29",
-      "src/plant/ticket-run.ts:110",
+      "src/plant/ticket-run.ts:111",
       "src/ui/app.ts:4477",
       "src/ui/app.ts:4516",
       "src/ui/audio-mapping.ts:578",
@@ -3638,7 +3638,7 @@
       "src/plant/crane-ticket.ts:62",
       "src/plant/scissor-ticket.ts:37",
       "src/plant/tele-ticket.ts:68",
-      "src/plant/ticket-run.ts:130",
+      "src/plant/ticket-run.ts:131",
       "src/scissor/lamp-focus-shift.ts:65",
       "src/scissor/lamp-focus-shift.ts:104",
       "src/site-access/physical-access-round.ts:131",
