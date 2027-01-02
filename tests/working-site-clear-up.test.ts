@@ -252,6 +252,12 @@ describe('Main Stage clear-up: machines and people let each other go',()=>{
   for(let x=-28;x<=15;x+=.5)for(let z=-29.5;z<=-12;z+=.5)if(siteDriveAllowed({x,z}))for(let k=0;k<24;k++){const yaw=k*Math.PI/12;h.position={x,z};h.heading=yaw;if(!s.pedCrewClear(h.position,yaw,{x:x+Math.sin(yaw)*2.6,z:z+Math.cos(yaw)*2.6}))blocked.push([x,z,yaw.toFixed(2)].join(' '));}
   expect(blocked).toEqual([]);s.destroy();
  });
+ it('shows the stage and the crowd while the machines are parked, until the player picks a view or the get-out begins',async()=>{
+  const s=await open(showRunning()) as any;s.setFly=()=>{};const away=()=>Math.hypot(s.camera.position.x-s.state.position.x,s.camera.position.z-s.state.position.z),run=(n:number)=>{for(let i=0;i<n;i++)s.update(1/30,1/30);};
+  s.djClose=0;run(60);expect(s.watching).toBe(true);expect(away()).toBeGreaterThan(20);
+  s.ownView=true;run(90);expect(s.watching).toBe(false);if(!s.djShot&&!s.watchShot)expect(away()).toBeLessThan(13);
+  s.ownView=false;s.state.phase='strike';run(90);expect(s.watching).toBe(false);expect(away()).toBeLessThan(13);s.destroy();
+ });
  it('by hand: people go on with another barrier while the fork stands on their spot',async()=>{
   const s=await inTheLane(36,17,'player'),p=s.state.position;s.auto=false;s.pace=1;s.drive=null;s.helperEnabled=s.helperReady=false;Object.assign(s.state.helper.position,{x:-34,z:22.5});
   // Right up against the barrier that shuts the bay, and left standing there.
