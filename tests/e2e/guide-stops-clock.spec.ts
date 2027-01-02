@@ -6,7 +6,10 @@ const JOBS=[
  ['open-barrier-shift','open-cable-crew','open-car-park','open-chair-clear-up','open-changeover','open-drone-crew'],
  ['open-field-to-festival','open-fizzy-pop-run','open-flooring-crew','open-followspot','open-forklift-frenzy','open-lamp-focus','open-nye-crew','open-nye-riverside'],
  ['open-plant-drop','open-plant-yard','open-pontoon-crew','open-power-crew','open-roof-lamps','open-rubbish-round','open-seating-crew','open-site-access'],
- ['open-soundcheck','open-stadium-changeover','open-stadium-exterior','open-stadium-pyro','open-telehandler','open-toilet-compound','open-tour-day','open-truss-hoists']];
+ ['open-soundcheck','open-stadium-changeover','open-stadium-exterior','open-stadium-pyro','open-telehandler','open-toilet-compound','open-tour-day','open-truss-hoists'],
+ ['open-advanced-production','open-advanced-rigging','open-advanced-site','open-chippy-crew','open-empties','open-exhibition-contracts','open-exhibition-crew','open-first-rig','open-led-flown'],
+ ['open-led-ground-stack','open-led-technician','open-living-festival','open-own-event','open-patch-crew','open-red-can-round','open-rig-prep','open-show-control','open-signal-round'],
+ ['open-sort-cage-round','open-truss-master','open-venue-takeover','open-water-round','open-yellow-folding']];
 for(const [part,jobs] of JOBS.entries())test('nothing goes on behind the guide, part '+(part+1),async({page})=>{
  test.setTimeout(jobs.length*75000);
  await page.addInitScript(()=>{const ask=window.requestAnimationFrame.bind(window);(window as any).pictures=0;window.requestAnimationFrame=cb=>ask(t=>{(window as any).pictures++;cb(t);});});

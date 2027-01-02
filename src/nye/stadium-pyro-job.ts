@@ -1,5 +1,6 @@
 import {ChapterVoice} from '../game/chapter-voice';
 import {ALL_GAFFER_CUES,type AudioEngine} from '../game/audio';
+import {jobLater,jobNow} from '../render/hold-pictures';
 import {afterSceneShell,sceneLoading} from '../render/scene-performance';
 import {CrewShiftTurn} from './crew-shift';
 import {HAND_PAD,HandStick,pressGrade} from './hand-drive';
@@ -10,6 +11,7 @@ import {COMPLETE,skipAhead,canSneak,finishTask,freeTask,initialStadiumPyro,loadS
 import '../venues/venue-job.css';
 import './riverside.css';
 import './stadium-pyro.css';
+import {PanelGlass} from '../venues/panel-glass';
 /** The stadium shift's screen: the riverside shift's comms and made-up show desk
  * over a full football ground, with the crew's kit in the player's own hands.
  * Anybody who would sooner watch gets the riverside way of working: tap the
@@ -31,11 +33,11 @@ const HOW:Record<string,string>={push:'Up to push, down to pull back, sides to s
 const LOOP={rolling:'kit.castors_smooth',hiss:'machine.air_brake'} as const;
 export class StadiumPyroJob{
  readonly root=document.createElement('section');private readonly voice:ChapterVoice;private scene?:StadiumPyroScene;private state=loadStadiumPyro();
- private readonly ac=new AbortController();private crowd?:AbortController;private readonly byHand=new Set<string>();/** Flames the others ran on for. */private readonly helped=new Set<string>();private readonly marks=new Map<string,HTMLButtonElement>();private call?:Call;private timer=0;private dead=false;private busy=false;private readonly stick:HandStick;private readonly crew:CrewShiftTurn;private holding='';private rolling?:ReturnType<AudioEngine['startYardLoop']>;private hissAt=0;private toldFor='';private message='';private said='';private last=0;private idleFrom=0;private readonly black=document.createElement('div');
+ private readonly ac=new AbortController();private crowd?:AbortController;private readonly byHand=new Set<string>();/** Flames the others ran on for. */private readonly helped=new Set<string>();private readonly marks=new Map<string,HTMLButtonElement>();private call?:Call;private timer?:()=>void;private dead=false;private busy=false;private readonly stick:HandStick;private readonly crew:CrewShiftTurn;private holding='';private rolling?:ReturnType<AudioEngine['startYardLoop']>;private hissAt=0;private toldFor='';private message='';private said='';private last=0;private idleFrom=0;private readonly black=document.createElement('div');
  constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root.className='vt-job rv-job sp-job';this.root.dataset.testid='stadium-pyro-job';
   this.root.innerHTML='<header class="vt-head"><div><small>MATCH NIGHT · FOOTBALL STADIUM</small><h2>Stadium Pyro Crew</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><div class="rv-marks"></div><button class="rv-look" data-rv="overview" aria-pressed="false">Whole ground</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="pt-crew"></div><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up show. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main>';
-  host.append(this.root);document.body.classList.add('has-vt-job');
+  host.append(this.root);document.body.classList.add('has-vt-job');new PanelGlass(this.root,{live:d=>!!d.stage&&d.stage!=='complete',play:'.rv-controls',words:'.rv-steps,h3,p[data-rv-text=brief],.rv-jim',notes:'.rv-message',crew:true},this.ac.signal);
   this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});void audio.preloadYard([NYE_CROWD,LOOP.rolling,LOOP.hiss]).catch(()=>{});
   this.black.className='sp-cut';this.black.setAttribute('role','status');this.view().append(this.black);
   const on={signal:this.ac.signal};this.stick=new HandStick(this.root,this.ac.signal,/* from the moment it is theirs, even while the light is still coming back */()=>!!this.scene?.you);
@@ -59,18 +61,18 @@ export class StadiumPyroJob{
  private roar(){this.crowd?.abort();this.crowd=new AbortController();void this.audio.playYard(NYE_CROWD,{signal:this.crowd.signal,fallback:null}).catch(()=>{});}
  /** Something new has started: the line, the sound and, on the desk, the first call. */
  private arrive(after?:string|null){
-  const stage=stageOf(this.state);clearTimeout(this.timer);this.call=undefined;this.options.onShow(!!stage?.called);
-  if(stage?.called){this.said='Hands on the desk. Teams are in the tunnel.';this.timer=window.setTimeout(()=>this.callCue(),2200);}
+  const stage=stageOf(this.state);this.timer?.();this.call=undefined;this.options.onShow(!!stage?.called);
+  if(stage?.called){this.said='Hands on the desk. Teams are in the tunnel.';this.timer=jobLater(()=>this.callCue(),2200);}
   else if(!stage){if(this.state.ending==='football')this.say('gaffer.seating.grandstand_complete');else this.said='Lovely job. See you at the next one.';}
   else if(after)this.say(after);
   else if(stage.voice&&!(stage.id==='stand-by'&&this.state.cue))this.say(stage.voice);else this.said=stage.caption;
  }
  private callCue(){if(this.dead||!stageOf(this.state)?.called)return;
   // No call while anybody is still coming off the line.
-  if(!this.scene?.lineClear){this.timer=window.setTimeout(()=>this.callCue(),400);return;}
-  this.say(CUE(this.state.cue));this.call={cue:this.state.cue,said:null,asked:performance.now()};this.render();}
+  if(!this.scene?.lineClear){this.timer=jobLater(()=>this.callCue(),400);return;}
+  this.say(CUE(this.state.cue));this.call={cue:this.state.cue,said:null,asked:jobNow()};this.render();}
  /** How far through the call Jim is; negative until he says go. */
- private sinceGo():number|null{const c=this.call;if(!c)return null;const now=performance.now();if(c.said===null){let live=false;try{live=this.audio.getVoiceState().currentEvent===CUE(c.cue);}catch{/* sound is off */}if(live||now-c.asked>1500)c.said=now;else return -9;}return (now-c.said)/1000-GO[c.cue];}
+ private sinceGo():number|null{const c=this.call;if(!c)return null;const now=jobNow();if(c.said===null){let live=false;try{live=this.audio.getVoiceState().currentEvent===CUE(c.cue);}catch{/* sound is off */}if(live||now-c.asked>1500)c.said=now;else return -9;}return (now-c.said)/1000-GO[c.cue];}
  private frame(){
   this.crank();this.pad();const go=this.sinceGo();if(go!==null&&go>TOO_LATE){this.call=undefined;this.message='Missed it. Jim’s calling that one again.';this.callCue();}const desk=this.root.querySelector<HTMLElement>('.rv-desk');if(desk){const light=go===null?'wait':go<-.15?'standby':'go';if(desk.dataset.light!==light){desk.dataset.light=light;desk.querySelector('strong')!.textContent=light==='go'?'GO!':light==='standby'?'STAND BY':'LISTEN';}desk.style.setProperty('--fill',String(go===null||go<-1.4?0:Math.min(1,1+go/1.4)));}
   for(const [id,b] of this.marks){const t=[...TASKS.spot,...TASKS.tick,...tasksNow(this.state)].find(x=>x.id===id),at=id==='way'?this.scene!.way():t&&this.scene!.mark(t);b.hidden=!at;if(at)b.style.transform=`translate(${Math.round(at.x)}px,${Math.round(at.y)}px) translate(-50%,-50%)`;}
@@ -89,22 +91,22 @@ export class StadiumPyroJob{
  }
  /** Nobody plays to stand and watch: a few seconds after the last thing in the player's hands the picture cuts to their next piece, already in their hands, or to the next job. */
  private moveOn(){
-  const now=performance.now(),s=this.state.hands&&!this.busy&&!this.crew.on&&!this.scene!.you&&!document.hidden?skipAhead(this.state,[...this.byHand]):null;
+  const now=jobNow(),s=this.state.hands&&!this.busy&&!this.crew.on&&!this.scene!.you&&!document.hidden?skipAhead(this.state,[...this.byHand]):null;
   if(!s){this.idleFrom=0;return;}if(!this.idleFrom){this.idleFrom=now;return;}if(now-this.idleFrom<WATCH*1000)return;this.idleFrom=0;
   this.cut(s,s===this.state?'Yours is ready.':s.stage===this.state.stage?'The crew bring the next few.':'The crew get the rest done.');
  }
  /** Dark, everything where the saved job says, light again. */
  private cut(next:typeof this.state,words:string){
   const moved=next.stage!==this.state.stage,same=next===this.state;this.busy=true;this.state=next;saveStadiumPyro(next);this.black.textContent=words;this.black.classList.add('on');this.render();
-  this.timer=window.setTimeout(()=>{if(this.dead)return;if(!same){this.byHand.clear();this.helped.clear();this.scene!.cut(next);}this.message='';
+  this.timer=jobLater(()=>{if(this.dead)return;if(!same){this.byHand.clear();this.helped.clear();this.scene!.cut(next);}this.message='';
    const from=performance.now();this.fetch(()=>{this.scene!.reframe();
-    this.timer=window.setTimeout(()=>{if(this.dead)return;this.black.classList.remove('on');this.busy=false;if(moved)this.arrive();this.render();},Math.max(150,DARK-(performance.now()-from)));});},FADE);
+    this.timer=jobLater(()=>{if(this.dead)return;this.black.classList.remove('on');this.busy=false;if(moved)this.arrive();this.render();},Math.max(150,DARK-(performance.now()-from)));});},FADE);
  }
  /** In the dark, and a little at a time so the phone keeps up: the walk to the player's next piece, until it is in their hands. */
  private fetch(then:()=>void,left=FETCH){
   if(this.dead)return;const scene=this.scene!,until=performance.now()+12;if(!this.state.hands||this.crew.on||!skipAhead(this.state,[...this.byHand])){then();return;}
   while(left>0&&!scene.you&&performance.now()<until){this.give();scene.hurry(.04);left-=.04;}
-  if(left>0&&!scene.you)this.timer=window.setTimeout(()=>this.fetch(then,left),0);else then();
+  if(left>0&&!scene.you)this.timer=jobLater(()=>this.fetch(then,left),0);else then();
  }
  /** The stick to the scene, and the pad's own words, bar and sounds. */
  private pad(){
@@ -150,12 +152,12 @@ export class StadiumPyroJob{
   const stage=stageOf(this.state),scene=this.scene!;if(!stage?.cues)return;const cue=this.state.cue;
   if(stage.called){
    const go=this.sinceGo();if(go===null)return;
-   if(which!==cue){this.state=pressCue(this.state,which);saveStadiumPyro(this.state);this.audio.play('invalid');this.call=undefined;clearTimeout(this.timer);this.say('gaffer.pyro.wrong');this.timer=window.setTimeout(()=>this.callCue(),3400);this.render();return;}
+   if(which!==cue){this.state=pressCue(this.state,which);saveStadiumPyro(this.state);this.audio.play('invalid');this.call=undefined;this.timer?.();this.say('gaffer.pyro.wrong');this.timer=jobLater(()=>this.callCue(),3400);this.render();return;}
    if(go<-.25){this.message='Too early! Wait for Jim’s go.';this.audio.play('invalid');this.render();return;}
    const grade=pressGrade(Math.max(0,go));if(grade!=='late')this.state={...this.state,onTime:this.state.onTime+1};this.message=grade==='bang on'?'BANG ON! '+this.state.onTime+' in time.':grade==='good'?'Good call. '+this.state.onTime+' in time.':'Bit late, but they’re up.';scene.fire(cue,grade==='bang on'?1.12:grade==='good'?1:.8);this.audio.flameBurst(cue===4?2.8:1.6);if(cue===0||cue===4)this.roar();this.call=undefined;const next=pressCue(this.state,which);
-   if(next.stage===stage.id){this.state=next;this.said=grade==='late'?'Sharper on the next one.':'Lovely.';this.timer=window.setTimeout(()=>this.callCue(),cue===0?5200:3200);}
+   if(next.stage===stage.id){this.state=next;this.said=grade==='late'?'Sharper on the next one.':'Lovely.';this.timer=jobLater(()=>this.callCue(),cue===0?5200:3200);}
    // Let the last one burn out on the desk before the step changes.
-   else{this.busy=true;this.said='Look at that!';this.timer=window.setTimeout(()=>{this.busy=false;this.state=next;scene.sync(next);this.arrive();this.render();},4300);}
+   else{this.busy=true;this.said='Look at that!';this.timer=jobLater(()=>{this.busy=false;this.state=next;scene.sync(next);this.arrive();this.render();},4300);}
    saveStadiumPyro(next);this.render();return;
   }
   if(which!==cue)return;this.audio.play('click');
@@ -174,11 +176,11 @@ export class StadiumPyroJob{
   const scene=this.scene!;if(!canSneak(this.state))return;const gone=this.state.stage===COMPLETE,next=sneak?sneakIn(this.state):pressCue(this.state),done=()=>{this.state=next;scene.sync(next);this.arrive();this.render();};saveStadiumPyro(next);this.message='';
   if(gone){scene.takeSeat(false);done();return;}
   this.busy=true;this.said=sneak?'Fourteen, on the van… hang on. Where’s number '+YOU+'?':words('truck.door');if(!sneak)this.voice.enter('door:'+(++this.last),'truck.door');this.audio.play('doors');this.render();
-  if(!sneak)this.timer=window.setTimeout(()=>{if(this.dead||!this.busy)return;this.audio.play('complete');this.cut(next,'And that’s everybody home.');},OFF*1000);
-  void scene.sendVan(sneak).then(()=>{if(this.dead||this.state===next)return;clearTimeout(this.timer);this.busy=false;this.audio.play('complete');done();});
+  if(!sneak)this.timer=jobLater(()=>{if(this.dead||!this.busy)return;this.audio.play('complete');this.cut(next,'And that’s everybody home.');},OFF*1000);
+  void scene.sendVan(sneak).then(()=>{if(this.dead||this.state===next)return;this.timer?.();this.busy=false;this.audio.play('complete');done();});
  }
  private landed(id:string){const was=this.state.stage;const mine=this.byHand.delete(id)||!this.helped.delete(id)&&this.state.hands&&(/^spot|^tick/.test(id))&&!!this.scene!.you;this.state=finishTask(this.state,id,mine);saveStadiumPyro(this.state);if(!this.busy)this.audio.play('place');this.scene!.sync(this.state);if(this.state.stage!==was){this.message='';this.arrive();}this.render();}
- private restart(){this.crew.turn.off();this.endLoops();this.scene!.destroy();this.scene=undefined;this.state={...initialStadiumPyro(),hands:this.state.hands};saveStadiumPyro(this.state);this.byHand.clear();this.helped.clear();this.message='';this.voice.reset();this.crowd?.abort();clearTimeout(this.timer);this.call=undefined;this.render();void this.open();}
+ private restart(){this.crew.turn.off();this.endLoops();this.scene!.destroy();this.scene=undefined;this.state={...initialStadiumPyro(),hands:this.state.hands};saveStadiumPyro(this.state);this.byHand.clear();this.helped.clear();this.message='';this.voice.reset();this.crowd?.abort();this.timer?.();this.call=undefined;this.render();void this.open();}
  // ---- picture ------------------------------------------------------------
  private render(){
   const s=this.state,stage=stageOf(s),i=stageAt(s.stage),done=i<0?STAGES.length:i,put=(k:string,v:string)=>{const e=this.text(k);if(e.textContent!==v)e.textContent=v;},sneaky=s.ending==='football';
@@ -205,5 +207,5 @@ export class StadiumPyroJob{
    b.dataset.rv=t?'mark':'sneak';b.disabled=done;b.className='rv-mark '+(t?t.kit:'way')+(done?' done':'');const text=t?done?'✓':t.label:'?';if(b.textContent!==text)b.textContent=text;
    b.setAttribute('aria-label',t?NAMES[t.kit].toLowerCase()+' '+t.label+(done?', done':''):'A gate left open. You can hear the football.');}
  }
- destroy(){this.dead=true;this.endLoops();this.ac.abort();clearTimeout(this.timer);this.crowd?.abort();this.scene?.destroy();this.voice.destroy();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
+ destroy(){this.dead=true;this.endLoops();this.ac.abort();this.timer?.();this.crowd?.abort();this.scene?.destroy();this.voice.destroy();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
 }

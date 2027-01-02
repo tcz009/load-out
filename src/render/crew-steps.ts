@@ -79,6 +79,11 @@ export class CrewPose {
   }
   /** Middle of what both hands are round, in the figure's own space. */
   between(out: T.Vector3): T.Vector3 { out.addVectors(this.now.right, this.now.left).multiplyScalar(0.5); out.z += CARRY.palm; return out; }
+  /** The same, where the hands of the finished person have really got to: bending down takes a back longer than the hands are given, and for a moment they are up to 5 cm short. Ask once the person has been posed for this picture. */
+  inHands(root: T.Object3D, skin: { fist(side: 'L' | 'R', out: T.Vector3): T.Vector3 } | null | undefined, out: T.Vector3): T.Vector3 {
+    this.between(out); if (!skin) return out; root.updateWorldMatrix(true, false);
+    const late = root.worldToLocal(skin.fist('R', new T.Vector3()).add(skin.fist('L', new T.Vector3())).multiplyScalar(0.5)).sub(this.now.right.clone().add(this.now.left).multiplyScalar(0.5)); return out.add(late.clampLength(0, 0.08));
+  }
 }
 
 /** Seconds of putting kit down: lower it, let go, lift the rest of the stack clear, step back. */
@@ -90,6 +95,8 @@ export function putDown(time: number, carry: Hold, reach: number, down: number, 
   const top = clear || Math.min(carry.y, down + 0.18);
   return { y: mix(mix(mix(carry.y, down, a), top, up), after.y, home), z: mix(mix(carry.z, reach, ease(time / (PUT.lower * 0.8))), after.z, back), crouch: mix(mix(0.05, low, a), 0.05, up), back: back * stepBack, released: time >= PUT.lower + PUT.let * 0.6, square: mix(a, 0, home), tilt: mix(mix(carry.tilt, 0, a), after.tilt, home) };
 }
+/** When their hands are off the last thing set down. Packing away is this backwards, and there they need the time to get down to it before it moves. */
+export const handsOff = (time: number, up: boolean): boolean => time > PUT.lower + PUT.let + (up ? REACH_SECONDS : 0);
 export const putSeconds = (rest: boolean): number => PUT.lower + PUT.let + PUT.lift + PUT.back + (rest ? 0.28 : 0);
 
 /** Picking up from a rack or cage: hands go to it, take hold, and bring it to the carry. */

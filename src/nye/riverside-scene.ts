@@ -21,6 +21,7 @@ import {MatchMoves} from './match-moves';
 import {SITE_WALK} from '../render/pedestrian-actors';
 import {ALL_TASKS,CLEAR,CONSOLE,FEED_FAR,FEED_X,FEED_Z,FENCE,GROUND,LANES,PUBLIC,RAMP,RIG,STAGES,TASKS,VANS,WAIT,cablePath,homeOf,stageTasks,vanFor,vanSlot,type End,type Kit,type Point,type Stage,type Task,type Van} from './riverside-plan';
 import {isOut,openTasks,stageOf,type RiversideState} from './riverside-state';
+import {frameTo,watchView} from '../venues/clear-view';
 /** The riverside in 3D. The saved job decides where kit belongs; this moves it
  * there in somebody's hands, and frames whatever the player is working on. */
 type Pool=End|'pyro';const POOLS=['west','east','pyro'] as const;
@@ -55,7 +56,7 @@ export class RiversideScene{
  private readonly vans=new Map<string,{rig:VehicleRig;ramp:T.Object3D;home:T.Vector3}>();
  private readonly rig=lightRig(RIG.length,RIG.lights);private readonly finale:NyeFinale;private readonly wave=new ColourWave({on:!(import.meta.env.DEV&&/[?&]wave=off/.test(globalThis.location?.search??''))});/** The rows of light bars each side of the Wheel. */private readonly bars=new BankBars(this.wave,.24-DOWN);private readonly eye=eyeArt(this.wave);private burned=9;/** how far the beams have been taken over by the wave */private follow=0;private readonly flames;private readonly beams;private readonly crowd;private readonly plates:NumberPlates;
  private readonly sun=new T.DirectionalLight(0xffe4c4,2.5);private readonly fill=new T.HemisphereLight(0xb9cdf0,0x53504d,1.75);private readonly glow=new T.PointLight(0xff8a2c,0,26,1.6);
- private state!:RiversideState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;private newSize=false;
+ private state!:RiversideState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:{disconnect():void};private newSize=false;
  private eyeAt=V(0,30,40);private lookAt=V(0,2,0);private framed=false;private overview=false;private look=0;private bright=0;private readonly fired:{cue:number;at:number}[]=[];
  private showAt=0;private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  static async create(host:HTMLElement,state:RiversideState,onDone:(id:string)=>void){
@@ -86,7 +87,7 @@ export class RiversideScene{
   this.flames=flameJets(TASKS.flame.slice().sort((a,b)=>a.x-b.x).map(t=>V(t.x,.5,t.z+.02)));this.beams=lightBeams(TASKS.dolly.map(t=>V(t.x,.75,t.z)));this.world.add(this.flames.mesh,this.beams.mesh);
   const deep=phone?3:4,across=phone?24:30,people=Array.from({length:deep*across},(_,i)=>{const row=Math.floor(i/across);return {position:V((i%across-(across-1)/2)*PUBLIC.pitch+(row%2)*.5+Math.sin(i*7.1)*.2,0,PUBLIC.front+row*PUBLIC.row+Math.cos(i*3.7)*.18),seated:false,yaw:PI};});this.crowd=audienceMesh(people,31,'default',[.88,.24]);this.world.add(this.crowd.group);
   this.sync(state);for(const p of POOLS)this.pools[p].forEach((a,i)=>this.stand(a,WAIT[p][i]));
-  this.observer=new ResizeObserver(()=>{this.newSize=true;});this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
+  this.observer=watchView(host,()=>{this.newSize=true;},()=>frameTo(this.camera,host));this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }
  // ---- set ----------------------------------------------------------------
  private buildGround(){
@@ -275,7 +276,7 @@ export class RiversideScene{
  // ---- picture ------------------------------------------------------------
  setOverview(on:boolean){this.overview=on;this.look=0;}
  orbit(by:number){this.look=T.MathUtils.clamp(this.look+by,-.75,.75);}
- private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);this.framed=false;}
+ private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);frameTo(this.camera,this.host);this.renderer.setSize(w,h,false);this.framed=false;}
  private frame():{pts:T.Vector3[];dir:T.Vector3;fill:number}{
   const stage=stageOf(this.state),look:Stage['look']=this.overview?'river':stage?.look??'river',pts:T.Vector3[]=[],add=(x:number,z:number,h=1.6,r=.7)=>{for(const y of [0,h])pts.push(V(x-r,y,z),V(x+r,y,z));};
   if(stage&&!this.overview&&/clear|safe/.test(stage.id)){

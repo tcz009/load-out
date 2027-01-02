@@ -17,6 +17,7 @@ import {NOZZLE,fiveMats,flameCase,unrolled} from './stadium-match-night';
 import {AISLE,BAY,BLOCKS,CONSOLE,FLAMES,FOOT,GRASS_Z,KIT_TASKS,LANE_Z,LINE_Z,RUN_ON,SEAT,SOLID,TASKS,VAN,WALK_Z,YOU,clearAt,deck,flameX,gatherAt,goesLeft,leftWay,groundAt,readyAt,restAt,stageAt,stageTasks,waitAt,type Place,type Point,type Task} from './stadium-pyro-plan';
 import {Puffs,buildGround} from './stadium-pyro-set';
 import {COMPLETE,cameBack,marksShown,openTasks,placeOf,stageOf,stillLit,type StadiumPyroState} from './stadium-pyro-state';
+import {frameTo,watchView} from '../venues/clear-view';
 /** The stadium shift in 3D. The saved job decides where kit belongs; this moves
  * it there in somebody's hands, and frames whatever the player is working on. */
 const PI=Math.PI,HOLD=HANDLES.flame,GRIP=HOLD.back+.4,MAT_STRETCH=1.42,MAT_LONG=MAT_SIZE.length*MAT_STRETCH;
@@ -49,7 +50,7 @@ export class StadiumPyroScene{
  private readonly rig:VehicleRig;private readonly ramp:T.Object3D;private readonly home:T.Vector3;
  private readonly sun=new T.DirectionalLight(0xffe4c4,2.2);private readonly fill=new T.HemisphereLight(0xc2d2f2,0x4b5148,1.5);private readonly glow=new T.PointLight(0xff8a2c,0,95,1.25);
  private readonly dusk=new T.Color(0x6f86b4);private readonly night=new T.Color(0x060a18);private readonly sky=new T.Color(0x6f86b4);
- private state!:StadiumPyroState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;private newSize=false;
+ private state!:StadiumPyroState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:{disconnect():void};private newSize=false;
  private eyeAt=V(20,14,-12);private lookAt=V(20,0,-36);private framed=false;private overview=false;private look=0;private dark=0;private readonly fired:{cue:number;at:number;power:number}[]=[];private lead?:Actor;private cheer=0;
  private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  onFrame?:()=>void;/** Whoever has the job sets how fast the crew's clock runs, in small steps. */onClock?:(dt:number,step:(dt:number)=>void)=>void;onGoal?:()=>void;onHands?:(event:HandsEvent)=>void;
@@ -81,7 +82,7 @@ export class StadiumPyroScene{
   this.buildDesk(desk);
   const places=Array.from({length:FLAMES},(_,i)=>V(flameX(i+1),NOZZLE.y,LINE_Z+NOZZLE.z));this.jets=flameJets(places,1.45);this.embers=flameJets(places,.2);this.world.add(this.jets.mesh,this.embers.mesh);
   this.buildTape();this.sync(state);
-  this.observer=new ResizeObserver(()=>{this.newSize=true;});this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
+  this.observer=watchView(host,()=>{this.newSize=true;},()=>frameTo(this.camera,host));this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }
  private buildDesk(desk:T.Group){
   compactPlantProp(desk,true);const b=new T.Box3().setFromObject(desk),s=b.getSize(V(0,0,0)),k=s.x?1.3/Math.max(s.x,s.z):1,table=new T.Group(),steel=new T.MeshStandardMaterial({color:0x2a3038,roughness:.6});
@@ -399,7 +400,7 @@ export class StadiumPyroScene{
  // ---- picture ------------------------------------------------------------
  setOverview(on:boolean){this.overview=on;this.look=0;}
  orbit(by:number){this.look=clamp(this.look+by,-.75,.75);}
- private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);this.framed=false;}
+ private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);frameTo(this.camera,this.host);this.renderer.setSize(w,h,false);this.framed=false;}
  private get upright(){return this.camera.aspect<1.2;}
  private shot():Shot{
   const s=this.state,stage=stageOf(s),pts:T.Vector3[]=[],add=(x:number,z:number,h=1.6,r=.7)=>{for(const y of [0,h])pts.push(V(x-r,y,z),V(x+r,y,z));},whole=(fill=.95)=>{pts.push(V(-11.6,0,LINE_Z),V(11.6,0,LINE_Z),V(0,12.6,LINE_Z));return {pts,dir:V(.05,.13,1),fill};};

@@ -17,7 +17,7 @@ import {DEEP,HALF,SHIFTS} from '../src/toilets/toilet-plan';
 import {COMPLETE,finishTask,initialToilets,setDown,startShift,type ToiletState} from '../src/toilets/toilet-state';
 import {homeFor,trip} from '../src/toilets/toilet-run';
 import {ToiletScene} from '../src/toilets/toilet-scene';
-beforeAll(()=>{const el=()=>({className:'',textContent:'',style:{},dataset:{},clientWidth:390,clientHeight:500,classList:{add(){},remove(){}},setAttribute(){},prepend(){},append(){},remove(){}});Object.assign(globalThis,{document:{hidden:false,createElement:el},window:globalThis,devicePixelRatio:1,ResizeObserver:class{observe(){}disconnect(){}},matchMedia:()=>({matches:false}),requestAnimationFrame:()=>0,cancelAnimationFrame(){}});});
+beforeAll(()=>{const el=()=>({className:'',textContent:'',style:{},dataset:{},clientWidth:390,clientHeight:500,classList:{add(){},remove(){}},setAttribute(){},prepend(){},append(){},remove(){},addEventListener(){},removeEventListener(){}});Object.assign(globalThis,{document:{hidden:false,createElement:el},window:globalThis,devicePixelRatio:1,ResizeObserver:class{observe(){}disconnect(){}},matchMedia:()=>({matches:false}),requestAnimationFrame:()=>0,cancelAnimationFrame(){}});});
 const turn=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 type Load={id:string;from:number;near:number;/** late to their place, in seconds of the last bit */late:number;hidden:number;close:number;/** sides they looked down on the last bit */sides:number[];signs:string[];halt:string;metres:number;reversed:number;down:number};
 type Seen={signs:Record<string,number>;loads:Load[]};
@@ -103,6 +103,11 @@ describe('Toilet Compound, when it goes wrong',()=>{
  it('a unit thrown off the forks lies on the grass until the machine backs off, then the crew stand it up and it can be picked up again',async()=>{
   const {s,live,events,run}=await start();run(7,()=>({lift:1}),()=>s.motion.pose.fork>1.5);run(12,()=>({throttle:s.time%2.4<1.2?1:-1}),()=>live.place==='fallen');expect(live.place).toBe('fallen');expect(events).toContain('over');expect(s.motion.carrying).toBe(false);run(4,()=>({}));expect(live.place).toBe('fallen');
   run(4,()=>({throttle:-1}));run(25,()=>({}),()=>live.place==='loose');expect(live.place).toBe('loose');expect(live.at.y).toBe(0);expect(events).toContain('upright');expect(s.target).toBeTruthy();s.destroy();vi.useRealTimers();
+ });
+ it('says what was hit in plain words, never by the name the machine knows it by',async()=>{
+  vi.useFakeTimers();const s=await ToiletScene.create(document.createElement('div'),startShift(initialToilets(),1),{} as never,CREW_KITS[0]) as any,said:string[]=[];s.onEvent=(e:string)=>{if(e==='knock')said.push(s.motion.bump);};
+  for(const u of s.units.filter((q:any)=>q.place==='stock').slice(0,3))for(const fork of [.05,.6]){Object.assign(s.motion.pose,homeFor(u.unit),{speed:0,steer:0,fork});s.motion.pose.x+=.3;for(let t=0;t<6;t+=1/30){s.input={throttle:1,steer:0,lift:0};s.time+=1/30;s.advance(1/30);}}
+  s.destroy();vi.useRealTimers();expect(said.length).toBeGreaterThan(3);for(const t of said)expect(t).toMatch(/^(a toilet (waiting to go|in the row)|the [a-z ]+)$/);
  });
  it('a unit set down back to front is turned by the crew, once the forks are out',async()=>{
   const {s,live,run,drops,state}=await start(),m=live.unit.mark,p=s.motion.pose,back=p.z-live.at.z;Object.assign(p,{x:m.x,z:m.z+back,heading:0,speed:0});live.at={...s.motion.carried(),yaw:Math.PI};s.motion.carry=undefined;const was=s.motion.carried;s.motion.carried=()=>({...was.call(s.motion),yaw:Math.PI});run(6,()=>({lift:-1}),()=>drops.length>0);expect(drops).toEqual(['backwards']);expect(state().turned).toBe(1);s.motion.carried=was;

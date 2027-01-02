@@ -2001,9 +2001,10 @@ export class LoadOutApp {
         <span><b>▦</b> No list, no countdown. Just the queue.</span>
         <span><b>◆</b> The shift ends when none of the queue fits.</span>
       </div>
+      <p class="modal-brief">Milestone stars: 5 pieces ★ · 10 pieces ★★ · 20 pieces ★★★. Only your best counts.</p>
       <div class="modal-actions">
         <button type="button" class="secondary-button" data-action="close-modal">Back</button>
-        <p class="modal-brief">Milestone stars: 5 pieces ★ · 10 pieces ★★ · 20 pieces ★★★. Only your best counts.</p><button type="button" class="primary-button" data-action="confirm-tetris" data-autofocus>Start Load of Blocks <span aria-hidden="true">→</span></button>
+        <button type="button" class="primary-button" data-action="confirm-tetris" data-autofocus>Start Load of Blocks <span aria-hidden="true">→</span></button>
       </div>`, 'tetris-brief', { dismissible: true, dismissBehavior: 'close' });
   }
 

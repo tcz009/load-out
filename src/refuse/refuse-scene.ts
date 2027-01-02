@@ -29,6 +29,7 @@ import {RefuseRats} from './refuse-rats';
 import {RatsView} from './refuse-rats-view';
 import {RefuseSim,SLUNG,shoulder,type Agent} from './refuse-sim';
 import {CHOOSE,COMPLETE,levelFor,type RefuseState} from './refuse-state';
+import {frameTo,watchView} from '../venues/clear-view';
 /** Draws the round exactly as the simulation has it, and films whatever the player is doing. */
 const PI=Math.PI,turned=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 /** Who is on it. Nobody twice: the player and the cleaner beside them, the two off the lorry, and Rosa from the bar at the end. The other cleaners stay plain, and the picture never goes in close on them. */
@@ -48,7 +49,7 @@ export class RefuseScene{
  private readonly liners:T.Group[]=[];private readonly rubbish:T.Group[]=[];private readonly spills:T.Group[]=[];private readonly oldBags:T.Group[]=[];private readonly carried:T.Group[]=[];private readonly rolls:T.Group[]=[];private readonly falling:{root:T.Group;t:number;x:number}[]=[];
  private readonly bins:{root:T.Group;lid:T.Group;castors:T.Group[];wheels:T.Group[];fills:T.Group[];x:number;z:number;yaw:number}[]=[];
  private readonly stage=farStage();private readonly crowd:ReturnType<typeof audienceMesh>;private readonly tape=new T.Group();private readonly arrow:T.Mesh;private readonly bay:T.Group;private readonly sun:T.DirectionalLight;
- private raf=0;private last=performance.now();private dead=false;private readonly observer:ResizeObserver;private newSize=false;private eyeAt=V(0,9,14);private lookAt=V(0,1,0);private framed=false;private overview=false;private orbitBy=0;private wasShot='';private lead:Agent|null=null;private leadAt=0;
+ private raf=0;private last=performance.now();private dead=false;private readonly observer:{disconnect():void};private newSize=false;private eyeAt=V(0,9,14);private lookAt=V(0,1,0);private framed=false;private overview=false;private orbitBy=0;private wasShot='';private lead:Agent|null=null;private leadAt=0;
  private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;view:LorryView='behind';look={yaw:0,pitch:0,zoom:1};/** How fast the crew work while they have it. */pace=1;
  /** For anybody steering by the numbers: which way the arrow points from where they face, and how far is left. */way={turn:0,off:0};
  readout={text:'',hint:'',ok:false,hot:false};onFrame?:()=>void;
@@ -83,7 +84,7 @@ export class RefuseScene{
   const bar=this.rosa.actors[0];bar.root.visible=false;this.world.add(bar.root);void loadCrewSkin(WHO.bar).then(m=>{if(this.dead||!m)return;this.people.add(WHO.bar,bar,m,71);void this.renderer.compileAsync(this.world,this.camera);});
   this.crowd=audienceMesh(Array.from({length:90},(_,i)=>({position:V(-14+(i*7.3)%28,0,-27-(i*3.7)%7),seated:false,yaw:PI})),p.n*7);this.crowd.reveal(1);this.crowd.group.traverse(o=>{o.frustumCulled=false;});this.world.add(this.crowd.group);
   this.arrow=this.buildTape();this.bay=this.buildBay();this.rats=new RefuseRats(sim,this.reduced);this.ratsView=new RatsView(this.rats,()=>void this.renderer.compileAsync(this.world,this.camera));this.world.add(this.ratsView.group);
-  this.observer=new ResizeObserver(()=>{this.newSize=true;});this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
+  this.observer=watchView(host,()=>{this.newSize=true;},()=>frameTo(this.camera,host));this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }
  private copy(model:T.Object3D,roots:T.Object3D[]){const c=new Copies(model,roots);this.copies.push(c);this.world.add(c.group);}
  private buildGround(){
@@ -162,7 +163,7 @@ export class RefuseScene{
  // ---- filming --------------------------------------------------------------------
  setOverview(on:boolean){this.overview=on;this.orbitBy=0;}get isOverview(){return this.overview;}
  orbit(by:number){this.orbitBy=clamp(this.orbitBy+by,-1.3,1.3);}
- private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);this.framed=false;}
+ private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);frameTo(this.camera,this.host);this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);this.framed=false;}
  private get upright(){return this.camera.aspect<1;}
  private aim(eye:T.Vector3,at:T.Vector3,k:number,fov:number){this.framed=true;this.eyeAt.lerp(eye,k);this.lookAt.lerp(at,k);this.camera.position.copy(this.eyeAt);this.camera.lookAt(this.lookAt);const f=lerp(this.camera.fov,fov,Math.max(k,.12));if(Math.abs(f-this.camera.fov)>.01){this.camera.fov=f;this.camera.updateProjectionMatrix();}}
  /** Far enough off to fit this much in, whatever shape the screen is. */

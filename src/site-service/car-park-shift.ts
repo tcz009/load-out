@@ -10,7 +10,7 @@ import {GateDog} from './gate-dog';
 import {GATE_SOUNDS,GateSounds} from './gate-sounds';
 import {Pigeons,loadPigeon} from '../render/pigeons';
 import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
-import {CARRY,CrewPose,STEPS,carryOf,pickUp,planWalk,putDown,putSeconds,takeSeconds,wristsOn,TAKE,PUT} from '../render/crew-steps';
+import {CARRY,CrewPose,STEPS,carryOf,handsOff,pickUp,planWalk,putDown,putSeconds,takeSeconds,wristsOn,TAKE,PUT} from '../render/crew-steps';
 import {addBox} from '../forklift/forklift-rigs';
 import {dressSurface} from '../barrier/working-site-visuals';
 import {woodland} from '../render/event-scenery';
@@ -213,7 +213,7 @@ export class CarParkShift{
  /** One piece of a stack of `count`, `n` up from the bottom, in both hands. `square` turns it to line up with `heading`; these bases look the same every quarter turn. `tilt` leans it back towards whoever has it. */
  private hang(g:T.Group,crew:string,k:LooseKind,count:number,n:number,heading:number,square:number,tilt:number){
   const a=this.actor(crew);a.root.updateWorldMatrix(true,false);const yaw=a.root.rotation.y,quarter=Math.PI/2,off=turn(heading-yaw),near=off-Math.round(off/quarter)*quarter,up=stackHeight(k,n)-this.below(k,count);
-  g.position.copy(a.root.localToWorld(this.poseOf(a).between(V(0,0,0)).add(V(0,up*Math.cos(tilt),-up*Math.sin(tilt)))));g.position.y=Math.max(stackHeight(k,n),g.position.y);g.quaternion.setFromEuler(new T.Euler(-tilt,yaw,0,'YXZ'));g.rotateY(near*square);
+  g.position.copy(a.root.localToWorld(this.poseOf(a).inHands(a.root,this.skinOf(a),V(0,0,0)).add(V(0,up*Math.cos(tilt),-up*Math.sin(tilt)))));g.position.y=Math.max(stackHeight(k,n),g.position.y);g.quaternion.setFromEuler(new T.Euler(-tilt,yaw,0,'YXZ'));g.rotateY(near*square);
  }
  /** How much of a stack hangs under the hands. */
  private below(k:LooseKind,count:number){return GRIP[k]+stackHeight(k,count-1);}
@@ -223,6 +223,7 @@ export class CarParkShift{
   this.gateParts.Arm.rotation.z=rad(b.joints.Arm);this.gateParts.Latch_Catch.rotation.z=rad(b.joints.Latch_Catch);this.gateParts.Pin_Hold.position.y=.83+b.joints.Pin_Hold;
   this.gateParts.Lamp_Red.visible=b.show.includes('Lamp_Red');this.gateParts.Lamp_Green.visible=b.show.includes('Lamp_Green');
  }
+ private skinOf(a:Actor){return this.crew.skin(a===this.site.actors[0]?'terry':'lee');}
  private poseOf(a:Actor){let p=this.poses.get(a);if(!p)this.poses.set(a,p=new CrewPose(a));return p;}
  private heldPose(a:Actor,phase=0,walk=false){
   const stack=Object.entries(this.park.hands).find(([crew])=>this.actor(crew)===a)?.[1]??[],h=carryOf(stack.length?this.below(this.park.kinds[stack[0]] as LooseKind,stack.length):0);
@@ -326,7 +327,7 @@ export class CarParkShift{
    this.placing={id:item,crew:order.crew,up,end,released:up,square:0,tilt:up?after.tilt:carry.tilt};
    return [all,time=>{
     const t=up?all-time:time,p=putDown(t,carry,AHEAD,down,clear,BACK,after),mine=this.placing!;this.actionU=up?time/all:Math.min(1,t/(PUT.lower+PUT.let));mine.released=p.released;mine.square=p.square;mine.tilt=p.tilt;
-    if(!rest&&t>PUT.lower+PUT.let)this.freePose(a);else this.poseGrip(a,'put',p.crouch,0,p.y,p.z);
+    if(!rest&&handsOff(t,up))this.freePose(a);else this.poseGrip(a,'put',p.crouch,0,p.y,p.z);
     a.root.position.set(stood.x-Math.sin(yaw)*p.back,0,stood.z-Math.cos(yaw)*p.back);
    }];
   }
@@ -620,7 +621,7 @@ export class CarParkShift{
  private get steering(){if(this.turn.on)return false;const i=this.controls.read();return Math.hypot(i.throttle,i.steer)>.05||Math.abs(i.lift)>.1;}
  update(dt:number,raw=dt){
   if(this.dead)return;const total=pictureTime(raw,this.steering&&'steering'),job=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
-  this.syncKit();this.syncJoints();this.crew.update(total,this.camera,this.renderer.domElement.height,job);this.hear(total);this.look(total);
+  this.syncJoints();this.crew.update(total,this.camera,this.renderer.domElement.height,job);/* last, so that what they carry is where their hands are in this very picture */this.syncKit();this.hear(total);this.look(total);
   const w=this.root.clientWidth,h=this.root.clientHeight,next=this.actions()[0],wave=this.waving;
   const me=this.me(),foot=!this.turn.on&&!this.busy&&me&&next?.at&&this.atHand()?.id!==next.id?{x:me.actor.root.position.x,z:me.actor.root.position.z}:null;
   const lead=foot&&me?this.leading.look(Math.min(.1,dt),me.crew,foot,this.actions().filter((b):b is Btn&{at:PedestrianPoint}=>!!b.at),this.footSolids(me.actor),(this.park.hands[me.crew]??[]).length):null,task=this.leading.task;if(!foot)this.leading.reset();

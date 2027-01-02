@@ -6,6 +6,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {buildFlatbed,type FlatbedRig} from '../forklift/forklift-rigs';
 import {FLATBEDS} from '../forklift/forklift-data';
 import {MODULES,N,slotOf,variantOf,accessSlots,type PontoonVariant,type PontoonState} from './pontoon-state';
+import {frameTo,watchView} from '../venues/clear-view';
+import {keepPicture} from '../render/keep-picture';
 const mat=(c:number,m=.05,r=.65)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const box=(parent:T.Object3D,m:T.Material,w:number,h:number,d:number,x=0,y=0,z=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;parent.add(o);return o;};
@@ -16,7 +18,7 @@ const arrangement=[v(-7.05,.72,0),v(-.7,.62,-3.07),v(3.99,.62,0),v(2.45,.62,-1.6
 const silver=()=>mat(0xb8c8d1,.74,.31);
 export type View='overview'|'plan'|'show';
 export class PontoonScene{
- private world=new T.Scene();private camera=new T.PerspectiveCamera(43,1,.1,170);private renderer:T.WebGLRenderer;private orbit:OrbitControls;private ro:ResizeObserver;
+ private world=new T.Scene();private camera=new T.PerspectiveCamera(43,1,.1,170);private renderer:T.WebGLRenderer;private orbit:OrbitControls;private ro:{disconnect():void};
  private sun=new T.DirectionalLight(0xffebcc,2.5);private hemi=new T.HemisphereLight(0xd3e9ff,0x203e43,1.65);
  private water:T.Mesh;private waterMaterial:T.ShaderMaterial;private pieces:T.Group[]=[];private targets:T.Vector3[]=[];private ghosts:T.Mesh[]=[];private signs:T.Group[]=[];
  private truck=new T.Group();private truckRig:FlatbedRig|null=null;private crowd=new T.Group();private live=new T.Group();private building=new T.Group();private sky=new T.Group();
@@ -25,7 +27,7 @@ export class PontoonScene{
  private readonly steel=silver();private readonly dark=mat(0x26343a,.3,.65);private readonly rubber=mat(0x161c21,.02,.88);private readonly deck=mat(0x8b7455,.02,.8);
  constructor(private host:HTMLElement,private onSlot:(i:number)=>void){
  performance.mark('pontoon:build:start');
- this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{hour:()=>this.state?.phase==='show'?1:0});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;host.prepend(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','3D floating event site');
+ this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance',preserveDrawingBuffer:true/* drawn only when something changes: Safari may lose a picture that stands still */});keepPicture(this.renderer);siteLit(this.renderer,'outdoors',{hour:()=>this.state?.phase==='show'?1:0});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;host.prepend(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','3D floating event site');
  this.world.background=new T.Color(0x9ebbd2);this.world.fog=new T.FogExp2(0x9ebbd2,.012);this.sun.position.set(-14,25,12);this.sun.castShadow=true;this.sun.shadow.mapSize.set(768,768);Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:65});this.sun.shadow.bias=-.0004;this.world.add(this.sun,this.hemi,this.truck,this.crowd,this.live,this.building,this.sky);
  const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d')!;c.fillStyle='#b09a78';c.fillRect(0,0,256,256);
  for(let y=0;y<256;y+=24){c.fillStyle='#544d3e';c.fillRect(0,y,256,2);for(let j=0;j<33;j++){c.fillStyle=j%2?'#a99370':'#bea985';c.fillRect((j*83+y*11)%256,y+3+(j*7%20),13+(j*9%41),1);}}
@@ -35,7 +37,7 @@ export class PontoonScene{
  this.buildShore();batchStaticMeshes(this.world,new Set([this.water]));batchStaticMeshes(this.sky);const fleet=this.buildTruck();this.buildKit();for(const g of this.pieces)batchStaticMeshes(g);this.buildShow();batchStaticMeshes(this.live);
  this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enabled=false;this.orbit.enableDamping=true;this.orbit.maxPolarAngle=Math.PI*.48;this.orbit.minDistance=6;this.orbit.maxDistance=72;this.orbit.addEventListener('change',()=>this.dirty=true);
  let down=[0,0];const canvas=this.renderer.domElement;canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});canvas.addEventListener('pointerup',e=>{if(!this.interactive)return;if(Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const r=canvas.getBoundingClientRect();const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),this.camera);const hit=ray.intersectObjects(this.ghosts.filter(g=>g.visible))[0];if(hit)this.onSlot(hit.object.userData.slot);});
- this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(host);this.resize();this.focus('overview');this.artReady=Promise.allSettled([fleet,this.loadModels()]);performance.mark('pontoon:build:end');
+ this.ro=watchView(host,()=>this.resize(),()=>{frameTo(this.camera,host,.9);this.dirty=true;});this.resize();this.focus('overview');this.artReady=Promise.allSettled([fleet,this.loadModels()]);performance.mark('pontoon:build:end');
  }
  /** Allow fast local assets to arrive before the first GL/shadow pass. Slow
   * assets keep the existing procedural fallbacks and can attach safely later. */
@@ -125,7 +127,7 @@ export class PontoonScene{
  this.live.add(performer);
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const c=canvas.getContext('2d')!;c.fillStyle='#0c1729';c.fillRect(0,0,512,128);c.fillStyle='#eaca7f';c.font='bold 34px system-ui';c.textAlign='center';c.fillText('COCKNEY ENTERTAINMENT',256,54);c.fillStyle='#e4efff';c.font='bold 23px system-ui';c.fillText('RIVERSIDE LIVE',256,93);const tex=new T.CanvasTexture(canvas);const panel=new T.Mesh(new T.PlaneGeometry(2.8,.7),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));panel.rotation.y=-Math.PI/2;panel.position.set(3.62,2.04,0);this.live.add(panel);
  }
- private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.dirty=true;}
+ private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.renderer.setSize(w,h,false);frameTo(this.camera,this.host,.9);this.dirty=true;}
  focus(view:View){this.view=view;this.host.dataset.view=view;if(view==='plan'){this.camera.position.set(-1,25,.01);this.orbit.target.set(-1,0,0);}else if(view==='show'){this.camera.position.set(-9,8.3,15);this.orbit.target.set(-.9,1,0);}else if(this.state?.phase==='unload'||this.state?.phase==='dispatch'||this.state?.phase==='complete'){this.camera.position.set(-10,13,11);this.orbit.target.set(-16,.8,-3);}else{this.camera.position.set(-11,15,18);this.orbit.target.set(-2.1,.3,0);}this.orbit.update();this.dirty=true;}
  sync(s:PontoonState){const first=this.state===null||variantOf(this.state)!==variantOf(s);const previous=this.state;this.state=s;const variant=variantOf(s);this.host.dataset.layout=variant;this.departingAt=previous?.phase==='dispatch'&&s.phase==='complete'&&!this.reduced?performance.now():0;this.truck.position.set(-18,.42,-5);const live=s.phase==='show';this.crowd.visible=this.live.visible=live;this.world.background=new T.Color(live?0x09192c:0x9ebbd2);this.world.fog=new T.FogExp2(live?0x09192c:0x9ebbd2,.012);this.sun.intensity=live?.35:2.5;this.hemi.intensity=live?.82:1.65;this.waterMaterial.uniforms.night.value=live?1:0;this.truck.visible=s.phase!=='complete'||this.departingAt>0;
  for(let i=0;i<N;i++){const p=s.stock[i],g=this.pieces[i];g.visible=s.phase!=='complete'||this.departingAt>0;const target=this.targets[i];
