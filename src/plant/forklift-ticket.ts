@@ -143,7 +143,10 @@ export class ForkliftTicket extends TicketRun{
  }
  // ---- People ----------------------------------------------------------------------
  protected live(dt:number){
-  const c=this.crosser;if(c){const cut=c.step(dt,this.covers);if(cut)this.fault('cut','Stop short of the green walkway and let them by.');
+  const c=this.crosser;if(c){
+   // Still standing at their end with a machine on its way over: they wave it across first. Nobody sits waiting for somebody who has not set off.
+   if(!c.walking&&this.motion.carrying&&Math.abs(axle(this.motion.pose).x-c.x)<5.2&&Math.abs(Math.sin(this.motion.pose.heading))>.5)c.stay(7);
+   const cut=c.step(dt,this.covers);if(cut)this.fault('cut','Stop short of the green walkway and let them by.');
    const a=this.crew.actors[1],by=wrapAngle(c.heading-a.root.rotation.y);this.walk.dt=dt;this.cast.trunk(this.walk,{x:c.x,z:c.z,yaw:a.root.rotation.y+clamp(by,-dt*4.1,dt*4.1)},this.trunk,this.half);}
   this.guideIn(dt);this.cast.pass(dt);this.cones.update(dt);
   const l=this.load;this.stack.position.set(l.x,l.y,l.z);this.stack.rotation.set(-(l.pitch??0),l.yaw,0);

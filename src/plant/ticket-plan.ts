@@ -65,7 +65,7 @@ export const forwards=(c:ForkCourse)=>(c.end.x-c.load.x)*(c.load.x-c.mark.x)>0;
 export const FORK_COURSES:Record<Stage,ForkCourse>={
  practice:{...base,cargo:CASES2,start:{x:5,z:-1.6,heading:0},end:BACK,cones:lane(2,[2,-.6,-3.2,-5.8],[1,-.9]),blocks:[{kind:'cases',x:7.4,z:6},{kind:'subs',x:2.5,z:6.2},{kind:'subs',x:1,z:6.2},{kind:'subs',x:-7.2,z:6.2}],walk:null},
  // The other way round, so the swing is on the other side.
- assessment:flip({...base,cargo:CASES2,start:{x:7.6,z:-2.2,heading:-.5},end:BACK,cones:lane(1.6,[2.2,.9,-1.9,-5.6],[1.2,-1.75]),blocks:[{kind:'cases',x:7.2,z:6},{kind:'subs',x:2.75,z:6.2},{kind:'subs',x:1.25,z:6.2},{kind:'cases',x:-5.2,z:6},{kind:'subs',x:-7,z:6.2}],walk:{from:{x:-.45,z:-4.7},to:{x:-.45,z:4.4},wait:3.6,start:.35}}),
+ assessment:flip({...base,cargo:CASES2,start:{x:7.6,z:-2.2,heading:-.5},end:BACK,cones:lane(1.6,[2.2,.9,-1.9,-5.6],[1.2,-1.75]),blocks:[{kind:'cases',x:7.2,z:6},{kind:'subs',x:2.75,z:6.2},{kind:'subs',x:1.25,z:6.2},{kind:'cases',x:-5.2,z:6},{kind:'subs',x:-7,z:6.2}],walk:{from:{x:-.45,z:-4.7},to:{x:-.45,z:4.4},wait:5,start:.35}}),
  contract:{...base,cargo:CASES,mark:{x:-4.4,z:6},park:{x:-4.4,z:-1.6},start:{x:4,z:-1.2,heading:.1},end:{x:-8.6,z:LANE},cones:lane(1.42,[2.6,1.2,-1.6,-2.8,-6.2],[1.5,-1.75]),blocks:[{kind:'cases',x:6.6,z:6},{kind:'cases',x:3.4,z:6},{kind:'subs',x:1.6,z:6.2},{kind:'cases',x:-5.95,z:6},{kind:'cases',x:-2.85,z:6}],walk:{from:{x:-.2,z:-4.7},to:{x:-.2,z:4.4},wait:7.5,start:.05}},
 };
 const wall=(id:string,x:number,z:number,hx:number,hz:number):Solid=>({id,x,z,hx,hz,y1:1.1});

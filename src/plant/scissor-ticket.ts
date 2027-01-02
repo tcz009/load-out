@@ -102,6 +102,8 @@ export class ScissorTicket extends TicketRun{
   this.venue.target(this.done?null:this.c.lamp,this.c.shift);this.venue.rings(run&&this.high>.4&&!this.done?this.lamp:null,this.c.shift,this.hand?.miss??9,this.time,this.reduced);this.venue.follow(won?0:p.x,won?-3:p.z);
   this.box.visible=this.done;const show=run&&this.part==='steady'&&Math.abs(p.speed)<.05;this.level.hidden=!show;if(show){this.bubble.style.transform='translateX('+(this.steady.bubble*80).toFixed(1)+'px)';this.level.classList.toggle('ok',Math.abs(this.steady.bubble)<GUESSES.bubble);}
   {const e=lineUp(p,this.spot),to=run&&this.motion.lowered&&(Math.hypot(e.across,e.along)<3.2||p.speed<-.1||this.part==='home')?1:0;this.rise+=clamp(to-this.rise,-dt/1.2,dt/1.2);}
+  // Driving about, the picture is up among the steel: whatever hangs between it and the lift is looked through.
+  {const near=run&&this.viewAt===0&&!this.high?3.6:.08;if(near!==this.camera.near){this.camera.near=near;this.camera.updateProjectionMatrix();}}
   const n=(...a:number[])=>a.map(v=>v.toFixed(3)).join(','),c=this.crosser,d=this.root.dataset;Object.assign(d,{lift:n(p.x,p.z,p.heading,p.floor,p.speed,p.steer),aim:this.hand?this.hand.aim.pan.toFixed(4)+','+this.hand.aim.tilt.toFixed(4):'',lamp:String(this.done?0:this.c.lamp),miss:(this.hand?.miss??0).toFixed(3),clamp:(this.hand?.clamp??0).toFixed(2),part:this.part,steady:this.steady.done.toFixed(2),crew:c?n(c.x,c.z,c.walking?1:0,c.dir):''});
  }
  protected guide(){
