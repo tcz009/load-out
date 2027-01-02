@@ -21,6 +21,10 @@ on:
         description: "Tier picked: only tests whose name matches"
         required: false
         default: "."
+      mac:
+        description: "Tier picked-mac: which Apple machine"
+        required: false
+        default: macos-15
 
 permissions:
   contents: read
@@ -189,7 +193,7 @@ jobs:
     name: "Picked tests on a Mac (${{ matrix.project }})"
     needs: picked-build
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.tier == 'picked-mac' }}
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
