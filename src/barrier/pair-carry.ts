@@ -32,6 +32,8 @@ const turn=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 const ahead=(h:Held,d:number):PedestrianPoint=>({x:h.x+Math.sin(h.yaw)*d,z:h.z+Math.cos(h.yaw)*d});
 /** How far along the piece each of them stands from its middle. */
 export const handSpread=(width:number)=>width*.38+.2;
+/** The base plate of a section as it is drawn: how high, and where it ends behind and in front of the middle. */
+export const PLATE={top:.061,back:-.55,front:.66,under(at:{x:number;z:number;yaw:number},width:number,x:number,z:number){const c=Math.cos(at.yaw),s=Math.sin(at.yaw),dx=x-at.x,dz=z-at.z,lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<=width/2&&lz>=this.back&&lz<=this.front?this.top:0;}} as const;
 /** Whether the pair can stand and step back in front of where a piece goes. A section is put down by its near edge, so its neighbours are not in the way. */
 export const roomInFront=(h:{x:number;z:number;yaw:number},width:number,solids:readonly PedestrianSolid[],how=PLAIN)=>{const wide=how.spread??handSpread(width),stand=how.rim?AT_THE_EDGE:how.reach,back=how.step??STAGE;return [[stand,wide],[back,how.rim?0:wide],[stand+back,wide]].every(([d,far])=>[-1,0,1].every(side=>{const a=side*far,s=Math.sin(h.yaw),c=Math.cos(h.yaw);return pedestrianClear({x:h.x+c*a+s*d,z:h.z-s*a+c*d},solids);}));};
 const SLIPS=[[0,0],[0,2.2],[0,-2.2],[2.2,0],[-2.2,0]] as const;
@@ -41,8 +43,8 @@ export class PairCarry{
  /** 0 folded flat, 1 standing open. */open:number;/** How far they have turned their hands over on the leaf. */turned=1;/** They are at the leaf, not at the folded section. */leaf=false;/** Seconds since they set off, for the camera. */time=0;/** Times somebody could not keep up and the other did not wait any longer. */stalls=0;
  /** How far they have still to step in, or have stepped back. */private gone=0;
  private reach:number;private clock=0;private late=0;private legs:Leg[];private all:number;private sides:[number,number];private spread:number;/** Moments on the chosen way when one of them has no room to stand. */tight=0;
- constructor(private from:Held,private to:Held,width:number,people:readonly PedestrianPoint[],solids:readonly PedestrianSolid[],private how=PLAIN){
-  this.x=from.x;this.z=from.z;this.y=from.y;this.yaw=from.yaw;this.reach=from.reach;this.open=from.opens?1:0;this.leaf=!!how.rim&&from.opens;this.spread=how.spread??handSpread(width);
+ constructor(private from:Held,private to:Held,private wide:number,people:readonly PedestrianPoint[],solids:readonly PedestrianSolid[],private how=PLAIN){
+  this.x=from.x;this.z=from.z;this.y=from.y;this.yaw=from.yaw;this.reach=from.reach;this.open=from.opens?1:0;this.leaf=!!how.rim&&from.opens;this.spread=how.spread??handSpread(wide);
   // Each takes the end that saves the two of them crossing.
   const walk=(s:number)=>people.reduce((d,p,i)=>{const g=this.spot(i?-s:s);return d+Math.hypot(p.x-g.x,p.z-g.z);},0);this.sides=walk(-1)<=walk(1)?[-1,1]:[1,-1];
   this.legs=how===PLAIN?this.plan(solids,[.75,.6,.45,.3],STAGE,STAGE)!:this.best(solids);this.all=this.legs.length;
@@ -80,6 +82,8 @@ export class PairCarry{
  side(i:number){return this.sides[i];}
  /** Where person 0 or 1 has to be now. */
  place(i:number){return this.spot(this.sides[i]);}
+ /** How high what they walk on is at a place: the base plate of a section that is being put down is there to stand on, and not to put a toe through. */
+ readonly floor=(x:number,z:number)=>this.leaf||this.stage==='Set down'?PLATE.under(this.leaf?this:this.to,this.wide,x,z):0;
  /** One small step. `there(i)`: that person is at their place. */
  step(dt:number,there:boolean){
   this.time+=dt;this.walking=false;

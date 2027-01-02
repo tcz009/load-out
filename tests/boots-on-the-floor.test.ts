@@ -18,10 +18,10 @@ function boots(root:T.Object3D){let low=9;const p=V();root.updateWorldMatrix(tru
 describe('boots on the floor',()=>{it.each([1,.68,1.5])('a section %s m wide goes down with nobody\'s boots in the ground',async width=>{
  const scene=new T.Scene(),plain=WHO.map(()=>human('#fff','#fff',true)),crew=new ProperCrew(WHO.map((w,i)=>[w,plain[i]] as const),undefined,glb);plain.forEach(p=>scene.add(p.root));await crew.ready;expect(crew.count).toBe(2);
  const c=new PairCarry({x:0,z:0,yaw:0,y:.9,reach:AT_THE_EDGE,opens:false} as any,{x:0,z:5,yaw:0,y:0,reach:AT_THE_EDGE,opens:true} as any,width,[{x:-.5,z:1.5},{x:.5,z:1.5}],[],byTheRim(width,.3)),half=halfRim(width);plain.forEach((p,i)=>{const a=c.place(i);p.root.position.set(a.x,0,a.z);});
- const low={jake:9,colin:9};let looked=0,/** Colin, until the load leaves the height they walk in with */walkingIn=9,down=false;
+ const low={jake:9,colin:9};let looked=0,down=false;
  for(let n=0;n<1500&&!c.done&&!c.leaf;n++){c.step(DT,true);plain.forEach((p,i)=>{const a=c.place(i),y=p.root.position.y;p.root.position.set(a.x,y+T.MathUtils.clamp((a.y??0)-y,-.4*DT,.4*DT),a.z);
    const g=sectionGrip(V(c.x,c.y,c.z),c.yaw,c.end,c.side(i),i?-.045:.045,half),off=Math.atan2(Math.sin(g.face-p.root.rotation.y),Math.cos(g.face-p.root.rotation.y));p.root.rotation.y+=T.MathUtils.clamp(off,-4.1*DT,4.1*DT);crew.take(p,c.gripped?g.hands:null,c.gripped?g.low:0,c.gripped?g.lean:0);});
-  crew.update(DT);if(c.stage!=='Set down')continue;down||=c.y<STAND-.001;if(down)looked++;WHO.forEach((w,i)=>{const y=boots(crew.skin(w)!.root)-plain[i].root.position.y;if(w==='colin'&&!down)walkingIn=Math.min(walkingIn,y);else low[w]=Math.min(low[w],y);});}
+  crew.update(DT);if(c.stage!=='Set down')continue;down||=c.y<STAND-.001;if(down)looked++;WHO.forEach((w,i)=>{const y=boots(crew.skin(w)!.root)-plain[i].root.position.y;low[w]=Math.min(low[w],y);});}
  expect(looked).toBeGreaterThan(15);for(const w of WHO)expect.soft(low[w],w).toBeGreaterThan(-.005);
- expect(down).toBe(true);expect.soft(walkingIn,'colin walking in').toBeGreaterThan(-.005);crew.dispose();
+ expect(down).toBe(true);crew.dispose();
 },120000);});
