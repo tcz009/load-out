@@ -1,0 +1,9 @@
+/* Nia's job: only what it adds to the shared driving layout. */
+.medic-job{z-index:80}.medic-job :is(.pt-lift,.pt-trim,.pt-mid){display:none!important}
+.medic-job .pt-levers{position:relative;min-width:112px;min-height:112px}
+.medic-job .md-act{position:absolute;right:0;bottom:0;pointer-events:auto;width:112px;height:112px;padding:6px!important;border-radius:50%!important;border:5px solid #ffe6a0!important;color:#142038!important;background:linear-gradient(#ffce49,#ffce49) padding-box,conic-gradient(#3fbf7f calc(var(--done,0)*360deg),#fff3cf 0) border-box!important;border-color:transparent!important;display:grid;place-content:center;justify-items:center;line-height:1.1;box-shadow:0 6px 18px #0007;text-align:center;touch-action:none!important}
+.medic-job .md-act[hidden]{display:none!important}.md-act b{font-size:.84rem}.md-act small{font-size:.68rem;opacity:.85}.md-act.on{transform:scale(.95)}
+.md-dark{position:absolute;inset:0;z-index:1;background:#0b1224;opacity:0;pointer-events:none;display:grid;place-content:center;color:#ffe6a0;font-weight:800;font-size:1.3rem}
+.medic-job .pt-top{z-index:2}
+.reduce-motion .md-act.on{transform:none}
+.medic-job:not([data-walking=true]) .pt-stick{opacity:.3}

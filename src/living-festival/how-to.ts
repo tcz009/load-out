@@ -9,8 +9,9 @@ export const HOW_TO_LIVING:HowTo={
   'Now press [Start manager shift].',
   'Watch for a radio call.',
   'Choose the right person and press [Dispatch crew].',
+  'If somebody’s gone dizzy, press [Go and help]. You are Nia: walk to the friend waving, sit them on the rug and fetch a bottle of water.',
   'Keep it going for five minutes.',
  ],
- controls:'Tap a call, choose a person.',
+ controls:'Tap a call, choose a person. As Nia, your left thumb walks and the round button does the rest.',
  good:'People happy, and no call missed.',
 };

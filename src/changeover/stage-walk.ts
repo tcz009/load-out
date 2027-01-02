@@ -18,6 +18,7 @@ export class StageWalk{
  /** `full` is their pace with nothing in the way and nothing in their hands, `turn` how fast they come round. */
  constructor(at:PedestrianPoint,readonly full:number=WALK.speed,readonly turn:number=WALK.turn){this.x=at.x;this.z=at.z;}
  get speed(){return Math.hypot(this.vx,this.vz);}
+ get velocity(){return {x:this.vx,z:this.vz};}
  get arrived(){return !!this.route&&this.route.length===0;}
  get busy(){return !!this.route&&this.route.length>0;}
  stop(){this.route=null;this.face=null;}
