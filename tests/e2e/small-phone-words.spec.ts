@@ -37,7 +37,7 @@ test('words on a small phone: LED Technician',async({page},info)=>{
 });
 for(const job of ['open-flooring-crew','open-seating-crew','open-power-crew','open-site-access','open-chippy-crew','open-empties','open-advanced-rigging','open-toilet-compound','open-rubbish-round','open-chair-clear-up','open-forklift-frenzy'] as const)test('words on a small phone: the shifts of '+job,async({page},info)=>{
  await boot(page);await openWorkshopJob(page,job);await expect(page.locator('#app')).toHaveClass(/has-overlay/,{timeout:50000});await page.waitForTimeout(3000);
- const root=await page.evaluate(()=>{const e=[...document.querySelectorAll<HTMLElement>('[role=dialog][aria-modal=true]')].find(e=>e.checkVisibility())!;e.dataset.words='here';return '[data-words=here]';});
+ const root=await page.evaluate(()=>{const e=[...document.querySelectorAll<HTMLElement>('[role=dialog][aria-modal=true]')].find(e=>e.checkVisibility())!;e.dataset.reading='here';return '[data-reading=here]';});
  const bad=await look(page,job+' shifts',root,SMALL,info);
  // In to the first one: its own header, with the way back to the shifts.
  await page.setViewportSize({width:390,height:844});const first=page.locator(root).locator(':is([data-job]:not([disabled]),[data-se-job],[data-floor-job],[data-power-job],[data-shift-job],[data-contract-action=start],[data-em-action=start],[data-sa-shift],[data-shifts]:not([data-shifts=exit])):visible').first();

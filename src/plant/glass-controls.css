@@ -76,8 +76,8 @@
 .glass[data-driving=true][data-awake=false] :is(.ff-gamebar button,.ff-secondary button,.ff-timer):not(:focus-visible){opacity:.35}
 .glass[data-driving=true][data-awake=false] .ff-objective{opacity:.55}
 .glass .ff-crew .glass-crew{pointer-events:auto;min-width:56px;min-height:44px;border-radius:11px;border:1.5px solid var(--edge);background:#0d1a3359;color:#fff;font-weight:800;text-shadow:var(--dark)}
-/* The smallest phones: open, the one button steps out of the way, as it does sideways. */
-@media(max-width:340px){.glass[data-crew-open=true] .ff-crew .glass-crew{visibility:hidden}}
+/* Held upright: open, the one button steps out of the way, as it does sideways, or it stands on the list of what to load. */
+@media(max-width:340px),(orientation:portrait){.glass[data-crew-open=true] .ff-crew .glass-crew{visibility:hidden}}
 /* Main Stage: its buttons and its news stand on the site too. What is on keeps its colour, seen through; what is off is dim. */
 .glass.ws-shift :is(.ws-head-actions,.ws-camera,.ws-actions,.bc-head) button:not(:disabled),.glass.ws-shift .ws-view .ws-camera button,.glass.ws-shift .ws-actions select{background-color:#0d1a3366;border-color:var(--edge);color:#fff;text-shadow:var(--dark);box-shadow:none;transition:opacity var(--fade)}
 .glass.ws-shift .ws-head-actions [data-ws=auto]{background-color:#ffce49b3;color:#142038;text-shadow:none}.glass.ws-shift .ws-head-actions [data-ws=auto][aria-pressed=true]{background-color:#87dfb2cc;color:#142038;text-shadow:none}
