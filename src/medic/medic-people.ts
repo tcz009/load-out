@@ -35,7 +35,7 @@ export class MedicPeople{
   this.two(time,later,still);this.cut=false;g.update(job);this.her(dt,time,camera,dots,job,still);
  }
  /** Nobody's head or back fills the picture: whoever stands between it and the two it is about thins out, and comes back after. */
- private clear(p:GuestPose,camera:T.PerspectiveCamera,dt:number){const s=this.sim,e=camera.position,x=p.x-e.x,z=p.z-e.z,hid=(t:{x:number;z:number})=>{const ax=t.x-e.x,az=t.z-e.z,l=Math.hypot(ax,az)||1,on=(x*ax+z*az)/l,off=Math.abs(x*az-z*ax)/l;return on>-.3&&on<l-.35&&off<.42+.22*on/l;};const to=Math.hypot(x,z)<2.3||hid(s.nia)||(s.led||s.down>0||s.phase==='dance'||s.phase==='wave')&&p!==this.guests.poses[this.dizzy]&&hid(s.dizzy)?0:1;p.show=this.cut?to:clamp(p.show+Math.sign(to-p.show)*dt*4);}
+ private clear(p:GuestPose,camera:T.PerspectiveCamera,dt:number){const s=this.sim,e=camera.position,x=p.x-e.x,z=p.z-e.z,hid=(t:{x:number;z:number})=>{const ax=t.x-e.x,az=t.z-e.z,l=Math.hypot(ax,az)||1,on=(x*ax+z*az)/l,off=Math.abs(x*az-z*ax)/l;return on>-.3&&on<l-.35&&off<.42+.22*on/l;};const to=Math.hypot(x,z)<(s.phase==='dance'||s.phase==='wave'||s.phase==='done'?3.4:2.3)||hid(s.nia)||(s.led||s.down>0||s.phase==='dance'||s.phase==='wave')&&p!==this.guests.poses[this.dizzy]&&hid(s.dizzy)?0:1;p.show=this.cut?to:clamp(p.show+Math.sign(to-p.show)*dt*4);}
  /** The one who came over dizzy, and the friend. */
  private two(time:number,later:boolean,still:boolean){
   const s=this.sim,d=this.guests.poses[this.dizzy],f=this.guests.poses[this.friend],beat=still?0:1;Object.assign(d,{x:s.dizzy.x,z:s.dizzy.z,yaw:s.dizzy.yaw,roll:0,back:0,turn:0,left:null,right:null});Object.assign(f,{x:s.friend.x,z:s.friend.z,yaw:s.friend.yaw,roll:0,back:0,turn:0,left:null,right:null});

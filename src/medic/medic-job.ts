@@ -81,9 +81,9 @@ export class MedicJob{
   // From Nia's side: her face and hands are the near thing, and the one she is helping is past her.
   if(sit){eye=V(SEAT.x+(tall?2.15:1.9),1.5,SEAT.z+(tall?2.75:2.5));aim=V(SEAT.x-.22,tall?.92:.8,SEAT.z+.24);pace=2.4;}
   // The bottle: one slow move round from behind her, begun on the way in, to where both hands and her face are in the picture.
-  else if(s.phase==='offer'||s.phase==='drink'||s.phase==='later'&&!last||s.phase==='carry'&&s.act){eye=V(SEAT.x-(tall?1.35:1.2),1.5,SEAT.z-(tall?2.75:2.5));aim=V(SEAT.x+.12,tall?.95:.85,SEAT.z+.05);pace=2;}
+  else if(s.phase==='offer'||s.phase==='drink'||s.phase==='later'&&!last||s.phase==='carry'&&s.act){eye=V(SEAT.x-(tall?1.35:1.2),1.5,SEAT.z-(tall?2.75:2.5));aim=V(SEAT.x+.12,tall?.95:.85,SEAT.z+.05);/* on a short screen the words take more of it: a step back, and the pair lower down, so they do not cover her face */const short=tall?clamp((this.camera.aspect-.47)/.09,0,1):1.5;eye.sub(aim).multiplyScalar(1+.11*short).add(aim);aim.y+=(tall?.3:.2)*short;pace=2;}
   // Two people, one picture, and the stage behind them. The card comes up under it.
-  else if(last){eye=V(LATER.eye.x,LATER.eye.y,LATER.eye.z+(tall?0:.9));aim=V(LATER.eye.x,(tall?1.55:1.45)-(s.phase==='done'?.55:0),LATER.dizzy.z);pace=2;}
+  else if(last){eye=V(LATER.eye.x,LATER.eye.y,LATER.eye.z+(tall?0:.9));aim=V(LATER.eye.x-(s.phase==='done'&&!tall?1.25:0),(tall?1.55:1.45)-(s.phase==='done'?.55:0),LATER.dizzy.z);pace=2;}
   else{const back=(tall?3.5:3.2)*z*(s.led?1.12:1),up=(tall?2.55:2.2)*(.6+.4*z)+look.pitch*1.4;eye=V(c.x-f.x*back,Math.max(.7,up),c.z-f.z*back);aim=V(c.x+f.x*2.1,1.12,c.z+f.z*2.1);}
   this.pace=this.cut?pace:lerp(this.pace,pace,1-Math.exp(-dt*3));const k=this.cut?1:1-Math.exp(-dt*this.pace);if(this.cut)this.people.cut=true;this.cut=false;this.eye.lerp(eye,k);this.aim.lerp(aim,k);this.camera.position.copy(this.eye);this.camera.lookAt(this.aim);const now=lerp(this.camera.fov,fov,k);if(Math.abs(now-this.camera.fov)>.01||this.camera.fov!==fov&&k===1){this.camera.fov=now;this.camera.updateProjectionMatrix();}
  }
