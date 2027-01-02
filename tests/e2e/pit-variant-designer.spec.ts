@@ -1,12 +1,12 @@
 import {test,expect} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openSetup} from './helpers';
 test.use({serviceWorkers:'block'});
 test('individual new kit comes from real GLBs, joints snap and a bent pit run reopens',async({page},info)=>{
  test.setTimeout(180_000);await page.emulateMedia({reducedMotion:'reduce'});
  const loaded=new Set<string>();page.on('response',res=>{if(res.ok()&&res.url().includes('/assets/blueprint-kit/models/'))loaded.add(res.url().split('/').pop()!.split('?')[0]);});
  await boot(page);await openWorkshopJob(page,'open-own-event');const root=page.locator('[data-testid=creative-event]');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
- await root.locator('[data-ce-action=instant]').click();
+ await openSetup(page);await root.locator('[data-ce-action=instant]').click();
  const pick=async(id:string)=>{await root.locator('[data-ce=search]').fill(id);await root.locator('[data-ce-action=pick][data-id="'+id+'"]').click();};
  const coord=async(x:number,z:number)=>{await root.locator('[data-ce=x]').fill(String(x));await root.locator('[data-ce=x]').press('Tab');await root.locator('[data-ce=z]').fill(String(z));await root.locator('[data-ce=z]').press('Tab');};
  const confirm=async()=>{await root.locator('[data-ce-action=confirm-target]').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:60000});};
@@ -36,7 +36,7 @@ test('new Mojo game presets select distinct native models in Own Your Event and 
  const loaded=new Set<string>();page.on('response',res=>{if(res.ok()&&res.url().includes('/assets/blueprint-kit/models/'))loaded.add(res.url().split('/').pop()!.split('?')[0]);});
  await boot(page);await openWorkshopJob(page,'open-own-event');const root=page.locator('[data-testid=creative-event]');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
- await root.locator('[data-ce-action=instant]').click();
+ await openSetup(page);await root.locator('[data-ce-action=instant]').click();
  const rows=[['pit-g3-black-1m',0,0],['pit-g3-black-half',.75,0],['pit-snake-runner',-3,2],['pit-vario-30',0,3],['pit-flex-reverse-60',3,3]] as const;
  for(const [index,[id,x,z]] of rows.entries()){
   await root.locator('[data-ce=search]').fill(id);await root.locator('[data-ce-action=pick][data-id="'+id+'"]').click();

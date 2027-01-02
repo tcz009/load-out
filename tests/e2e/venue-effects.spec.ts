@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openSetup} from './helpers';
 import {VENUE_EFFECT_IDS} from '../../src/render/venue-effect-kit';
 
 test.use({serviceWorkers:'block'});
@@ -73,7 +73,7 @@ test('Own Your Event previews only actual installed effect fixtures and clears t
  const root=page.getByTestId('creative-event'),field=(name:string)=>root.locator('[data-ce="'+name+'"]'),action=(name:string,id?:string)=>root.locator('[data-ce-action="'+name+'"]'+(id?'[data-id="'+id+'"]':''));
  await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
- await action('instant').click();
+ await openSetup(page);await action('instant').click();
  const place=async(id:string,x:number,z:number,count:number)=>{
   await field('search').fill(id);await action('pick',id).click();
   await field('x').fill(String(x));await field('x').press('Tab');await field('z').fill(String(z));await field('z').press('Tab');

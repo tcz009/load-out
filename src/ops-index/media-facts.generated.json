@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 50004c95a532e10579465ca7c2dcf6de5c2e7ee8",
+  "baseCommit": "working-tree based on fceb00e15452ece1bbf07054243aada275f4e959",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2533,7 +2533,7 @@
     ],
     "truck.door": [
       "src/barrier/working-site-shift.ts:246",
-      "src/nye/stadium-pyro-job.ts:163",
+      "src/nye/stadium-pyro-job.ts:176",
       "src/ui/app.ts:3455",
       "src/ui/audio-mapping.ts:567"
     ],
@@ -2940,7 +2940,7 @@
       "src/seating/seating-crew.ts · job start and finish"
     ],
     "gaffer.seating.grandstand_complete": [
-      "src/nye/stadium-pyro-job.ts:62",
+      "src/nye/stadium-pyro-job.ts:64",
       "src/seating/seating-crew.ts · job start and finish"
     ],
     "gaffer.seating.vip_start": [
@@ -3027,18 +3027,18 @@
     ],
     "gaffer.v3.blueprint.intro": [
       "src/venues/creative-event.ts:155",
-      "src/venues/creative-event.ts:395"
+      "src/venues/creative-event.ts:396"
     ],
     "gaffer.v3.blueprint.order": [
-      "src/venues/creative-event.ts:354"
+      "src/venues/creative-event.ts:355"
     ],
     "gaffer.v3.blueprint.delivery": [
       "src/barrier/pit-team-shift.ts:115",
       "src/site-service/plant-drop-shift.ts:160",
-      "src/venues/creative-event.ts:505"
+      "src/venues/creative-event.ts:513"
     ],
     "gaffer.v3.blueprint.go": [
-      "src/venues/creative-event.ts:362"
+      "src/venues/creative-event.ts:363"
     ],
     "gaffer.v3.event.screen_fault": [
       "src/venues/creative-event.ts:283"
@@ -3051,10 +3051,10 @@
     ],
     "gaffer.v3.event.changeover": [
       "src/changeover/changeover-shift.ts:103",
-      "src/venues/creative-event.ts:379"
+      "src/venues/creative-event.ts:380"
     ],
     "gaffer.v3.event.final_cue": [
-      "src/venues/creative-event.ts:380"
+      "src/venues/creative-event.ts:381"
     ],
     "gaffer.v3.event.strike_done": [
       "src/venues/creative-event.ts:285"
@@ -3097,30 +3097,30 @@
       "src/venues/creative-event.ts:110"
     ],
     "gaffer.v3.blueprint.blocked": [
-      "src/venues/creative-event.ts:354"
+      "src/venues/creative-event.ts:355"
     ],
     "gaffer.v3.event.budget": [
-      "src/venues/creative-event.ts:342",
-      "src/venues/creative-event.ts:354"
+      "src/venues/creative-event.ts:343",
+      "src/venues/creative-event.ts:355"
     ],
     "gaffer.v3.blueprint.build": [
-      "src/venues/creative-event.ts:505"
+      "src/venues/creative-event.ts:513"
     ],
     "gaffer.v3.blueprint.crew": [
-      "src/venues/creative-event.ts:338"
+      "src/venues/creative-event.ts:339"
     ],
     "gaffer.v3.event.orders_done": [
-      "src/venues/creative-event.ts:337",
-      "src/venues/creative-event.ts:505"
+      "src/venues/creative-event.ts:338",
+      "src/venues/creative-event.ts:513"
     ],
     "gaffer.v3.event.pending_go": [
-      "src/venues/creative-event.ts:357"
+      "src/venues/creative-event.ts:358"
     ],
     "gaffer.v3.blueprint.power_missing": [
-      "src/venues/creative-event.ts:358"
+      "src/venues/creative-event.ts:359"
     ],
     "gaffer.v3.blueprint.pit_missing": [
-      "src/venues/creative-event.ts:358"
+      "src/venues/creative-event.ts:359"
     ],
     "gaffer.v3.event.strike_production": [
       "src/venues/creative-event.ts:210"
@@ -3132,7 +3132,7 @@
       "src/venues/creative-event.ts:210"
     ],
     "gaffer.v3.event.strike_no_staff": [
-      "src/venues/creative-event.ts:384"
+      "src/venues/creative-event.ts:385"
     ],
     "gaffer.v3.contract.rave_reveal": [
       "src/truss/truss-master.ts:3046"
@@ -3141,7 +3141,7 @@
       "src/truss/truss-master.ts:3046"
     ],
     "gaffer.v3.event.cancel_order": [
-      "src/venues/creative-event.ts:345"
+      "src/venues/creative-event.ts:346"
     ],
     "gaffer.v3.event.payout_even": [
       "src/venues/creative-event.ts:285"
@@ -3229,11 +3229,11 @@
       "src/touring/tour-day-job.ts · phase/fault transitions"
     ],
     "gaffer.v3.ops.hire.short": [
-      "src/venues/creative-event.ts:358"
+      "src/venues/creative-event.ts:359"
     ],
     "gaffer.v3.ops.hire.rush": [
-      "src/venues/creative-event.ts:343",
-      "src/venues/creative-event.ts:354"
+      "src/venues/creative-event.ts:344",
+      "src/venues/creative-event.ts:355"
     ],
     "gaffer.v3.ops.foh.brief": [
       "src/ui/app.ts:2612"
@@ -3243,7 +3243,7 @@
     ],
     "gaffer.v3.ops.event.build_it": [
       "src/barrier/working-site-shift.ts:243",
-      "src/venues/creative-event.ts:362"
+      "src/venues/creative-event.ts:363"
     ],
     "gaffer.reaction.sort_it": [
       "src/game/jim-reactions.ts:9"
@@ -3344,7 +3344,7 @@
       "src/nye/stadium-pyro-job.ts · stadium desk calls"
     ],
     "gaffer.pyro.wrong": [
-      "src/nye/stadium-pyro-job.ts:140",
+      "src/nye/stadium-pyro-job.ts:153",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
     "gaffer.pyro.newyear": [
@@ -3547,7 +3547,7 @@
       "src/forklift/forklift-frenzy.ts:2173",
       "src/nye/nye-job.ts:34",
       "src/nye/nye-job.ts:132",
-      "src/nye/stadium-pyro-job.ts:29",
+      "src/nye/stadium-pyro-job.ts:31",
       "src/refuse/refuse-job.ts:27",
       "src/refuse/refuse-job.ts:99",
       "src/site-service/plant-drop-shift.ts:90",
@@ -3740,7 +3740,7 @@
       "src/hoists/truss-shift.ts:305",
       "src/nye/nye-job.ts:34",
       "src/nye/nye-job.ts:81",
-      "src/nye/stadium-pyro-job.ts:29",
+      "src/nye/stadium-pyro-job.ts:31",
       "src/ui/app.ts:1133",
       "src/ui/app.ts:1138",
       "src/ui/audio-mapping.ts:439"
@@ -3814,7 +3814,7 @@
       "src/hoists/truss-shift.ts:168",
       "src/nye/nye-job.ts:34",
       "src/nye/nye-job.ts:116",
-      "src/nye/stadium-pyro-job.ts:111",
+      "src/nye/stadium-pyro-job.ts:124",
       "src/plant/forklift-ticket.ts:70",
       "src/plant/forklift-ticket.ts:130",
       "src/plant/scissor-ticket.ts:32",
