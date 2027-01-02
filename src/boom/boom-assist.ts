@@ -35,7 +35,7 @@ export type AssistOut={doing:Doing;input:BoomInput;swing:{pan:number;tilt:number
 const UNDER=2.15-REACH.best;
 /** How many things the plain box round the folded machine lies on. */
 const touching=(p:Place,solids:readonly Solid[])=>{const k=boomRect(p);let n=0;for(const q of solids)if((q.y0??0)<ROLLER.tall&&overlaps(k,{x:q.x,z:q.z,hx:q.hx,hz:q.hz,yaw:q.yaw??0}))n++;return n;};
-const WALKED={shape:boomRect,forward:BOOM.forward,reverse:BOOM.reverse,person:PERSON,line:1.8};
+const WALKED={shape:boomRect,forward:BOOM.forward,reverse:BOOM.reverse,person:PERSON,line:1};
 type Stage='in'|'height'|'swing'|'out'|'up';
 export class BoomAssist{
  private think:ReturnType<typeof quicker>|null=null;/** rolling clear of somebody it has boxed in */private back={go:0,time:0};private rolls=0;private way:WayDriver|null=null;private tries=0;private slack=0;private lost=false;private landed=false;private stage:Stage='in';private for='';
