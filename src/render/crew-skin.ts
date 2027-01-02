@@ -345,6 +345,8 @@ export class CrewSkin {
     this.time += dt;
     if (this.sat) { this.sit(dt, this.sat); return; }
     let mx = p.x - this.last.x, mz = p.z - this.last.z, moved = Math.hypot(mx, mz);
+    // The same moment drawn again, in the middle of a step: nobody has stopped. Taken as a stop, it put the heel down and the hips dropped after it.
+    if (!this.passed && dt === 0 && moved === 0 && yaw === this.lastYaw && this.going > 0.05) return;
     // Put somewhere else, or turned round, in a single frame: both boots go straight under them. Legs never swing round to catch up.
     if (this.aloft > 0 || this.over || this.riding || this.seated || !(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
     if (dt > 0) this.turning = THREE.MathUtils.damp(this.turning, near(Number.isNaN(this.lastYaw) ? yaw : this.lastYaw, yaw) / dt, 18, dt);

@@ -30,3 +30,8 @@ describe.each(WHO)('%s',who=>{it('walks with their boots on the ground and their
 it('the walk two passed jobs still have would not get through this, so it looks at the right things',async()=>{
  const maya=await body('maya'),sound=await body('sound');expect(walked(maya,MODES[1],true).below).toBeGreaterThan(2);expect(walked(maya,MODES[1],true).slide).toBeGreaterThan(7);for(const m of [MODES[2],MODES[3],MODES[6]])expect(walked(sound,m,true).drop).toBeGreaterThan(m.drop);
 },60000);
+it('drawn twice at the same moment, nobody puts their heel down or drops their hips',async()=>{
+ const model=await body('jake'),gone=(twice:boolean,passed=false)=>{const crew=makeMojoCrew('crew',1),a=crew.actors[0],skin=new CrewSkin(a,model,1,passed),low=()=>{a.root.updateMatrixWorld(true);return ['thighL','thighR'].reduce((n,k)=>n+skin.root.getObjectByName(k)!.getWorldPosition(V()).y/2,0);},h:number[]=[];
+  for(let i=0;i<300;i++){a.root.position.z+=2.07*Math.min(1,(i+1)/20)*DT;skin.update(DT);if(twice&&i%2)skin.update(0);h.push(low());}skin.dispose();crew.dispose();return h;};
+ const once=gone(false),again=gone(true),far=(b:number[])=>Math.max(...once.map((y,i)=>Math.abs(y-b[i])));expect(far(again)).toBeLessThan(1e-6);expect(far(gone(true,true))).toBeGreaterThan(.05);
+},60000);
