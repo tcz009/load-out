@@ -15,6 +15,7 @@ import {soloHandCentre} from '../src/barrier/solo-carry';
 import {PED_CREW_REST} from '../src/barrier/stage-ped-recovery';
 import {FESTIVAL_ADMISSION_SECS,FESTIVAL_GUESTS,SWEEP_SECS,departingGuest} from '../src/barrier/working-site-visuals';
 /* Nothing is drawn here, so there is nothing to light. */vi.mock('../src/render/day-look/site-lit',()=>({siteLit(){}}));
+/* See-through controls are looks only, and played in real browsers. */vi.mock('../src/plant/glass-controls',()=>({GLASS:{},PIT_GLASS:{},GlassControls:class{place(){}}}));
 vi.mock('three',async load=>{const real=await load<typeof import('three')>();return {...real,WebGLRenderer:class{shadowMap={};domElement=new FakeEl('canvas');setPixelRatio(){}setSize(){}render(){}dispose(){}forceContextLoss(){}}};});
 vi.mock('three/addons/controls/OrbitControls.js',()=>({OrbitControls:class{target=new T.Vector3();update(){}dispose(){}}}));
 vi.mock('../src/render/fleet-glb',async load=>{const real=await load<typeof import('../src/render/fleet-glb')>();return {...real,loadFleetGlb:async()=>new real.FleetGlb('T9',tree('public/assets/models/forklifts/telehandler.glb'),{} as never)};});

@@ -6,6 +6,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import * as T from 'three';
 import {beforeAll,describe,expect,it,vi} from 'vitest';
 import {BAY} from '../src/site-service/forklift-pair';
+/* See-through controls are looks only, and played in real browsers. */vi.mock('../src/plant/glass-controls',()=>({GLASS:{},PIT_GLASS:{},GlassControls:class{place(){}}}));
 vi.mock('three',async load=>{const real=await load<typeof import('three')>();return {...real,WebGLRenderer:class{shadowMap={};domElement=new FakeEl('canvas');setPixelRatio(){}setSize(){}render(){}getPixelRatio(){return 1;}getSize(v:any){return v.set(1,1);}getRenderTarget(){return null;}getScissorTest(){return false;}dispose(){}forceContextLoss(){}}};});
 vi.mock('../src/render/fleet-glb',async load=>{const real=await load<typeof import('../src/render/fleet-glb')>();return {...real,loadFleetGlb:async(code:'F25'|'SF44')=>new real.FleetGlb(code,tree(code==='F25'?'public/assets/models/forklifts/counterbalance.glb':'public/assets/models/flatbeds/stepframe.glb'),{} as never)};});
 vi.mock('../src/render/crew-skin',async load=>({...await load<object>(),loadCrewSkin:async()=>null}));
