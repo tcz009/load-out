@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeMojoCrew } from '../src/barrier/mojo-crew-actor';
 import { CREW_SKINS, CrewSkin, readCrewTemplate, type CrewTemplate } from '../src/render/crew-skin';
-import { CARRY as HOW, CrewPose, PUT, STEPS, carryOf, pickUp, planWalk, putDown, putSeconds, takeSeconds, wristsOn, type StepPoint } from '../src/render/crew-steps';
+import { CARRY as HOW, CrewPose, PUT, STEPS, carryOf, handsOff, pickUp, planWalk, putDown, putSeconds, takeSeconds, wristsOn, type StepPoint } from '../src/render/crew-steps';
 import { pedestrianClear } from '../src/render/pedestrian-nav';
 import { ITEMS } from '../src/site-service/car-park-data';
 import { HANDS, stepOnFoot, type OnFoot } from '../src/site-service/car-park-hands';
@@ -90,6 +90,20 @@ describe('a planned walk', () => {
 });
 
 describe('hands and kit', () => {
+  it('what goes down or comes up is in the hands all the way, not where they were told to be', () => {
+    for (const fps of [60, 20]) for (const n of [4, 3, 2, 1]) for (const up of [false, true]) {
+      const dt = 1 / fps, below = (k: number) => .52 + .07 * (k - 1), rest = n - 1, carry = carryOf(below(n)), after = rest ? carryOf(below(rest)) : carry, start = up ? after : carry, all = putSeconds(rest > 0);
+      const crew = makeMojoCrew('crew', 1), a = crew.actors[0], skin = new CrewSkin(a, model), hands = new CrewPose(a), what = `${fps} a second, ${n} ${up ? 'up' : 'down'}`; let off = 0, told = 0, left = 9;
+      for (let i = 0; i < fps; i++) { if (up && !rest) hands.ask('free', 0, null); else hands.ask('carry', .05, wristsOn(0, start.y, start.z), 0, false, HOW.back); hands.update(dt); skin.update(dt); }
+      for (let q = 0; q <= all; q += dt) { const t = up ? all - q : q, p = putDown(t, carry, AHEAD, below(n), rest ? below(rest) + .72 : 0, .36, after); if (!rest && handsOff(t, up)) hands.ask('free', 0, null); else hands.ask('put', p.crouch, wristsOn(0, p.y, p.z)); a.root.position.z = -p.back; hands.update(dt); skin.update(dt);
+        if (p.released && !rest) continue; a.root.updateWorldMatrix(true, true); const real = hands.inHands(a.root, skin, V(0, 0, 0)), asked = hands.between(V(0, 0, 0));
+        // A palm is this far from the middle of what it holds, and to its own side.
+        for (const [i, s] of (['R', 'L'] as const).entries()) { const fist = a.root.worldToLocal(skin.fist(s, V(0, 0, 0))), from = (at: T.Vector3) => V(i ? HOW.wide : -HOW.wide, 0, -HOW.palm).add(at).distanceTo(fist); off = Math.max(off, from(real)); told = Math.max(told, from(asked)); }
+        // Let go on the ground: what is set down is where it belongs.
+        if (!up && !p.released && t > PUT.lower) left = Math.min(left, real.distanceTo(asked)); }
+      skin.dispose(); crew.dispose(); if (process.env.SHOW) console.log(what, off, told, left); expect(off, what).toBeLessThan(.012); if (!up) { expect(told, 'the old way, ' + what).toBeGreaterThan(.02); expect(left, what).toBeLessThan(.003); }
+    }
+  }, 60000);
   it('lowers a stack to the ground before letting go, and lifts the rest clear before stepping back', () => {
     const down = .73, clear = 1.38; let let_ = 0; for (let t = 0; t < putSeconds(true); t += DT) { const p = putDown(t, CARRY, AHEAD, down, clear); if (p.released && !let_) { let_ = t; expect(p.y).toBeCloseTo(down, 3); expect(p.back).toBe(0); } if (p.back > 0 && AHEAD + p.back - p.z < .35) expect(p.y).toBeGreaterThan(clear - .03); }
     expect(let_).toBeGreaterThan(PUT.lower); const end = putDown(putSeconds(true), CARRY, AHEAD, down, clear); expect(end.y).toBeCloseTo(CARRY.y, 2); expect(end.z).toBeCloseTo(CARRY.z, 2);

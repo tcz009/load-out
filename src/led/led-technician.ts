@@ -183,7 +183,9 @@ export class LedTechnician{
   const a=w/h,portrait=a<.95,close=portrait&&(['diagnose','build','link','support','ready','power','contract'].includes(this.phase)),building=portrait&&this.phase==='build';
   const front=portrait?1.2:3.0;const rad=Math.hypot(front,12),theta=Math.atan2(front,12)+this.angle;this.cam.position.set(Math.sin(theta)*rad,portrait?4.55:5.7,Math.cos(theta)*rad);
   this.cam.lookAt(building?.24:portrait?0:.03,building?1.87:close?2.08:1.74,building?-.45:close?-1.10:-.18);this.cam.updateMatrixWorld();
-  const hh=Math.max(3.75,(portrait?(building?4.05:close?3.13:4.90):4.68)/a),hw=hh*a;
+  // A phone on its side: near enough for a fingertip to a cabinet, as far as the whole wall still fits.
+  const wall=!portrait&&['build','link','diagnose','power','ready','contract'].includes(this.phase),most=wall?Math.min(3.75,Math.max(2.05,GAP*h/(2*46))):3.75;
+  const hh=Math.max(most,(portrait?(building?4.05:close?3.13:4.90):4.68)/a),hw=hh*a;
   Object.assign(this.cam,{left:-hw,right:hw,top:hh,bottom:-hh});this.cam.updateProjectionMatrix();
   this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(w,h,false);this.align();
  }

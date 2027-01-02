@@ -235,7 +235,7 @@ export class ToiletScene{
   if(!m.carrying&&!under){this.target=this.auto?.live??pickTarget(m,this.waiting.map(u=>({unit:u.unit,at:u.at,live:u})))?.live??null;}
   const live=carried??under??this.target;if(!m.carrying&&live)m.cargo=LOADS[live.unit.kind];
   const read=this.auto?this.auto.assist.input(m,this.auto.live?.at??null,dt):this.back.sense<0?{...this.input,steer:-this.input.steer}:this.input,input=under&&read.lift>0&&m.pose.fork>PICK_AT-.004?{...read,lift:0}:read,before={...m.pose};
-  m.bump=null;const r=m.step(input,dt,this.solids(live),[],live?.at??null);if(live&&r.stillage)live.at=r.stillage;const p=m.pose,along=dt?(p.speed-before.speed)/dt:0,bend=dt?turned(p.heading-before.heading)/dt*p.speed:0,hit=m.bump&&Math.abs(before.speed)>.25?before.speed:0;
+  m.bump=null;const r=m.step(input,dt,this.solids(live),[],live?.at??null);/* the one the forks are for goes by its plain name too, never the one the machine knows it by */if((m.bump as string|null)?.startsWith('stillage'))m.bump=under?'a toilet in the row':'a toilet waiting to go';if(live&&r.stillage)live.at=r.stillage;const p=m.pose,along=dt?(p.speed-before.speed)/dt:0,bend=dt?turned(p.heading-before.heading)/dt*p.speed:0,hit=m.bump&&Math.abs(before.speed)>.25?before.speed:0;
   if(hit&&this.time-this.knockAt>1){this.knockAt=this.time;this.onEvent?.('knock');}
   if(m.carrying&&live){
    if(r.event==='pickup'){live.place='forks';this.sway=STILL;this.onEvent?.('pickup');}

@@ -3,6 +3,7 @@ import {spreadMarks} from './mark-spread';
 import {ChapterVoice} from '../game/chapter-voice';
 import {PYRO_GAFFER_CUES,type AudioEngine} from '../game/audio';
 import {CrewChat} from '../game/crew-chat';
+import {jobLater,jobNow} from '../render/hold-pictures';
 import {afterSceneShell,sceneLoading} from '../render/scene-performance';
 import {NyeFinaleAudio} from './nye-finale-audio';
 import {STAGES,stageTasks,vanFor,type Kit} from './riverside-plan';
@@ -21,7 +22,7 @@ const words=(id:string)=>PYRO_GAFFER_CUES.find(c=>c.event===LINE(id))?.caption??
 type Call={cue:number;said:number|null;asked:number};
 export class RiversideJob{
  readonly root=document.createElement('section');private readonly voice:ChapterVoice;private readonly chat:CrewChat<'riverside'>;private readonly finale:NyeFinaleAudio;private scene?:RiversideScene;private state=loadRiverside();
- private readonly ac=new AbortController();private readonly byHand=new Set<string>();private marks=new Map<string,HTMLButtonElement>();private readonly crew:CrewShiftTurn;private call?:Call;private timer=0;private dead=false;private busy=false;private message='';private said='';private last=0;
+ private readonly ac=new AbortController();private readonly byHand=new Set<string>();private marks=new Map<string,HTMLButtonElement>();private readonly crew:CrewShiftTurn;private call?:Call;private timer?:()=>void;private dead=false;private busy=false;private message='';private said='';private last=0;
  constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root.className='vt-job rv-job';this.root.dataset.testid='riverside-job';
   this.root.innerHTML='<header class="vt-head"><div><small>NEW YEAR’S EVE · RIVERSIDE</small><h2>Pyro Crew &amp; lights</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><div class="rv-marks"></div><button class="rv-look" data-rv="overview" aria-pressed="false">Whole site</button></div><aside class="vt-panel rv-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="pt-crew"></div><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game show. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main>';
@@ -51,14 +52,14 @@ export class RiversideJob{
  }
  /** Something new has started: the line, the sound and, at midnight, the first call. */
  private arrive(after?:string|null){
-  this.chatter();const stage=stageOf(this.state),show=stage?.id==='show';clearTimeout(this.timer);this.call=undefined;
+  this.chatter();const stage=stageOf(this.state),show=stage?.id==='show';this.timer?.();this.call=undefined;
   if(stage?.id==='clear'||stage?.called)this.finale.warm();this.finale.setLive(show,show&&after!==undefined);this.options.onShow(show);
-  if(stage?.called){if(after)this.say(after);else this.said='Hands on the desk.';this.timer=window.setTimeout(()=>this.callCue(),after?4200:1200);}
+  if(stage?.called){if(after)this.say(after);else this.said='Hands on the desk.';this.timer=jobLater(()=>this.callCue(),after?4200:1200);}
   else if(after)this.say(after);else if(stage?.voice)this.say(stage.voice);else this.said=stage?.caption??words('wrap');
  }
- private callCue(){if(this.dead||!stageOf(this.state)?.called)return;this.say('cue'+(this.state.cue+1));this.call={cue:this.state.cue,said:null,asked:performance.now()};this.render();}
+ private callCue(){if(this.dead||!stageOf(this.state)?.called)return;this.say('cue'+(this.state.cue+1));this.call={cue:this.state.cue,said:null,asked:jobNow()};this.render();}
  /** How far through the call Jim is; negative until he says go. */
- private sinceGo():number|null{const c=this.call;if(!c)return null;const now=performance.now();if(c.said===null){let live=false;try{live=this.audio.getVoiceState().currentEvent===LINE('cue'+(c.cue+1));}catch{/* sound is off */}if(live||now-c.asked>1500)c.said=now;else return -9;}return (now-c.said)/1000-GO[c.cue];}
+ private sinceGo():number|null{const c=this.call;if(!c)return null;const now=jobNow();if(c.said===null){let live=false;try{live=this.audio.getVoiceState().currentEvent===LINE('cue'+(c.cue+1));}catch{/* sound is off */}if(live||now-c.asked>1500)c.said=now;else return -9;}return (now-c.said)/1000-GO[c.cue];}
  private frame(){
   const go=this.sinceGo(),desk=this.root.querySelector<HTMLElement>('.rv-desk');if(desk){const light=go===null?'wait':go<-.15?'standby':'go';if(desk.dataset.light!==light){desk.dataset.light=light;desk.querySelector('strong')!.textContent=light==='go'?'GO!':light==='standby'?'STAND BY':'LISTEN';}}
   const shown:{b:HTMLButtonElement;at:{x:number;y:number}}[]=[];for(const [id,b] of this.marks){const t=openTasks(this.state,[]).find(x=>x.id===id)??stageTasks(stageOf(this.state)??{} as never).find(x=>x.id===id),at=t&&this.scene!.mark(t);b.hidden=!at;if(at)shown.push({b,at});}
@@ -82,10 +83,10 @@ export class RiversideJob{
   const stage=stageOf(this.state),scene=this.scene!;if(!stage?.cues)return;const cue=this.state.cue;
   if(stage.called){
    const go=this.sinceGo();if(go===null)return;
-   if(which!==cue){this.state=pressCue(this.state,which);saveRiverside(this.state);this.audio.play('invalid');this.call=undefined;clearTimeout(this.timer);this.say('wrong');this.timer=window.setTimeout(()=>this.callCue(),3400);this.render();return;}
+   if(which!==cue){this.state=pressCue(this.state,which);saveRiverside(this.state);this.audio.play('invalid');this.call=undefined;this.timer?.();this.say('wrong');this.timer=jobLater(()=>this.callCue(),3400);this.render();return;}
    if(go<-.35){this.message='Right button. Wait for Jim’s go.';this.render();return;}
    this.message='';scene.fire(cue);this.audio.flameBurst(cue===4?2.8:1.6);this.call=undefined;this.state=pressCue(this.state,which);saveRiverside(this.state);
-   if(stageOf(this.state)===stage){this.said='Lovely.';this.timer=window.setTimeout(()=>this.callCue(),2300);}else this.timer=window.setTimeout(()=>{scene.sync(this.state);this.arrive(null);this.render();},2600);
+   if(stageOf(this.state)===stage){this.said='Lovely.';this.timer=jobLater(()=>this.callCue(),2300);}else this.timer=jobLater(()=>{scene.sync(this.state);this.arrive(null);this.render();},2600);
    this.render();return;
   }
   if(which!==cue)return;this.audio.play('click');const after=stage.after?.[cue]??null;
@@ -96,7 +97,7 @@ export class RiversideJob{
  }
  private next(which:number,after:string|null){const was=this.state.stage;this.state=pressCue(this.state,which);saveRiverside(this.state);if(this.state.stage!==was){this.scene!.sync(this.state);this.message='';this.arrive(after);}else if(after)this.say(after);this.render();}
  private landed(id:string){const was=this.state.stage;this.state=finishTask(this.state,id,this.byHand.delete(id));saveRiverside(this.state);this.audio.play('place');this.scene!.sync(this.state);if(this.state.stage!==was){this.message='';this.arrive();}this.render();}
- private restart(){this.crew.turn.off();this.scene!.destroy();this.scene=undefined;this.state=initialRiverside();saveRiverside(this.state);this.byHand.clear();this.message='';this.voice.reset();this.chat.reset();clearTimeout(this.timer);this.call=undefined;const loading=sceneLoading(this.view());this.render();void import('./riverside-scene').then(({RiversideScene})=>RiversideScene.create(this.view(),this.state,id=>this.landed(id))).then(s=>{if(this.dead){s.destroy();return;}this.scene=s;this.clock(s);loading.remove();this.arrive();this.render();});}
+ private restart(){this.crew.turn.off();this.scene!.destroy();this.scene=undefined;this.state=initialRiverside();saveRiverside(this.state);this.byHand.clear();this.message='';this.voice.reset();this.chat.reset();this.timer?.();this.call=undefined;const loading=sceneLoading(this.view());this.render();void import('./riverside-scene').then(({RiversideScene})=>RiversideScene.create(this.view(),this.state,id=>this.landed(id))).then(s=>{if(this.dead){s.destroy();return;}this.scene=s;this.clock(s);loading.remove();this.arrive();this.render();});}
  // ---- picture ------------------------------------------------------------
  private render(){
   const s=this.state,stage=stageOf(s),i=STAGES.findIndex(x=>x.id===s.stage),done=i<0?STAGES.length:i,put=(k:string,v:string)=>{const e=this.text(k);if(e.textContent!==v)e.textContent=v;};
@@ -113,5 +114,5 @@ export class RiversideJob{
   const host=this.root.querySelector('.rv-marks')!,want=this.scene?open:[];for(const [id,b] of this.marks)if(!want.some(t=>t.id===id)){b.remove();this.marks.delete(id);}
   for(const t of want)if(!this.marks.has(t.id)){const b=document.createElement('button');b.dataset.rv='mark';b.dataset.id=t.id;b.textContent=t.label;b.hidden=true;b.className='rv-mark '+t.kit;b.setAttribute('aria-label',NAMES[t.kit].toLowerCase()+' '+t.label+(t.pick==='match'?', '+vanFor(t).id.replace('-',' ')+' van':''));host.append(b);this.marks.set(t.id,b);}
  }
- destroy(){this.dead=true;this.chat.destroy();this.ac.abort();clearTimeout(this.timer);saveRiverside(this.state);this.finale.destroy();this.scene?.destroy();this.voice.destroy();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
+ destroy(){this.dead=true;this.chat.destroy();this.ac.abort();this.timer?.();saveRiverside(this.state);this.finale.destroy();this.scene?.destroy();this.voice.destroy();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
 }
