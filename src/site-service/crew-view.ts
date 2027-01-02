@@ -8,7 +8,7 @@ export type Person={x:number;z:number;/** the way they face */yaw:number};
 export type Block={x:number;z:number;halfX:number;halfZ:number;yaw?:number;/** 2.6 m when left out */height?:number};
 export type CrewShot={people:readonly Person[];/** what they work on */work:readonly ViewBox[];blocks:readonly Block[]};
 /** How high they stand in the picture, and where their boots are: -1 is the bottom edge. */
-const SIZE=.38,BOOTS=-.72,TALL=1.8,EYE=1.9,STEPS=24,TURN=.75;
+const SIZE=.38,BOOTS=-.72,TALL=1.8,EYE=1.9,STEPS=24,TURN=.65;
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a)),clamp=T.MathUtils.clamp;
 /** Half width, half depth and height of the props that are tall enough to hide somebody. */
 const PROPS:Partial<Record<YardProp,readonly [number,number,number]>>={cabin:[1.5,3.2,2.9],van:[1.1,2.9,2.7]};
@@ -40,6 +40,8 @@ function cost(shot:CrewShot,side:number,fov:number,aspect:number,from:number){
  const f=crewFit(shot,side,fov,aspect),marks:T.Vector3[]=[];for(const p of shot.people)for(const y of [1.65,1.1,.45])marks.push(new T.Vector3(p.x,y,p.z));for(const [x,z,,,h] of shot.work)marks.push(new T.Vector3(x,h*.9,z));
  let n=0;for(const k of shot.blocks){if(meets(f.eye,f.eye,k,.35))n+=20;for(const m of marks)/* what is in, on or under a thing is not hidden by it */if(meets(f.eye,m,k,-.06)&&!meets(m,m,k,.05))n+=3/marks.length*2;}
  const first=shot.people[0],turned=Math.abs(wrap(side-first.yaw))*180/Math.PI;n+=turned<25?.3*(1-turned/25):turned<75?0:turned<110?(turned-75)/35*.5:.5+(turned-110)/70*1.3;
+ // Two of them stand side by side in the picture, not one behind the other.
+ if(shot.people.length>1){const a=shot.people[1];n+=Math.abs((first.x-a.x)*Math.sin(side)+(first.z-a.z)*Math.cos(side))*.9;}
  return {n:n+Math.abs(wrap(side-from))*.28+Math.max(0,f.far-5.5)*.35,hidden:n>=2};
 }
 /** Keeps the picture: goes round slowly, and only when the new side is worth it. */
@@ -56,6 +58,6 @@ export class CrewView{
     this.sour=best<now.n-.3?this.sour+.25:0;if(fresh||this.sour>(now.hidden?.2:.8)){this.goal=at;this.sour=0;if(fresh)this.side=at;}}
    const off=wrap(this.goal-this.side);this.pace+=clamp(off*6-this.pace*4.5,-3,3)*step;this.pace=clamp(this.pace,-TURN,TURN);this.side+=this.pace*step;to=crewFit(shot,this.side,camera.fov,camera.aspect);
   }
-  const k=this.set?1-Math.exp(-step*(site?4:5)):1;this.set=true;this.eye.lerp(to.eye,k);this.look.lerp(to.look,k);camera.position.copy(this.eye);camera.lookAt(this.look);camera.updateProjectionMatrix();
+  const k=this.set?1-Math.exp(-step*(site?4:3.5)):1;this.set=true;this.eye.lerp(to.eye,k);this.look.lerp(to.look,k);camera.position.copy(this.eye);camera.lookAt(this.look);camera.updateProjectionMatrix();
  }
 }
