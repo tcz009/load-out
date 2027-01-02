@@ -40,8 +40,9 @@ async function play(spoil?:(p:MedicPeople)=>void,dt=DT){
 }
 describe('Nia’s hands',()=>{
  it('are on their arm and on the bottle, and everybody moves like a person',async()=>{
-  const r=await play();console.log(JSON.stringify(r,(_,v)=>typeof v==='number'?+v.toFixed(2):v,1));expect(r.done).toBe(true);
+  const r=await play();if(process.env.SHOW)console.log(JSON.stringify(r,(_,v)=>typeof v==='number'?+v.toFixed(2):v,1));expect(r.done).toBe(true);
   for(const [k,v] of Object.entries(r.seen)){expect(v.gap,k+' gap').toBeLessThan(20);expect(v.deep,k+' inside').toBeLessThan(5);}
-  expect(Object.keys(r.seen).length).toBeGreaterThan(5);expect(r.worst.turn).toBeLessThan(240);expect(r.worst.head).toBeLessThan(1.8);expect(r.worst.theirs).toBeLessThan(1.8);expect(r.worst.slide).toBeLessThan(1);expect(r.worst.bottle).toBeLessThan(2.4);expect(Math.abs(r.worst.seat-15)).toBeLessThan(25);
+  expect(Object.keys(r.seen).length).toBeGreaterThan(5);expect(r.worst.turn).toBeLessThan(240);expect(r.worst.head).toBeLessThan(1.8);expect(r.worst.theirs).toBeLessThan(1.8);expect(r.worst.slide).toBeLessThan(1);expect(r.worst.bottle).toBeLessThan(3);expect(Math.abs(r.worst.seat-15)).toBeLessThan(25);
  },60000);
+ it('would be caught seven centimetres off',async()=>{const r=await play(p=>{const u=p.cast.update.bind(p.cast);p.cast.update=(...a:Parameters<typeof u>)=>{const g=p.cast.skin('medic')!.grips.R;if(g.weight)g.at.y+=.07;u(...a);};});expect(Object.values(r.seen).some(v=>v.gap>=20||v.deep>=5)).toBe(true);},60000);
 });

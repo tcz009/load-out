@@ -11,6 +11,8 @@ const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n)),dist=(a:PedestrianPoin
 export const GUEST_RADIUS=.24;
 /** Closest two people's middles ever get, and the closest anybody in the crowd stands to Nia. */
 export const APART=.5,ROOM=.62;
+/** How much room the three of them have later on, so that a wave can be seen against what is behind it. */
+const CLEAR=1.75;
 const LANE={ahead:1.35,behind:3.3,wide:1.02,tail:.95};
 /** Somebody in the crowd, or the friend, or the one who is dizzy. */
 export interface Guest{x:number;z:number;yaw:number;vx:number;vz:number;home:PedestrianPoint;/** seconds until they drift back */wait:number;/** looks round at whoever is coming */look:number}
@@ -24,7 +26,8 @@ export const SEAT_NIA={...ahead(sideOf(SEAT,SEAT.yaw,-PAIR.half*2),SEAT.yaw,-.25
 export const HAND_NIA={...sideOf(ahead(SEAT,SEAT.yaw,.5),SEAT.yaw,-.2),yaw:SEAT.yaw+Math.PI};
 /** At the table, facing it. */
 export const TABLE_NIA={x:TABLE.x+TABLE.hx+.33,z:TABLE.z+.1,yaw:-Math.PI/2};
-const FRIEND_SEAT=sideOf(ahead(SEAT,SEAT.yaw,-.35),SEAT.yaw,.95);
+/** On the far side of Nia, so nobody stands between them and where it is seen from. */
+export const FRIEND_SEAT=sideOf(ahead(SEAT,SEAT.yaw,-.75),SEAT.yaw,-1.4);
 export class MedicSim{
  phase:Phase='find';time=0;/** seconds into this phase */at=0;
  readonly walls=grounds();readonly crowd:Guest[];
@@ -32,7 +35,7 @@ export class MedicSim{
  readonly dizzy=guest(DIZZY,DIZZY.yaw);readonly friend=guest(FRIEND,FRIEND.yaw);
  /** 0 to 1: her hand on their arm, them down on the rug, her hand to the table and back, hers to theirs, and the wave. */
  arm=0;down=0;grab=0;offer=0;waved=0;/** who has the bottle */bottle:'table'|'nia'|'both'|'guest'|'none'='table';drink=0;/** her own arm up */raise=0;
- cues:Cue[]=[];bumps=0;private trail:PedestrianPoint[]=[];private solid:PedestrianSolid[]=[];private stuck=0;/** the way the crew have picked */private plan:{to:string;route:PedestrianPoint[]}|null=null;
+ cues:Cue[]=[];bumps=0;private trail:PedestrianPoint[]=[];private solid:PedestrianSolid[]=[];private stuck=0;/** when she said hello */private said=-1;/** the way the crew have picked */private plan:{to:string;route:PedestrianPoint[]}|null=null;
  constructor(start:PedestrianPoint=START,heading:number=START.heading){this.nia=new StageWalk(start,PACE.nia,PACE.turn);this.nia.heading=heading;this.crowd=crowdHomes().map((p,i)=>{const g=guest(p,(hash(i+70)-.5)*.5);return g;});for(const g of this.crowd)this.clearOf(g,start,ROOM+.1);}
  private clearOf(g:Guest,p:PedestrianPoint,by:number){const d=dist(g,p);if(d<by){const a=d<1e-3?0:Math.atan2(g.x-p.x,g.z-p.z);g.x=p.x+Math.sin(a)*by;g.z=p.z+Math.cos(a)*by;}}
  get led(){return !!this.pair;}
@@ -59,7 +62,7 @@ export class MedicSim{
  private around(grow:number):PedestrianSolid[]{
   const out=this.solid;out.length=0;for(const w of this.walls)out.push(grow?{...w,halfX:w.halfX+grow,halfZ:w.halfZ+grow}:w);
   const one=(g:PedestrianPoint,id:string,r=.15)=>{if(dist(g,this.centre)<3)out.push({id,x:g.x,z:g.z,halfX:r+grow*.55,halfZ:r+grow*.55,yaw:0});};
-  this.crowd.forEach((g,i)=>one(g,'guest-'+i));one(this.friend,'friend');if(!this.pair){if(this.down>0)out.push(this.sitter());else one(this.dizzy,'dizzy',.16);}return out;
+  this.crowd.forEach((g,i)=>one(g,'guest-'+i));one(this.friend,'friend',grow?.15+grow*.75:.24);if(!this.pair){if(this.down>0)out.push(this.sitter());else one(this.dizzy,'dizzy',.16);}return out;
  }
  /** Somebody sat on the ground takes up more than somebody stood. */
  sitter():PedestrianSolid{const c=ahead(SEAT,SEAT.yaw,-SEAT.back/2+.03);return {id:'sitter',x:c.x,z:c.z,halfX:.2,halfZ:SEAT.back/2+.14,yaw:SEAT.yaw};}
@@ -68,9 +71,9 @@ export class MedicSim{
   if(!(dt>0)||this.phase==='done')return;this.time+=dt;this.at+=dt;const none={x:0,z:0},act=this.act;
   // A tap that comes a moment early, on the way in, still counts.
   switch(this.phase){
-   case 'find':this.nia.step(dt,want,this.around(0));if(dist(this.nia,DIZZY)<REACH.hello){this.nia.stop();this.cue('hello');this.go('hello');}break;
+   case 'find':this.nia.step(dt,want,this.around(0));if(this.said<0&&dist(this.nia,DIZZY)<REACH.hello+2.6){this.said=this.time;this.cue('hello');}if(dist(this.nia,DIZZY)<REACH.hello){this.nia.stop();this.go('hello');}break;
    case 'hello':this.nia.step(dt,none,this.around(0));this.turnTo(this.nia,DIZZY,dt);if(press&&act)this.go('take');break;
-   case 'take':{const to=sideOf(DIZZY,this.dizzy.yaw,-PAIR.half*2);if(this.align(dt,to,this.dizzy.yaw)){this.arm=clamp(this.arm+dt/TIME.arm);if(this.arm>=1){const c=sideOf(this.nia,this.nia.heading,PAIR.half);this.pair=new StageWalk(c,PACE.lead,PACE.leadTurn);this.pair.heading=this.nia.heading;this.trail=[{...c}];this.cue('arm');this.go('lead');}}break;}
+   case 'take':{const to=sideOf(DIZZY,this.dizzy.yaw,-PAIR.half*2);if(this.align(dt,to,this.dizzy.yaw)){this.arm=clamp(this.arm+dt/TIME.arm);if(this.arm>=1&&this.time-this.said>TIME.hello){const c=sideOf(this.nia,this.nia.heading,PAIR.half);this.pair=new StageWalk(c,PACE.lead,PACE.leadTurn);this.pair.heading=this.nia.heading;this.trail=[{...c}];this.cue('arm');this.go('lead');}}break;}
    case 'lead':this.walkPair(dt,want);if(act&&(hold||press))this.go('settle');break;
    case 'settle':{const p=this.pair!,to=sideOf(SEAT,SEAT.yaw,-PAIR.half);if(this.slide(p,dt,to,SEAT.yaw)){this.pair=null;this.nia.heading=p.heading;this.go('lower');}this.place();break;}
    case 'lower':{const there=this.slide(this.nia,dt,SEAT_NIA,SEAT_NIA.yaw);if(there&&(hold||this.down>.985))this.down=clamp(this.down+dt/TIME.lower);if(this.down>=1){this.cue('sat');this.go('rise');}break;}
@@ -78,7 +81,7 @@ export class MedicSim{
    case 'water':this.nia.step(dt,want,this.around(0));if(press&&act)this.go('grab');break;
    case 'grab':if(this.grab>0||this.align(dt,TABLE_NIA,TABLE_NIA.yaw)){const was=this.grab;this.grab=clamp(this.grab+dt/TIME.grab);if(was<.5&&this.grab>=.5){this.bottle='nia';this.cue('bottle');}if(this.grab>=1)this.go('carry');}break;
    case 'carry':this.nia.step(dt,want,this.around(0));if(act&&(hold||press))this.go('offer');break;
-   case 'offer':if(this.offer>0||this.align(dt,HAND_NIA,HAND_NIA.yaw)){if(hold||this.offer>.6)this.offer=clamp(this.offer+dt/TIME.offer);this.bottle=this.offer>=.62?'both':'nia';if(this.offer>=1){this.bottle='guest';this.cue('given');this.go('drink');}}break;
+   case 'offer':if(this.offer>0||this.align(dt,HAND_NIA,HAND_NIA.yaw)){if((hold||this.offer>.6)&&(this.offer>0||this.at>TIME.ready))this.offer=clamp(this.offer+dt/TIME.offer);this.bottle=this.offer>=.62?'both':'nia';if(this.offer>=1){this.bottle='guest';this.cue('given');this.go('drink');}}break;
    case 'drink':this.drink=this.at;this.offer=clamp(1-this.at/.9);if(this.at>=TIME.drink){this.cue('drunk');this.go('later');}break;
    case 'later':if(this.at>=TIME.fade/2&&this.bottle!=='none')this.evening();if(this.at>=TIME.fade){this.cue('later');this.go('dance');}break;
    case 'dance':this.raise=clamp(this.raise-dt*3);if(hold||press)this.go('wave');break;
@@ -101,9 +104,9 @@ export class MedicSim{
  private evening(){
   this.bottle='none';this.drink=0;this.offer=0;this.down=0;this.arm=0;this.nia=new StageWalk(LATER.nia,PACE.nia,PACE.turn);this.nia.heading=Math.atan2(LATER.dizzy.x-LATER.nia.x,LATER.dizzy.z-LATER.nia.z);
   Object.assign(this.dizzy,{x:LATER.dizzy.x,z:LATER.dizzy.z,yaw:Math.atan2(LATER.nia.x-LATER.dizzy.x,LATER.nia.z-LATER.dizzy.z),vx:0,vz:0});Object.assign(this.friend,{x:LATER.friend.x,z:LATER.friend.z,yaw:Math.atan2(LATER.nia.x-LATER.friend.x,LATER.nia.z-LATER.friend.z)+.35,vx:0,vz:0});
-  for(const g of this.crowd){g.x=g.home.x;g.z=g.home.z;const q=nearest(g,LATER.nia,LATER.dizzy),w=1.15;if(dist(g,q)<w){const s=Math.sign((g.x-LATER.nia.x)*(LATER.dizzy.z-LATER.nia.z)-(g.z-LATER.nia.z)*(LATER.dizzy.x-LATER.nia.x))||1,l=dist(LATER.nia,LATER.dizzy);g.x=q.x+s*(LATER.dizzy.z-LATER.nia.z)/l*w;g.z=q.z-s*(LATER.dizzy.x-LATER.nia.x)/l*w;}}
+  for(const g of this.crowd){g.x=g.home.x;g.z=g.home.z;for(const to of [LATER.nia,LATER.dizzy,LATER.friend]){const q=nearest(g,LATER.eye,to),w=1.05;if(dist(g,q)<w){const s=g.x<q.x?-1:1;g.x=q.x+s*w;}}}
   // Shuffled up until nobody stands on anybody.
-  const fixed=[this.nia,this.dizzy,this.friend];for(let n=0;n<60;n++)for(const g of this.crowd){for(const f of fixed)this.clearOf(g,f,.85);for(const o of this.crowd)if(o!==g)this.clearOf(g,o,APART+.06);}
+  const fixed=[this.nia,this.dizzy,this.friend];for(let n=0;n<60;n++)for(const g of this.crowd){for(const f of fixed)this.clearOf(g,f,f===this.dizzy?CLEAR+.7:CLEAR);for(const to of fixed){const q=nearest(g,LATER.eye,to);if(dist(g,q)<.72)g.x=q.x+(g.x<q.x?-.72:.72);}for(const o of this.crowd)if(o!==g)this.clearOf(g,o,APART+.06);}
   for(const g of this.crowd){g.home={x:g.x,z:g.z};g.vx=g.vz=0;}
  }
  // ---- The crowd -------------------------------------------------------------
@@ -127,7 +130,7 @@ export class MedicSim{
  private company(dt:number,keep:{p:PedestrianPoint;r:number}[]){
   const f=this.friend;if(['later','dance','wave','done'].includes(this.phase))return;let to:PedestrianPoint|null=null,face:number|null=null;
   if(this.phase==='settle'||this.phase==='lower'){to=dist(f,FRIEND_SEAT)>.06?FRIEND_SEAT:null;face=Math.atan2(SEAT.x-.2-f.x,SEAT.z-f.z);}
-  else if(this.pair){const t=this.trail;let left=1.35,i=t.length-1,at:PedestrianPoint=this.pair;while(i>=0&&left>0){left-=dist(at,t[i]);at=t[i];i--;}if(left<=0&&dist(f,this.pair)>1.2)to=at;if(!to)face=Math.atan2(this.pair.x-f.x,this.pair.z-f.z);}
+  else if(this.pair){const t=this.trail;let left=1.35,i=t.length-1,at:PedestrianPoint=this.pair;while(i>=0&&left>0){left-=dist(at,t[i]);at=t[i];i--;}const near=dist(f,this.pair);if(near<1.25){/* coming back towards them: out of the way, whichever side is nearer */const a=Math.atan2(f.x-this.pair.x,f.z-this.pair.z),h=this.pair.speed>.15?this.pair.heading+(wrapAngle(a-this.pair.heading)<0?-1:1)*1.35:a;to={x:f.x+Math.sin(h)*.8,z:f.z+Math.cos(h)*.8};}else if(left<=0)to=at;if(!to)face=Math.atan2(this.pair.x-f.x,this.pair.z-f.z);}
   else if(this.down>0){to=dist(f,FRIEND_SEAT)>.06?FRIEND_SEAT:null;face=Math.atan2(SEAT.x-.2-f.x,SEAT.z-f.z);}
   else if(this.phase==='hello'||this.phase==='take')face=Math.atan2(DIZZY.x-f.x,DIZZY.z-f.z);else face=Math.atan2(this.nia.x-f.x,this.nia.z-f.z);
   this.move(f,to,dt,PACE.friend,keep,-1);const v=Math.hypot(f.vx,f.vz),yaw=v>.25?Math.atan2(f.vx,f.vz):face;if(yaw!==null)f.yaw=ease(f.yaw,yaw,dt,2.6);

@@ -20,6 +20,8 @@ export const SITE={x0:-14,x1:8.6,z0:-20,z1:0} as const;
 export const TENT={x:-10.4,z:-16.4,hx:3.1,hz:3.15} as const;
 export const TREE={x:-12.1,z:-6.4,r:.34} as const;
 export const TABLE={x:-9.2,z:-9.6,hx:.36,hz:.8,h:.74} as const;
+/** Two boards on legs: where the rug is, and where the water is. */
+export const BOARDS=[{x:-11.5,z:-4.1,yaw:1.9},{x:-9.75,z:-10.75,yaw:Math.PI/2}] as const;
 /** The delay tower on the right. */
 export const TOWER={x:7.7,z:-7.6,hx:.95,hz:.95} as const;
 /** Nia comes out from the first aid tent. */
@@ -33,17 +35,17 @@ export const PAIR={half:.29,grow:.3,keep:.84} as const;
 export const PACE={nia:1.75,/** rad/s, under 240 degrees a second */turn:3.5,lead:1.05,leadTurn:1.5,guest:1.35,friend:1.5} as const;
 export const REACH={hello:1.25,seat:1.5,table:1.15,hand:1.45} as const;
 /** Seconds. */
-export const TIME={arm:.55,lower:1.9,rise:.7,grab:1.25,offer:1.5,drink:3.9,fade:2.6,wave:1.9,last:2.6} as const;
+export const TIME={arm:.55,lower:1.9,rise:.7,grab:1.25,offer:1.5,drink:4.4,/** from her hello to walking off, so she has finished saying it */hello:4.1,/** the bottle waits for the picture to come round */ready:1.1,fade:2.6,wave:1.9,last:2.6} as const;
 /** Radius of a bottle of water, and how tall it is, metres. */
 export const BOTTLE={r:.036,h:.225} as const;
-/** Later on, back in the crowd. Nia is beside the first aid tent. */
-export const LATER={nia:{x:-3.8,z:-13.5},dizzy:{x:-2.75,z:-9.1},friend:{x:-1.75,z:-8.5}} as const;
+/** Later on, back in the crowd, a few steps from each other with the lit stage behind them, and where that is seen from. */
+export const LATER={nia:{x:.1,z:-8.6},dizzy:{x:-1.1,z:-6.75},friend:{x:-1.85,z:-5.8},eye:{x:-.5,y:1.8,z:-12}} as const;
 /** Everything that stands still. Made from the same numbers the picture is made from. */
 export function grounds():PedestrianSolid[]{
  const wall=(id:string,x:number,z:number,halfX:number,halfZ:number):PedestrianSolid=>({id,x,z,halfX,halfZ,yaw:0});
  const {x0,x1,z0}=SITE;
  return [wall('barrier',(x0+x1)/2,FRONT.z+FRONT.half,(x1-x0)/2+1,FRONT.half),wall('fence-left',x0-.1,z0/2,.1,-z0/2+.3),wall('fence-right',x1+.1,z0/2,.1,-z0/2+.3),wall('fence-back',(x0+x1)/2,z0-.1,(x1-x0)/2+.3,.1),
-  wall('tent',TENT.x,TENT.z,TENT.hx,TENT.hz),wall('tree',TREE.x,TREE.z,TREE.r,TREE.r),wall('table',TABLE.x,TABLE.z,TABLE.hx,TABLE.hz),wall('tower',TOWER.x,TOWER.z,TOWER.hx,TOWER.hz)];
+  wall('tent',TENT.x,TENT.z,TENT.hx,TENT.hz),wall('tree',TREE.x,TREE.z,TREE.r,TREE.r),wall('table',TABLE.x,TABLE.z,TABLE.hx,TABLE.hz),...BOARDS.map((b,i)=>wall('board-'+i,b.x,b.z,.16,.5)),wall('tower',TOWER.x,TOWER.z,TOWER.hx,TOWER.hz)];
 }
 export const hash=(n:number)=>{const a=Math.sin(n*127.1+31.7)*43758.5453;return a-Math.floor(a);};
 /** Where the crowd stands, leaving room round the two friends and off every solid. */

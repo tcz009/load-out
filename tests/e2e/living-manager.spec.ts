@@ -1,8 +1,9 @@
 import {expect,test} from '@playwright/test';
 import {boot,openWorkshopJob,openSetup} from './helpers';
 import {operation,finishStrike,ledgerState} from './creative-show-helpers';
+import {playMedic} from './medic-thumb';
 test.use({serviceWorkers:'block'});
-test('manager shift dispatches six named crew, resumes and completes the real event',async({page},info)=>{
+test('manager shift dispatches five named crew, plays the medic, resumes and completes the real event',async({page},info)=>{
  test.setTimeout(300000);
  await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-own-event');
  const root=page.getByTestId('creative-event'),action=(a:string)=>root.locator('[data-ce-action="'+a+'"]'),field=(a:string)=>root.locator('[data-ce="'+a+'"]');
@@ -18,10 +19,11 @@ test('manager shift dispatches six named crew, resumes and completes the real ev
  await lf('job-log').locator('..').locator('summary').click();await expect(lf('job-log')).toContainText('Next act ready · assigned · Maya');
  const tick=await panel.getAttribute('data-ticks');await page.reload();await openWorkshopJob(page,'open-own-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});await expect(panel).toHaveAttribute('data-ticks',tick!);await expect(lf('job-log')).toContainText('Next act ready · assigned · Maya');
  await panel.getByRole('button',{name:'4×'}).click();
- for(const [job,person] of [['guest','person-3'],['sound','person-4'],['site','person-2'],['welfare','person-5'],['handover','person-0']]){
+ for(const [job,person] of [['guest','person-3'],['sound','person-4'],['site','person-2'],['handover','person-0']]){
   await expect(lf('call').locator('option[value="'+job+'"]')).toBeAttached({timeout:25000});await lf('call').selectOption(job);await lf('assign-person').selectOption(person);await lf('dispatch').click();
   await expect(lf('manager-msg')).toContainText('dispatched');
  }
+ await expect(lf('call').locator('option[value=welfare]')).toHaveCount(0);await expect(lf('medic')).toHaveAttribute('data-call','open',{timeout:25000});await lf('medic-play').click();await playMedic(page,{crew:true});await page.getByTestId('medic-job').locator('[data-md=leave]').click();await expect(page.getByTestId('medic-job')).toHaveCount(0);await expect(lf('medic')).toHaveAttribute('data-call','complete');
  await lf('person').selectOption('person-5');await lf('focus').click();await panel.getByRole('button',{name:'Pause'}).click();await manager.scrollIntoViewIfNeeded();
  await page.screenshot({path:info.outputPath('manager-radio-board.png')});
  await page.setViewportSize({width:320,height:568});expect(await manager.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);await page.setViewportSize({width:390,height:844});

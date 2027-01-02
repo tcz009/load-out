@@ -5,7 +5,7 @@ import {CrewCast} from '../render/crew-cast';
 import type {CrewTemplate} from '../render/crew-skin';
 import {BOTTLE,SEAT,STAGE,hash} from './medic-plan';
 import {HAND_NIA,MedicSim,TABLE_NIA,bottleOnTable} from './medic-sim';
-import {GuestFigures,YELLOW,groove,lookOf,waveHand} from './guest-figures';
+import {GuestFigures,YELLOW,groove,lookOf,waveHand,type GuestPose} from './guest-figures';
 /** Everybody in the picture, put where the piece says they are: Nia's own finished figure, the two friends, the crowd, and
  * the act. Hands are placed on the thing itself, so what is held is held. */
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n)),soft=(u:number)=>{const k=clamp(u);return k*k*(3-2*k);},lerp=T.MathUtils.lerp;
@@ -18,7 +18,7 @@ const DIZZY_LOOK={shirt:0x2f86d6,trouser:0x3b4f6b,skin:0xcf9877,hair:0x5b3d28,ha
 const from=(p:{x:number;z:number;yaw:number},left:number,up:number,on:number)=>V(p.x+Math.cos(p.yaw)*left+Math.sin(p.yaw)*on,up,p.z-Math.sin(p.yaw)*left+Math.cos(p.yaw)*on);
 const ACT=[{x:0,z:STAGE.z0+2.9},{x:-2.5,z:STAGE.z0+1.5},{x:2.6,z:STAGE.z0+1.6}];
 export class MedicPeople{
- readonly guests:GuestFigures;private crew=makeMojoCrew('crew',1);readonly cast:CrewCast;readonly bottle=new T.Group();private phase=0;private last=V();private evening=false;/** where her hand was when she let go */private let=V();private look=V();readonly dizzy:number;readonly friend:number;
+ readonly guests:GuestFigures;private crew=makeMojoCrew('crew',1);readonly cast:CrewCast;readonly bottle=new T.Group();private phase=0;private last=V();private evening=false;/** where her hand was when she let go */private let=V();private look=V();/** the picture has just jumped */cut=true;readonly dizzy:number;readonly friend:number;
  constructor(readonly scene:T.Scene,audio:ConstructorParameters<typeof CrewCast>[0]|AudioEngine,private sim:MedicSim,model:CrewTemplate|null){
   const n=sim.crowd.length;this.dizzy=n;this.friend=n+1;this.guests=new GuestFigures([...sim.crowd.map((_,i)=>lookOf(i)),DIZZY_LOOK,FRIEND_LOOK,...ACT.map((_,i)=>({...lookOf(900+i),shirt:[0x17181d,0xff8426,0x8f5cf0][i],hat:undefined}))]);scene.add(this.guests.group,this.crew.actors[0].root,this.bottle);
   this.cast=new CrewCast(audio);this.cast.add('medic',this.crew.actors[0],model,5);
@@ -30,22 +30,24 @@ export class MedicPeople{
  /** `job` is how much of the piece went by in `dt`. */
  update(dt:number,time:number,camera:T.PerspectiveCamera,dots:number,job=dt,still=false){
   const s=this.sim,g=this.guests,beat=still?0:1,later=['dance','wave','done'].includes(s.phase)||s.phase==='later'&&s.bottle==='none';if(later!==this.evening){this.evening=later;for(let i=0;i<g.poses.length;i++)g.jump(i);}
-  s.crowd.forEach((c,i)=>{const p=g.poses[i],v=Math.hypot(c.vx,c.vz);Object.assign(p,{x:c.x,z:c.z,yaw:c.yaw+c.look*.25*(i%2?1:-1)});groove(p,i,time,beat*(1-clamp(v*1.4)*.8));const d=Math.hypot(camera.position.x-c.x,camera.position.z-c.z);p.show=d>1.9;if(c.look>.05){const to=Math.atan2(s.centre.x-c.x,s.centre.z-c.z)-p.yaw;p.turn=lerp(p.turn,clamp(Math.atan2(Math.sin(to),Math.cos(to)),-1,1),c.look);}if(v>.3){p.right=p.left=null;}});
-  ACT.forEach((a,i)=>{const p=g.poses[this.friend+1+i];Object.assign(p,{x:a.x,y:STAGE.h,z:a.z,yaw:Math.PI});groove(p,i===0?511:700+i*3,time,beat);if(i===0){p.right=V(a.x+.22,STAGE.h+1.02,a.z-.3);p.left=V(a.x-.22,STAGE.h+1.02+.03*beat*Math.sin(time*13),a.z-.3);}else p.right=waveHand(p,-1,still?0:time*.9+i);});
-  this.two(time,later,still);g.update(job);this.her(dt,time,camera,dots,job,still);
+  s.crowd.forEach((c,i)=>{const p=g.poses[i],v=Math.hypot(c.vx,c.vz);Object.assign(p,{x:c.x,z:c.z,yaw:c.yaw+c.look*.25*(i%2?1:-1)});groove(p,i,time,beat*(1-clamp(v*1.4)*.8));this.clear(p,camera,dt);if(c.look>.05){const to=Math.atan2(s.centre.x-c.x,s.centre.z-c.z)-p.yaw;p.turn=lerp(p.turn,clamp(Math.atan2(Math.sin(to),Math.cos(to)),-1,1),c.look);}if(v>.3){p.right=p.left=null;}});
+  this.clear(g.poses[this.friend],camera,dt);ACT.forEach((a,i)=>{const p=g.poses[this.friend+1+i];Object.assign(p,{x:a.x,y:STAGE.h,z:a.z,yaw:Math.PI});groove(p,i===0?511:700+i*3,time,beat);if(i===0){p.right=V(a.x+.22,STAGE.h+1.02,a.z-.3);p.left=V(a.x-.22,STAGE.h+1.02+.03*beat*Math.sin(time*13),a.z-.3);}else p.right=waveHand(p,-1,still?0:time*.9+i);});
+  this.two(time,later,still);this.cut=false;g.update(job);this.her(dt,time,camera,dots,job,still);
  }
+ /** Nobody's head or back fills the picture: whoever stands between it and the two it is about thins out, and comes back after. */
+ private clear(p:GuestPose,camera:T.PerspectiveCamera,dt:number){const s=this.sim,e=camera.position,x=p.x-e.x,z=p.z-e.z,hid=(t:{x:number;z:number})=>{const ax=t.x-e.x,az=t.z-e.z,l=Math.hypot(ax,az)||1,on=(x*ax+z*az)/l,off=Math.abs(x*az-z*ax)/l;return on>-.3&&on<l-.35&&off<.42+.22*on/l;};const to=Math.hypot(x,z)<2.3||hid(s.nia)||(s.led||s.down>0||s.phase==='dance'||s.phase==='wave')&&p!==this.guests.poses[this.dizzy]&&hid(s.dizzy)?0:1;p.show=this.cut?to:clamp(p.show+Math.sign(to-p.show)*dt*4);}
  /** The one who came over dizzy, and the friend. */
  private two(time:number,later:boolean,still:boolean){
   const s=this.sim,d=this.guests.poses[this.dizzy],f=this.guests.poses[this.friend],beat=still?0:1;Object.assign(d,{x:s.dizzy.x,z:s.dizzy.z,yaw:s.dizzy.yaw,roll:0,back:0,turn:0,left:null,right:null});Object.assign(f,{x:s.friend.x,z:s.friend.z,yaw:s.friend.yaw,roll:0,back:0,turn:0,left:null,right:null});
-  if(later){groove(d,41,time,1.25*beat);groove(f,67,time+.2,1.1*beat);d.left=from(d,.24,1.05+.04*Math.sin(time*13)*beat,.27);d.right=waveHand(d,-1,still?0:time);f.left=from(f,.25,1.62,.1);f.right=from(f,-.22,1.06,.27);d.turn=f.turn=0;return;}
+  if(later){groove(d,41,time,1.25*beat);groove(f,67,time+.2,1.1*beat);d.left=from(d,.24,1.05+.04*Math.sin(time*13)*beat,.27);d.right=waveHand(d,-1,still?.1:time);f.left=from(f,.25,1.62,.1);f.right=from(f,-.22,1.06,.27);d.turn=f.turn=0;return;}
   f.drop=.01;f.lean=.03;f.nod=0;const sway=Math.sin(time*1.3)*.02*beat;
   if(s.phase==='find'||s.phase==='hello'||s.phase==='take'){
    const up=s.phase==='take'?1-soft(s.at/.7):1;Object.assign(d,{lean:.12+.43*up,nod:.1+.3*up,drop:.015+.05*up,roll:sway,left:from(d,.2,lerp(.95,1.17,up),lerp(.15,.66,up)),right:from(d,-.2,lerp(1,1.17,up),lerp(.28,.66,up))});
    if(s.phase==='find'){f.left=waveHand(f,1,still?0:time,.975);f.right=from(f,-.3,1.62,.12);}else f.right=from(f,-.08,1.2,.22);return;}
   const u=soft(s.down),hold=clamp(s.arm);// Boots stay put; the bottom goes down and back on to the rug, over a back that leans forward and comes up again.
   Object.assign(d,{drop:.02+.735*u,back:SEAT.back*soft(s.down*1.05),lean:.1+.42*Math.sin(Math.PI*clamp(s.down))+.06*u,nod:.16-.06*u,roll:sway*(1-u)});
-  const knee=(side:number)=>from(d,side*.13,.47,-.2),near=s.phase==='lower'||s.phase==='rise'?soft(s.phase==='rise'?1:s.at/.45):0,arm=from(d,-.4,lerp(.99,.74,u),lerp(lerp(.28,.02,near),-.05,u)+.15*Math.sin(Math.PI*clamp(s.down)));d.right=s.down>0||hold>0?arm.lerp(knee(-1),s.down>=1?1-soft(hold):0):null;d.left=s.down>0?from(d,.22,.86,.05).lerp(knee(1),u):null;
-  if(s.down>=1){f.right=from(f,-.1,1.16,.2);f.lean=.16;f.nod=.25;}
+  const knee=(side:number)=>this.guests.knees[this.dizzy][side<0?0:1].clone().add(V(0,.085,0)).add(from({x:0,z:0,yaw:d.yaw},side*-.01,0,-.07)),near=s.phase==='lower'||s.phase==='rise'?soft(s.phase==='rise'?1:s.at/.45):0,arm=from(d,-.4,lerp(.99,.74,u),lerp(lerp(.28,.02,near),-.05,u)+.15*Math.sin(Math.PI*clamp(s.down)));d.right=s.down>0||hold>0?arm.lerp(knee(-1),s.down>=1?1-soft(hold):0):null;d.left=s.down>0?from(d,.22,.86,.05).lerp(knee(1),u):null;
+  if(s.down>=1){f.lean=.1;f.nod=.3;}
   if(s.phase==='offer'||s.phase==='drink'||s.phase==='later'){
    const b=this.carry(time),top=b.at.clone().add(V(0,THEIR_HALF,0).applyQuaternion(b.turn)),grip=this.palm(top,b.turn);d.right=knee(-1).lerp(grip,s.phase==='offer'?soft((s.offer-.18)/.42):1);if(s.phase!=='offer'){const sip=this.sip();d.nod=lerp(.1,-.22,sip);d.lean=.12-.04*sip;}}
  }
