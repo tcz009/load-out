@@ -1,4 +1,5 @@
 name: CI
+run-name: ${{ inputs.sha && format('{0} {1} {2}', inputs.tier, inputs.sha, inputs.specs) || '' }}
 
 on:
   push:
@@ -21,6 +22,18 @@ on:
         description: "Tier picked: only tests whose name matches"
         required: false
         default: "."
+      sha:
+        description: "Tier picked: test this commit instead of the branch's own"
+        required: false
+        default: ""
+      parts:
+        description: "Tier picked: how the files are shared out, as a list"
+        required: false
+        default: '["1/1"]'
+      units:
+        description: "Tier picked: also run every unit test (yes or no)"
+        required: false
+        default: "yes"
       mac:
         description: "Tier picked-mac: which Apple machine"
         required: false
@@ -64,10 +77,13 @@ jobs:
   # 100-level replay validation and the production build in one place.
   fast:
     name: "Fast checks + production build"
+    if: ${{ inputs.units != 'no' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60 # over 3,800 tests: 22 minutes on a normal machine, 39 seen on one running at half speed (2 January)
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -113,6 +129,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -171,6 +189,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -190,7 +210,7 @@ jobs:
   # The same picked tests on GitHub's Apple machines, which have a real graphics
   # card. Free only while the repository is public. Never part of the release proof.
   picked-mac:
-    name: "Picked tests on a Mac (${{ matrix.project }})"
+    name: "Picked tests on a Mac (${{ matrix.project }} ${{ matrix.part }})"
     needs: picked-build
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.tier == 'picked-mac' }}
     runs-on: ${{ inputs.mac }}
@@ -199,12 +219,15 @@ jobs:
       fail-fast: false
       matrix:
         project: [iphone-chromium, iphone-webkit]
+        part: ${{ fromJSON(inputs.parts || '["1/1"]') }}
     env:
       PLAYWRIGHT_PREBUILT: "1"
       SPECS: ${{ inputs.specs }}
       MATCH: ${{ inputs.match }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -224,12 +247,12 @@ jobs:
         shell: bash
         run: |
           files=(); for s in $SPECS; do files+=("tests/e2e/$s"); done
-          npm run test:e2e -- --project "${{ matrix.project }}" -g "$MATCH" --pass-with-no-tests "${files[@]}"
+          npm run test:e2e -- --project "${{ matrix.project }}" --shard "${{ matrix.part }}" -g "$MATCH" --pass-with-no-tests "${files[@]}"
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: playwright-report-picked-mac-${{ matrix.project }}
+          name: playwright-report-picked-mac-${{ matrix.project }}-${{ strategy.job-index }}
           path: playwright-report
           if-no-files-found: ignore
           retention-days: 14
@@ -237,7 +260,7 @@ jobs:
   # A few named test files in both browsers, for work in progress. Never part of
   # the release proof.
   picked:
-    name: "Picked tests (${{ matrix.project }})"
+    name: "Picked tests (${{ matrix.project }} ${{ matrix.part }})"
     needs: [picked-build, browser-cache]
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.tier == 'picked' }}
     runs-on: ubuntu-24.04
@@ -249,6 +272,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [iphone-chromium, iphone-webkit]
+        part: ${{ fromJSON(inputs.parts || '["1/1"]') }}
     env:
       PLAYWRIGHT_PREBUILT: "1"
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
@@ -256,6 +280,8 @@ jobs:
       MATCH: ${{ inputs.match }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -277,12 +303,12 @@ jobs:
             npm run -s test:e2e -- --list "$file" > /dev/null || { echo "::error::$file holds no browser tests"; exit 1; }
           done
           npm run -s test:e2e -- --list -g "$MATCH" "${files[@]}" > /dev/null || { echo "::error::No browser test matches: $MATCH"; exit 1; }
-          npm run test:e2e -- --project "${{ matrix.project }}" -g "$MATCH" --pass-with-no-tests "${files[@]}"
+          npm run test:e2e -- --project "${{ matrix.project }}" --shard "${{ matrix.part }}" -g "$MATCH" --pass-with-no-tests "${files[@]}"
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: playwright-report-picked-${{ matrix.project }}
+          name: playwright-report-picked-${{ matrix.project }}-${{ strategy.job-index }}
           path: playwright-report
           if-no-files-found: ignore
           retention-days: 14
