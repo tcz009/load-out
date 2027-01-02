@@ -12,6 +12,8 @@ export function pitBend(angleDeg:number){
  const half=angleDeg*Math.PI/360,chord=Math.cos(half),rise=Math.sin(half)/2;
  return {chord,rise,connectors:[{x:-chord/2,z:0,headingDeg:180-angleDeg/2},{x:chord/2,z:0,headingDeg:angleDeg/2}] as const};
 }
+/** Fixed corners: one flat upright along the chord, the bend shared between its two ends. */
+export const flatCorner=(item:{variant:string;angleDeg?:number})=>(item.variant==='angle'||item.variant==='reverse-angle')&&[22.5,45].includes(Math.abs(item.angleDeg??0));
 const angle=<Id extends string>(id:Id,deg:number,variant:PitKitEntry['variant']='angle',label=String(Math.abs(deg))+'°'):PitKitEntry & {readonly id:Id}=>{
  const {chord,rise,connectors}=pitBend(deg),s=Math.abs(Math.sin(deg*Math.PI/360));
  return {id,name:label+' aluminium pit barrier',short:variant==='reverse-angle'?'Reverse pit angle':variant==='flexible'?'Flexi pit section':label+' pit angle',variant,angleDeg:deg,nominalWidth:1,dims:[chord+1.20*s+.06,1.22,1.2*Math.cos(deg*Math.PI/360)+Math.abs(rise)+.06],connectors,detail:'Two visibly faceted perforated panels, continuous patterned crowd plate, rear step and braces. Approximate in-game geometry only.'};
@@ -62,11 +64,11 @@ export const PIT_DOLLY_VISUAL={deckY:.23,stackStep:.155,capacity:9} as const;
  * This is visual collision metadata, NOT real-world clearance specification. */
 export const PIT_VARIANT_GEOMETRY={
  'pit-straight-1m':{dims:[1.031,1.203,1.231],bounds:[-0.5155,0.5155,-0.5705,0.6605],triangles:750,drawCalls:5,bytes:238008},
- 'pit-angle-45':{dims:[1.3833,1.2081,1.4241],bounds:[-0.6917,0.6917,-0.8095,0.6146],triangles:1472,drawCalls:5,bytes:271196},
- 'pit-angle-22p5':{dims:[1.2317,1.2057,1.3315],bounds:[-0.6159,0.6159,-0.6809,0.6506],triangles:1472,drawCalls:5,bytes:271208},
+ 'pit-angle-45':{dims:[1.3833,1.2076,1.1404],bounds:[-0.6917,0.6917,-0.5286,0.6118],triangles:786,drawCalls:6,bytes:235364},
+ 'pit-angle-22p5':{dims:[1.2317,1.2057,1.2081],bounds:[-0.6159,0.6159,-0.5599,0.6482],triangles:774,drawCalls:6,bytes:234536},
  'pit-angle-11p25':{dims:[1.137,1.2044,1.2823],bounds:[-0.5685,0.5685,-0.6234,0.6588],triangles:1472,drawCalls:5,bytes:271212},
  'pit-angle-5p63':{dims:[1.0854,1.2037,1.2569],bounds:[-0.5427,0.5427,-0.5964,0.6605],triangles:1472,drawCalls:5,bytes:271212},
- 'pit-reverse-angle':{dims:[1.4522,1.2081,1.4383],bounds:[-0.7261,0.7261,-0.5309,0.9074],triangles:1472,drawCalls:5,bytes:271208},
+ 'pit-reverse-angle':{dims:[1.4522,1.2076,1.1404],bounds:[-0.7261,0.7261,-0.5286,0.6118],triangles:582,drawCalls:6,bytes:225096},
  'pit-flexible':{dims:[1.2881,1.2064,1.3631],bounds:[-0.644,0.644,-0.7217,0.6414],triangles:1628,drawCalls:6,bytes:278932},
  'pit-gate-1m':{dims:[1.031,1.203,1.231],bounds:[-0.5155,0.5155,-0.5705,0.6605],triangles:770,drawCalls:5,bytes:238380},
  'pit-cable-gate':{dims:[1.073,1.1805,1.19],bounds:[-0.5365,0.5365,-0.56,0.63],triangles:574,drawCalls:5,bytes:245044},
@@ -83,7 +85,7 @@ export const PIT_VARIANT_GEOMETRY={
  'pit-g3-black-1m':{dims:[1.031,1.203,1.231],bounds:[-0.5155,0.5155,-0.5705,0.6605],triangles:750,drawCalls:5,bytes:250736},
  'pit-straight-half-silver':{dims:[0.531,1.203,1.231],bounds:[-0.2655,0.2655,-0.5705,0.6605],triangles:750,drawCalls:5,bytes:250636},
  'pit-g3-black-half':{dims:[0.531,1.203,1.231],bounds:[-0.2655,0.2655,-0.5705,0.6605],triangles:750,drawCalls:5,bytes:250744},
- 'pit-reverse-22p5':{dims:[1.2668,1.2057,1.335],bounds:[-0.6334,0.6334,-0.562,0.773],triangles:1472,drawCalls:5,bytes:283824},
+ 'pit-reverse-22p5':{dims:[1.2668,1.2057,1.2081],bounds:[-0.6334,0.6334,-0.5599,0.6482],triangles:786,drawCalls:6,bytes:235376},
  'pit-snake-runner':{dims:[1.0155,1.2135,1.231],bounds:[-0.5155,0.5,-0.5705,0.6605],triangles:1472,drawCalls:5,bytes:282520},
  'pit-wedge-5p5':{dims:[0.5448,1.2037,1.2433],bounds:[-0.2724,0.2724,-0.5828,0.6605],triangles:1472,drawCalls:5,bytes:283828},
  'pit-vario-30':{dims:[1.2881,1.2064,1.3631],bounds:[-0.644,0.644,-0.7217,0.6414],triangles:1064,drawCalls:6,bytes:268728},
