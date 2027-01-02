@@ -29,6 +29,18 @@ describe('Original pit/queue art',()=>{
   if(item.variant==='dolly')expect(json.nodes.some(n=>n.extras?.foldedCount===item.contents)).toBe(true);
   const png=readFileSync(new URL('../public/assets/blueprint-kit/images/'+item.id+'.png',import.meta.url));expect(png.toString('hex',0,8)).toBe('89504e470d0a1a0a');expect(png.readUInt32BE(16)).toBe(360);expect(png.readUInt32BE(20)).toBe(320);expect(png[25]).toBe(6);
  });
+ it('fixed corners have one flat upright, the bend shared between the ends, and their own colour on the braces',()=>{
+  const mark:Record<string,[number,number,number]>={'pit-angle-45':[31,111,214],'pit-reverse-angle':[31,157,77],'pit-angle-22p5':[244,246,247],'pit-reverse-22p5':[236,95,164]},linear=(v:number)=>{const c=v/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;};
+  for(const [id,rgb] of Object.entries(mark)){
+   const {json}=glb(id),of=(name:string)=>{const i=json.materials.findIndex(m=>m.name===name);expect(i,id+' '+name).toBeGreaterThanOrEqual(0);return i;};
+   const colour=(json.materials[of('Corner colour mark')].pbrMetallicRoughness as {baseColorFactor?:number[]}).baseColorFactor!;rgb.forEach((v,i)=>expect(colour[i],id).toBeCloseTo(linear(v),2));
+   // The mesh of the upright lies in one plane, square to the line between the two joins.
+   const face=json.meshes.flatMap(m=>m.primitives).find(p=>p.material===of('Through-perforated aluminium'))!,a=json.accessors[face.attributes.POSITION];
+   expect(a.max![2]-a.min![2],id+' upright is flat').toBeLessThan(.01);expect(a.max![0]-a.min![0]).toBeGreaterThan(.75);
+   // Blue and white turn towards the crowd (+Z), green and pink away from it.
+   const turn=Math.sin(PIT_VARIANT_BY_ID[id as 'pit-angle-45'].connectors![1].headingDeg*Math.PI/180);expect(turn>0,id).toBe(id==='pit-angle-45'||id==='pit-angle-22p5');
+  }
+ });
  it('preserves exact fictional connector math, terminal ends and nine folded stack count',()=>{
   expect(PIT_VARIANT_BY_ID['pit-straight-1m'].connectors?.map(p=>p.x)).toEqual([-.5,.5]);
   expect(PIT_VARIANT_BY_ID['pit-cable-gate'].connectors?.map(p=>p.x)).toEqual([-.5,.5]);
