@@ -22,21 +22,23 @@ export const LAMPS:readonly Lamp[]=[
 export const lampById=(id:number)=>LAMPS[id-1];
 /** Colour washes already hung on the trusses: nobody touches them, but they are up there. */
 export const WASHES:readonly {truss:TrussId;x:number;color:number}[]=([['A',-4.9,0x4d7dff],['A',-.9,0xb060ff],['A',.9,0xb060ff],['A',4.9,0x4d7dff],['B',-5,0xff7a3c],['B',5,0xff7a3c],['C',-3.6,0x36c6d8],['C',5.4,0x36c6d8]] as const).map(([truss,x,color])=>({truss,x,color}));
-/** GUESS: the lift stands square to the stage, just behind the lamp. */
-export const REACH={ahead:.75,low:1.78,best:1.55,high:1.38,across:.3,along:.3,yaw:.25} as const;
+/** GUESS: the lift stands square to the stage, just behind the lamp. Both hands of the finished 3D rigger reach it from anywhere in here. */
+export const REACH={ahead:.75,low:1.54,best:1.47,high:1.4,across:.28,along:.3,yaw:.25} as const;
 export const lampSpot=(l:Lamp):Spot=>({x:l.x,z:l.z+REACH.ahead,heading:Math.PI});
 /** GUESS: the lift lives on charge by the wall. */
 export const BAY:Spot={x:9.35,z:6,heading:-Math.PI/2};
 export const BAY_ROOM={across:.45,along:.55,yaw:.4} as const;
 export const onSpot=(p:{x:number;z:number;heading:number},m:Spot,r:{across:number;along:number;yaw:number}=REACH)=>{const e=lineUp(p,m);return Math.abs(e.across)<=r.across&&Math.abs(e.along)<=r.along&&Math.abs(e.yaw)<=r.yaw;};
 /** On the spot, and with a clear way up: any closer and the guard rail comes up under the lamp. */
-export const LAMP_ROOM=.185;
+export const LAMP_ROOM=.16;
 export const tooClose=(p:{x:number;z:number;heading:number},s:Spot)=>onSpot(p,s)&&s.z-p.z>LAMP_ROOM;
 export const underLamp=(p:{x:number;z:number;heading:number},s:Spot)=>onSpot(p,s)&&!tooClose(p,s);
 /** Home on charge, either way round. */
 export const inBay=(p:{x:number;z:number;heading:number})=>onSpot(p,BAY,BAY_ROOM)||onSpot(p,{...BAY,heading:BAY.heading+Math.PI},BAY_ROOM);
 /** -1 too low, 0 in reach, 1 too high. */
 export const reachSide=(floor:number,l:{y:number})=>floor<l.y-REACH.low?-1:floor>l.y-REACH.high?1:0;
+/** The player's own lever, eased as the platform comes up to a lamp: the height both hands reach from is a hand's width, and a person needs the time to let go in it. */
+export const gently=<I extends {lift:number}>(i:I,p:{x:number;z:number;heading:number;floor:number},s:Spot,l:{y:number}):I=>{if(!i.lift||!onSpot(p,s))return i;const side=reachSide(p.floor,l),off=side<0?l.y-REACH.low-p.floor:p.floor-l.y+REACH.high;return side?off<.35&&i.lift*side<0?{...i,lift:i.lift*.35}:i:{...i,lift:i.lift*.2};};
 // ---- Shifts ---------------------------------------------------------------
 export type BlockKind='case'|'tall'|'truss'|'low'|'sub';
 export type Block={kind:BlockKind;x:number;z:number;yaw?:number};
@@ -85,16 +87,22 @@ export class Crosser{
  solid():Solid{return {id:'person',x:this.x,z:this.z,hx:PERSON,hz:PERSON,y1:1.85};}
  /** Point `ahead` metres further along the way they are going. */
  ahead(d:number){const u=clamp(this.u+this.dir*d,0,this.length)/this.length,a=this.path.from,b=this.path.to;return {x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u};}
+ /** Where they will be in `t` seconds if nothing stops them: on to the end, a wait there, and back. */
+ at(t:number){let u=this.u,dir=this.dir,left=t-Math.max(0,this.wait);while(left>0){const run=dir>0?this.length-u:u,go=Math.min(run,left*WALK);u+=dir*go;left-=go/WALK;if(left>0){dir=dir>0?-1:1;left-=this.path.wait;}}u/=this.length;const a=this.path.from,b=this.path.to;return {x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u};}
+ /** They look before they set off, and give a machine that is on its way over the time to get across. */
+ stay(seconds:number){if(this.wait>0)this.wait=Math.max(this.wait,seconds);}
  /** `inWay` answers whether the lift is in the way of a person at a point. Returns true when the lift has just cut them up. */
  step(dt:number,inWay:(x:number,z:number,gap:number)=>boolean){
   if(this.wait>0){this.wait-=dt;return false;}
   const near=[.2,.5].some(d=>{const p=this.ahead(d);return inWay(p.x,p.z,.12);});this.blocked=near;if(near){const first=!this.cut;this.cut=true;
    // Nobody is left pinned: after a moment they turn and step back out of the way.
-   if((this.stood+=dt)>1.6){this.stood=0;this.dir=this.dir>0?-1:1;}return first;}this.stood=0;
+   if((this.stood+=dt)>1.6){this.stood=0;this.dir=this.dir>0?-1:1;/* round first, then off: nobody walks backwards with a trunk */this.wait=ROUND;}return first;}this.stood=0;
   this.u+=this.dir*WALK*dt;if(this.u>=this.length||this.u<=0){this.u=clamp(this.u,0,this.length);this.dir=this.dir>0?-1:1;this.wait=this.path.wait;this.cut=false;}return false;
  }
 }
 export const WALK=1.15;
+/** Seconds it takes to turn round on the spot. */
+const ROUND=.8;
 // ---- Score ----------------------------------------------------------------
 export type Tally={bumps:number;cuts:number;raised:number;time:number};
 export const emptyTally=():Tally=>({bumps:0,cuts:0,raised:0,time:0});

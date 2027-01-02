@@ -3,8 +3,12 @@ import {LampHand,aimAt} from '../../src/plant/lamp-focus';
 import {ScissorAssist} from '../../src/scissor/scissor-assist';
 import {ScissorMotion} from '../../src/scissor/scissor-motion';
 import {OnTheWay,look} from './quick-eyes';
-import {BAY,REACH,SHIFTS,lampById,lampSpot,onSpot,solidsOf} from '../../src/scissor/scissor-plan';
+import {BAY,Crosser,REACH,SHIFTS,lampById,lampSpot,onSpot,solidsOf,type Walkway} from '../../src/scissor/scissor-plan';
 export type Beat='drive'|'lined'|'raise'|'aim'|'mark'|'clamp'|'tight'|'lower'|'home'|'finale';
+/** Whoever is crossing, as somebody watching sees them: where they are, and which way they are going. */
+function walkerSeen(walk:Walkway,[x,z,go]:number[],was:Crosser|null){
+ const c=was?.path===walk?was:new Crosser(walk),u=Math.hypot(x-walk.from.x,z-walk.from.z),end=u<.02||u>c.length-.02;if(Math.abs(u-c.u)>.005)c.dir=u>c.u?1:-1;if(end)c.dir=u<.02?1:-1;c.u=u;c.wait=!go&&end?1:0;c.blocked=!go&&!end;return c;
+}
 /** Plays the shift that is open, start to finish, the way a person does: thumb
  * on the stick, R and F for the platform, a drag across the picture to swing
  * the lamp, the space bar held for the clamp. It reads only what the scene
@@ -23,7 +27,7 @@ export async function playShift(page:Page,on:(beat:Beat,lamp:number)=>Promise<vo
   if(!lever){const b=(await job.locator('.pt-lift').boundingBox())!;lever={x:b.x+b.width/2,y:b.y+b.height/2,h:b.height};}const l=lever,to=l.y-Math.sign(v)*(.12+.88*Math.min(1,Math.abs(v))**(1/1.3))*l.h*.25;
   if(held!=='lever'){await drop();await page.mouse.move(l.x,l.y);await page.mouse.down();held='lever';}await moves.send(()=>page.mouse.move(l.x,to));
  };
- const m=new ScissorMotion(BAY.x,BAY.z,BAY.heading);let brain=new ScissorAssist(),task='',lag=0,last=Date.now(),still='',since=last;const said=new Set<string>(),tell=async(b:Beat,l:number)=>{if(!said.has(b+l)){said.add(b+l);await on(b,l);last=Date.now();}};
+ const m=new ScissorMotion(BAY.x,BAY.z,BAY.heading);let cross:Crosser|null=null,brain=new ScissorAssist(),task='',lag=0,last=Date.now(),still='',since=last;const said=new Set<string>(),tell=async(b:Beat,l:number)=>{if(!said.has(b+l)){said.add(b+l);await on(b,l);last=Date.now();}};
  try{while(Date.now()<end){
   const s=await read(),now=Date.now(),dt=Math.min(2,(now-last)/1000);/* true time: the driver backs off and thinks again after 2.5 s against something, not after 25 looks */lag+=(dt-lag)*.2;last=now;if(s.phase==='result'){await drop();for(const k of [...keys])await key(k,false);await tell('finale',0);return;}
   const shift=SHIFTS[Number(s.shift)-1],id=Number(s.lamp),lamp=id?lampById(id):null,spot=lamp?lampSpot(lamp):BAY;if(s.phase+id!==task){task=s.phase+id;brain=new ScissorAssist();}
@@ -39,7 +43,7 @@ export async function playShift(page:Page,on:(beat:Beat,lamp:number)=>Promise<vo
    for(let i=0;i<90;i++){const q=await read();if(q.focus!=='true'||Number(q.lamp)!==id)break;const [pan,tilt]=q.aim.split(',').map(Number);if(Number(q.clamp)>.45)await tell('clamp',id);px+=Math.max(-6,Math.min(6,(a.pan-pan)/.0019*.5));py+=Math.max(-6,Math.min(6,(a.tilt-tilt)/.0019*.5));const to={x:px,y:py};await moves.send(()=>page.mouse.move(to.x,to.y));await page.waitForTimeout(45);}
    await moves.rest();await page.mouse.up();await key(' ',false);await tell('tight',id);last=Date.now();continue;
   }
-  const crew=s.crew?s.crew.split(',').map(Number):null,walk=shift.walk,todo={spot,hand:lamp?new LampHand(lamp,aimAt(lamp)):null,shift,solids:solidsOf(shift),crosser:crew&&walk?{x:crew[0],z:crew[1],blocked:!crew[2],ahead:()=>({x:crew[0],z:crew[1]})}:null};let out=brain.next(dt,m,todo);
+  const crew=s.crew?s.crew.split(',').map(Number):null,walk=shift.walk,todo={spot,hand:lamp?new LampHand(lamp,aimAt(lamp)):null,shift,solids:solidsOf(shift),crosser:crew&&walk?(cross=walkerSeen(walk,crew,cross)):null};let out=brain.next(dt,m,todo);
   // The way is worked out in one go, however seldom a slow browser lets us look; and what is seen late is driven gently.
   while(out.thinking)out=brain.next(0,m,todo);
   // Tired of shuffling is not the same as no way: only a fresh look from here that finds none is a fault.

@@ -1,3 +1,4 @@
+import {AtLevers} from './at-levers';
 import * as T from 'three';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewWalk} from '../barrier/section-carry';
@@ -5,7 +6,7 @@ import {addBox} from '../forklift/forklift-rigs';
 import {FocusVenue,loadFocusArt,type FocusArt} from '../scissor/focus-venue';
 import {ScissorAssist} from '../scissor/scissor-assist';
 import {LIFT,ScissorMotion,liftRect,lineUp,type LiftInput} from '../scissor/scissor-motion';
-import {BAY,Crosser,HALL,LAMPS,PERSON,REACH,STAGE,lampById,lampSpot,onSpot,reachSide,tooClose,underLamp} from '../scissor/scissor-plan';
+import {BAY,Crosser,HALL,LAMPS,PERSON,REACH,STAGE,gently,lampById,lampSpot,onSpot,reachSide,tooClose,underLamp} from '../scissor/scissor-plan';
 import {ScissorRig} from '../scissor/scissor-rig';
 import {at,overlaps,wrapAngle,type Solid} from './forklift-motion';
 import {LampHand,type Aim} from './lamp-focus';
@@ -20,7 +21,7 @@ const STILL:LiftInput={throttle:0,steer:0,lift:0};
 export class ScissorTicket extends TicketRun{
  protected readonly views=['Behind the lift','From the platform','From above'];
  private readonly c:LiftCourse;private motion=new ScissorMotion(BAY.x,BAY.z,BAY.heading);private readonly fixed:Solid[];private readonly venue:FocusVenue;private readonly cones:Cones;private readonly walk=new CrewWalk();private readonly trunk=new T.Group();private readonly half:T.Vector3;private readonly cast:TicketCast;private atLamp:AtLamp|null=null;private crosser:Crosser|null=null;
- private hand:LampHand|null=null;private aim:Aim|null=null;private steady=new Steady();private assist:ScissorAssist|null=null;private levers:LiftInput=STILL;private high=0;private house=1;private pulled=false;private clicked=0;private done=false;private readonly rests=new Map<number,Aim>();private readonly grip={at:V(0,0,0),yaw:0};
+ private hand:LampHand|null=null;private aim:Aim|null=null;private steady=new Steady();private assist:ScissorAssist|null=null;private levers:LiftInput=STILL;private stood=new AtLevers();private high=0;private house=1;private pulled=false;private clicked=0;private done=false;private readonly rests=new Map<number,Aim>();private readonly grip={at:V(0,0,0),yaw:0};
  private readonly level=document.createElement('div');private readonly bubble=document.createElement('b');private part:Part='drive';/** painted once the lamp is done, so there is only ever one yellow box to look for */private readonly box=new T.Group();
  static async create(container:HTMLElement,host:TicketHost){const crew=makeMojoCrew('crew',2),[art,rig,cone,people]=await Promise.all([loadFocusArt(),ScissorRig.create(crew.actors[0]),Cones.art(),loadTicketCrew('scissor')]);return new ScissorTicket(container,host,art,rig,crew,cone,people);}
  private constructor(container:HTMLElement,host:TicketHost,art:FocusArt,private readonly rig:ScissorRig,private readonly crew:ReturnType<typeof makeMojoCrew>,cone:T.Group,people:TicketModels){
@@ -35,7 +36,7 @@ export class ScissorTicket extends TicketRun{
  private get lamp(){return lampById(this.c.lamp);}
  private get spot(){return this.done?this.c.park:lampSpot(this.lamp);}
  protected reset(){
-  this.motion=new ScissorMotion(BAY.x,BAY.z,BAY.heading);this.hand=new LampHand(this.lamp);this.aim=null;this.done=this.pulled=false;this.steady=new Steady();this.assist=null;this.levers=STILL;this.high=0;this.house=1;this.part='drive';this.cones.set(this.c.cones);
+  this.motion=new ScissorMotion(BAY.x,BAY.z,BAY.heading);this.hand=new LampHand(this.lamp);this.aim=null;this.done=this.pulled=false;this.steady=new Steady();this.assist=null;this.levers=STILL;this.stood=new AtLevers();this.high=0;this.house=1;this.part='drive';this.cones.set(this.c.cones);
   const w=this.c.shift.walk,o=this.crew.actors[1].root;this.crosser=w?new Crosser(w):null;o.visible=this.trunk.visible=!!w;o.position.set(0,0,0);if(this.crosser)o.rotation.y=this.crosser.heading;
  }
  private get focusing(){return this.phase==='run'&&!this.done&&!this.motion.lowered&&underLamp(this.motion.pose,this.spot)&&reachSide(this.motion.pose.floor,this.lamp)===0;}
@@ -49,12 +50,15 @@ export class ScissorTicket extends TicketRun{
    this.assist??=new ScissorAssist();const a=this.assist.next(dt,m,{spot:this.spot,hand:this.done?null:this.hand,shift:this.c.shift,solids:floor,crosser:this.crosser}),settle=a.doing==='up'&&m.lowered&&!this.steady.set,doing=settle?'steady':a.doing;
    if(this.turn.over(doing+(this.done?1:0))){this.assist=null;input=STILL;hold=false;this.hud();}
    else{input=settle?STILL:a.input;hold=settle||a.clamp;this.hand?.swing(a.swing.pan,a.swing.tilt);}
+   if(a.stay)this.crosser?.stay(a.stay);
    if(a.lost){this.turn.off();this.assist=null;this.say('The crew cannot find a clear way from here. Move it out a little and ask again.',5);this.hud();}}
   else if(this.part==='lamp'&&this.hand){
    // Up at the lamp the whole screen is the lamp: it follows the finger, and the stick is for the last few centimetres.
    const look=this.controls.look,k=this.camera.fov*Math.PI/180/Math.max(200,this.view.clientHeight);this.hand.swing(-look.yaw/.006*k,look.pitch/.003*k);this.controls.look={yaw:0,pitch:0,zoom:look.zoom};this.hand.swing(input.steer*.2*dt,-input.throttle*.13*dt);input={...input,throttle:0,steer:0};}
   // Nobody goes up until it is steady.
   if(!this.done&&m.lowered&&input.lift>.1&&!this.steady.set){if(!this.pulled&&underLamp(p,this.spot))this.fault('early','Hold STEADY first.');else if(!this.pulled)this.say('Get it in the yellow box first.',2);this.pulled=true;input={...input,lift:0};}else if(input.lift<=.1)this.pulled=false;
+  if(!this.turn.on&&!this.done)input=gently(input,p,this.spot,this.lamp);
+  /* from the lamp they step back to the levers first */this.stood.ask(dt,input,m.stopped);if(!this.stood.there)input=STILL;
   this.levers=input;m.step(dt,input,this.crosser?[...floor,this.crosser.solid()]:floor);
   const set=this.steady.set;this.steady.step(dt,p.speed,Math.abs(p.speed)>.03,hold&&this.part==='steady');if(this.steady.set&&!set){void this.host.audio.playYard('kit.butterfly_latch',{volume:.7});this.say('Steady as a rock. Take it up.',2.6);}
   for(const e of m.events){
@@ -87,7 +91,7 @@ export class ScissorTicket extends TicketRun{
   const want=won?.12:this.part==='lamp'&&run?.3:run&&this.high>.5?.6:1;this.house+=(want-this.house)*Math.min(1,dt*3);this.venue.house(this.house);
   for(const l of LAMPS){const mine=l.id===this.c.lamp,rig=this.venue.lamps.get(l.id)!;rig.level=mine?lit?1:this.done?.22:0:0;rig.aim(mine?this.aim??this.hand?.aim??this.rest(l.id):this.rest(l.id),won&&mine?1:0);}
   let lamp:{at:T.Vector3;yaw:number}|null=null;if(run&&this.part==='lamp'&&this.hand){this.venue.lamps.get(this.c.lamp)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;lamp=this.grip;}
-  this.rig.lampWork=this.atLamp=lamp?atLamp(this.venue.lamps.get(this.c.lamp)!.tilt,p,lamp.yaw,this.atLamp):null;this.rig.sync(dt,p,run?this.levers:STILL,lamp,this.time,this.reduced);this.cast.draw(dt,this.camera,this.renderer.domElement.height);if(run)this.rig.sound(this.host.audio,dt,p);
+  this.rig.lampWork=this.atLamp=lamp&&!this.stood.wanted?atLamp(this.venue.lamps.get(this.c.lamp)!.tilt,p,lamp.yaw,this.atLamp):null;this.stood.see(this.rig.skin,!!this.atLamp,dt);this.rig.sync(dt,p,run?this.levers:STILL,lamp,this.time,this.reduced);this.cast.draw(dt,this.camera,this.renderer.domElement.height);if(run)this.rig.sound(this.host.audio,dt,p);
   this.venue.target(this.done?null:this.c.lamp,this.c.shift);this.venue.rings(run&&this.high>.4&&!this.done?this.lamp:null,this.c.shift,this.hand?.miss??9,this.time,this.reduced);this.venue.follow(won?0:p.x,won?-3:p.z);
   this.box.visible=this.done;const show=run&&this.part==='steady'&&Math.abs(p.speed)<.05;this.level.hidden=!show;if(show){this.bubble.style.transform='translateX('+(this.steady.bubble*80).toFixed(1)+'px)';this.level.classList.toggle('ok',Math.abs(this.steady.bubble)<GUESSES.bubble);}
   const n=(...a:number[])=>a.map(v=>v.toFixed(3)).join(','),c=this.crosser,d=this.root.dataset;Object.assign(d,{lift:n(p.x,p.z,p.heading,p.floor,p.speed,p.steer),aim:this.hand?this.hand.aim.pan.toFixed(4)+','+this.hand.aim.tilt.toFixed(4):'',lamp:String(this.done?0:this.c.lamp),miss:(this.hand?.miss??0).toFixed(3),clamp:(this.hand?.clamp??0).toFixed(2),part:this.part,steady:this.steady.done.toFixed(2),crew:c?n(c.x,c.z,c.walking?1:0,c.dir):''});
