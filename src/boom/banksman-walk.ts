@@ -3,7 +3,7 @@ import {turnTowards} from '../barrier/crew-turn';
  * go, and facing the machine once they are there. Pure arithmetic; the job draws whoever it is. */
 type Pt={x:number;z:number};
 /** Metres a second, and radians a second. */
-export const PACE=1.4,TURN=3.6;
+export const PACE=1.35,TURN=3.6;
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a)),/** this near a corner they make for the next one */CORNER=.6,GATHER=2.4;
 export class BanksmanWalk{
  x=0;z=0;yaw=0;private speed=0;private way:Pt[]=[];private to:Pt={x:0,z:0};
