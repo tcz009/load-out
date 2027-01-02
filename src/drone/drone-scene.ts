@@ -14,6 +14,7 @@ import {ShowFx} from '../fx/show-fx';
 import {fxQuality} from '../fx/fx-core';
 import {DRONE_SHOW} from '../fx/drone-show';
 import {frameTo,watchView} from '../venues/clear-view';
+import {keepPicture} from '../render/keep-picture';
 const mat=(c:number,m=.1,r=.65)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 const box=(p:T.Object3D,m:T.Material,w:number,h:number,d:number,x=0,y=0,z=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o;};
 const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -33,7 +34,7 @@ export class DroneScene{
  /** Called on every drawn step with what the City yard is really doing. */
  onYard?:(motion:CityYard['motion'],settled:number)=>void;
  constructor(private host:HTMLElement){
-  this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{hour:()=>this.view==='show'?1:this.city?.85:0/* the city job is all at night, its yard under lamps */});
+  this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance',preserveDrawingBuffer:true/* drawn only when something changes: Safari may lose a picture that stands still */});keepPicture(this.renderer);siteLit(this.renderer,'outdoors',{hour:()=>this.view==='show'?1:this.city?.85:0/* the city job is all at night, its yard under lamps */});
   this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;
   this.renderer.domElement.setAttribute('aria-label','3D drone show and crew bay');host.prepend(this.renderer.domElement);
   this.world.background=this.day;this.sun.position.set(-12,25,16);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:65});this.sun.shadow.bias=-.0003;this.world.add(this.sun,this.hemi,this.work,this.show,this.venue.crew,this.venue.show);

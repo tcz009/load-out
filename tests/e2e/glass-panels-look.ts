@@ -1,4 +1,4 @@
-import {expect,test,type Locator,type Page} from '@playwright/test';
+import {expect,type Locator,type Page,type TestInfo} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 import {initialDrone} from '../../src/drone/drone-state';
 import {initialPontoon} from '../../src/pontoon/pontoon-state';
@@ -46,15 +46,23 @@ const crewOut=async(s:Locator)=>{const crew=s.locator('.glass-crew');if(!await c
   for(const e of crew){const r=box(e),n=(e.textContent??'').trim().slice(0,20),at=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(!at||!e.contains(at))out.push(n+' cannot be pressed, '+(at?.className||at?.tagName)+' is there');if(Math.min(r.width,r.height)<43.5)out.push(n+' only '+Math.round(r.width)+'x'+Math.round(r.height));
    for(const o of all){const q=box(o);if(o!==e&&Math.min(r.right,q.right)-Math.max(r.x,q.x)>1&&Math.min(r.bottom,q.bottom)-Math.max(r.y,q.y)>1)out.push(n+' lies on '+((o.textContent??'').trim().slice(0,20)||o.className));}}
   return out.map(f=>'crew open, '+f);});await crew.click({timeout:5000}).catch(()=>{});return [...new Set(bad)];};
-export const look=(...names:string[])=>{for(const job of JOBS.filter(j=>names.includes(j.name)))test('the picture is the whole screen in '+job.name,async({page},info)=>{
- test.setTimeout(600000);const bad:string[]=[],errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});
+/** The part with no controls on it must show something: an empty canvas is one flat colour. */
+export const EMPTY=.8;/* real ones reached .70, empty ones began at .85 */
+const empty=async(s:Locator,shot:Buffer)=>{const flat=await s.evaluate(async(root,b64)=>{const view=root.querySelector<HTMLElement>('.vt-view')!,v=view.getBoundingClientRect(),c=view.dataset.clear?.split(',').map(Number)??[0,0,v.width,v.height];
+  const map=await createImageBitmap(new Blob([Uint8Array.from(atob(b64),x=>x.charCodeAt(0))])),k=map.width/innerWidth,cv=document.createElement('canvas');cv.width=map.width;cv.height=map.height;const g=cv.getContext('2d')!;g.drawImage(map,0,0);
+  const d=g.getImageData(Math.round((v.x+c[0])*k),Math.round((v.y+c[1])*k),Math.max(1,Math.round(c[2]*k)),Math.max(1,Math.round(c[3]*k))).data,mid=[0,1,2].map(i=>{const a:number[]=[];for(let p=i;p<d.length;p+=16)a.push(d[p]);return a.sort((x,y)=>x-y)[a.length>>1];});
+  let same=0,n=0;for(let p=0;p<d.length;p+=16){n++;if(Math.abs(d[p]-mid[0])<4&&Math.abs(d[p+1]-mid[1])<4&&Math.abs(d[p+2]-mid[2])<4)same++;}return same/n;},shot.toString('base64'));return flat>EMPTY?['the picture is empty, '+Math.round(flat*100)+'% of it is one colour']:[];};
+/** Each spec names its own tests: GitHub's list of every test only finds those that stand in a spec file. */
+export const look=(name:string)=>{const job=JOBS.find(j=>j.name===name)!;return async({page}:{page:Page},info:TestInfo)=>{
+ info.setTimeout(600000);const bad:string[]=[],errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});
  for(const m of job.moments){
   await page.setViewportSize({width:390,height:844});await boot(page,{folded:true});await page.evaluate(all=>{for(const [k,v] of all)localStorage.setItem(k,JSON.stringify(v));},m.save??[]);await openWorkshopJob(page,job.open);
   const s=page.locator(job.root).first();await expect(s).toBeVisible(LONG);await expect(job.ready.startsWith('.')?page.locator(job.ready):page.locator(job.root+job.ready)).toBeVisible(LONG);await m.go?.(s,page);
   if(!m.solid&&!BEFORE)await expect(s).toHaveAttribute('data-words','small',{timeout:20000});await page.waitForTimeout(1500);
   for(const [w,h] of SIZES){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(900);/* a slow machine: the page has laid itself out and drawn */await page.evaluate(()=>new Promise<void>(done=>{let n=4;const tick=()=>n--?requestAnimationFrame(tick):done();tick();}));await page.waitForTimeout(300);
-   const path=info.outputPath([job.name,m.name,w+'x'+h].join('_').replace(/ /g,'-')+'.jpg');await page.screenshot({path,type:'jpeg',quality:85});await info.attach(m.name+' '+w+'x'+h,{path,contentType:'image/jpeg'});
+   const path=info.outputPath([job.name,m.name,w+'x'+h].join('_').replace(/ /g,'-')+'.jpg');const shot=await page.screenshot({path,type:'jpeg',quality:85});await info.attach(m.name+' '+w+'x'+h,{path,contentType:'image/jpeg'});
+   if(!BEFORE)for(const f of await empty(s,shot))bad.push(m.name+' '+w+'x'+h+': '+f);
    if(!BEFORE&&!m.solid)for(const f of [...await faults(s),...await crewOut(s)])bad.push(m.name+' '+w+'x'+h+': '+f);}
  }
  for(const b of bad)console.log('FAULT '+job.name+' '+b);expect(bad).toEqual([]);expect(errors).toEqual([]);
-});};
+};};

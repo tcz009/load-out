@@ -7,6 +7,7 @@ import {buildFlatbed,type FlatbedRig} from '../forklift/forklift-rigs';
 import {FLATBEDS} from '../forklift/forklift-data';
 import {MODULES,N,slotOf,variantOf,accessSlots,type PontoonVariant,type PontoonState} from './pontoon-state';
 import {frameTo,watchView} from '../venues/clear-view';
+import {keepPicture} from '../render/keep-picture';
 const mat=(c:number,m=.05,r=.65)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const box=(parent:T.Object3D,m:T.Material,w:number,h:number,d:number,x=0,y=0,z=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;parent.add(o);return o;};
@@ -26,7 +27,7 @@ export class PontoonScene{
  private readonly steel=silver();private readonly dark=mat(0x26343a,.3,.65);private readonly rubber=mat(0x161c21,.02,.88);private readonly deck=mat(0x8b7455,.02,.8);
  constructor(private host:HTMLElement,private onSlot:(i:number)=>void){
  performance.mark('pontoon:build:start');
- this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{hour:()=>this.state?.phase==='show'?1:0});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;host.prepend(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','3D floating event site');
+ this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance',preserveDrawingBuffer:true/* drawn only when something changes: Safari may lose a picture that stands still */});keepPicture(this.renderer);siteLit(this.renderer,'outdoors',{hour:()=>this.state?.phase==='show'?1:0});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;host.prepend(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','3D floating event site');
  this.world.background=new T.Color(0x9ebbd2);this.world.fog=new T.FogExp2(0x9ebbd2,.012);this.sun.position.set(-14,25,12);this.sun.castShadow=true;this.sun.shadow.mapSize.set(768,768);Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:65});this.sun.shadow.bias=-.0004;this.world.add(this.sun,this.hemi,this.truck,this.crowd,this.live,this.building,this.sky);
  const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d')!;c.fillStyle='#b09a78';c.fillRect(0,0,256,256);
  for(let y=0;y<256;y+=24){c.fillStyle='#544d3e';c.fillRect(0,y,256,2);for(let j=0;j<33;j++){c.fillStyle=j%2?'#a99370':'#bea985';c.fillRect((j*83+y*11)%256,y+3+(j*7%20),13+(j*9%41),1);}}
