@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 3059c1767f654aa2642f62fb70464be2007d33a2",
+  "baseCommit": "working-tree based on 67ff4ce727533e5042e57e967e5b083f5f7c2350",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2870,31 +2870,31 @@
       "src/festival/field-to-festival.ts:289"
     ],
     "gaffer.festival.ground": [
-      "src/venues/venue-job.ts:24",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.perimeter": [
       "src/toilets/toilet-plan.ts:87",
-      "src/venues/venue-job.ts:24"
+      "src/venues/venue-job.ts:25"
     ],
     "gaffer.festival.unload": [
-      "src/venues/venue-job.ts:24",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.stage": [
-      "src/venues/venue-job.ts:24",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.lounge": [
-      "src/venues/venue-job.ts:24",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.production": [
-      "src/venues/venue-job.ts:24",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.backline": [
-      "src/venues/venue-job.ts:24",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.festoon": [
@@ -2913,7 +2913,7 @@
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.mojo": [
-      "src/venues/venue-job.ts:24",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.mojo_complete": [],
@@ -2975,12 +2975,12 @@
     ],
     "gaffer.power.routes": [
       "src/power/power-crew.ts:70",
-      "src/venues/venue-job.ts:24"
+      "src/venues/venue-job.ts:25"
     ],
     "gaffer.power.check": [
       "src/power/power-crew.ts:77",
       "src/soundcheck/soundcheck.ts:80",
-      "src/venues/venue-job.ts:24"
+      "src/venues/venue-job.ts:25"
     ],
     "gaffer.power.complete": [
       "src/power/power-crew.ts:95"
@@ -3665,7 +3665,7 @@
       "src/toilets/toilet-job.ts:30",
       "src/toilets/toilet-job.ts:104",
       "src/ui/audio-mapping.ts:425",
-      "src/venues/venue-job.ts:83"
+      "src/venues/venue-job.ts:84"
     ],
     "machine.forks_out": [
       "src/barrier/ped-direct-stock-scene.ts:111",
@@ -3686,7 +3686,7 @@
       "src/toilets/toilet-job.ts:30",
       "src/toilets/toilet-job.ts:113",
       "src/ui/audio-mapping.ts:426",
-      "src/venues/venue-job.ts:91"
+      "src/venues/venue-job.ts:92"
     ],
     "machine.stabiliser": [
       "src/power/power-crew.ts:70"
@@ -4199,14 +4199,14 @@
       "src/ui/audio-mapping.ts:63",
       "src/ui/audio-mapping.ts:90",
       "src/venues/creative-event.ts:58",
-      "src/venues/venue-job.ts:61"
+      "src/venues/venue-job.ts:62"
     ],
     "venue.arena": [
       "src/telehandler/side-job.ts:30",
       "src/ui/audio-mapping.ts:64",
       "src/ui/audio-mapping.ts:65",
       "src/venues/creative-event.ts:58",
-      "src/venues/venue-job.ts:61"
+      "src/venues/venue-job.ts:62"
     ],
     "venue.festival": [
       "src/barrier/pit-team-shift.ts:489",
@@ -4224,7 +4224,7 @@
       "src/ui/audio-mapping.ts:66",
       "src/ui/audio-mapping.ts:69",
       "src/venues/creative-event.ts:58",
-      "src/venues/venue-job.ts:61"
+      "src/venues/venue-job.ts:62"
     ],
     "venue.london_street": [
       "src/drone/drone-job.ts:33",
