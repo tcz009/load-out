@@ -64,7 +64,8 @@ export const LANE_A=-7.3,LANE_B=-19.7,LANE_W=-25.9,WEST=-14.8;
 /** The lorry, side on at the end of lane A with its cab to the way out. */
 const BED={y:1.18,hx:4.03,hz:1.149} as const;
 export const LORRY={x:20.6,z:-14.6,...BED} as const,LORRY_LOADS=3,LORRIES=2;
-export const bedSlot=(k:number)=>({x:LORRY.x+(k-1)*2.6,y:LORRY.y,z:LORRY.z+BED.hz-CARGO.hz-.02});
+/** Flush with the edge of the bed: the forklift stops a hand short of the lorry, never against it. */
+export const bedSlot=(k:number)=>({x:LORRY.x+(k-1)*2.6,y:LORRY.y,z:LORRY.z+BED.hz-CARGO.hz});
 export const BED_TOP:Support={id:'lorry',x:LORRY.x,z:LORRY.z,hx:BED.hx,hz:BED.hz,y:BED.y,label:'lorry bed'};
 export const lorrySolids=(dx=0):Solid[]=>[{id:'the lorry',x:LORRY.x+dx,z:LORRY.z,hx:BED.hx+.1,hz:BED.hz,y0:0,y1:BED.y},{id:'the lorry',x:LORRY.x+5.35+dx,z:LORRY.z,hx:1.2,hz:1.45,y0:0,y1:3}];
 /** The same lorry for anybody on foot: as wide as it is drawn, with its wheels, bed and lights, measured in the scene
@@ -78,7 +79,9 @@ export const TUNNEL={mouth:43.5,out:52,back:56,z0:-30.4,z1:-17.5,/** the lorry's
 export const FLOOR={x0:-24,x1:60,z0:-40,z1:9.2} as const;
 /** Our second machine's place when there is nothing to fetch, and the player's at the start. */
 export const BAY={x:slotX(STILLAGES.length)} as const,PARK={x:12.6,z:-2.8} as const;
-/** Whoever straps and signals at the lorry stands here, out of every machine's way. */
+/** Once the stand is down the two crew pairs walk off to the end with the crane: out past the barrier, and up the side of the floor clear of the forklifts' round. GUESS. */
+export const WAY_OFF:readonly Pt[]=[{x:-16.5,z:1.2},{x:-20.5,z:-6},{x:-20.5,z:-60},{x:-14,z:-118}],/** an easy walk, against `WALK.speed` */OFF_PACE=.62;
+/** The player's mate stands here to see a load on to the lorry, out of every machine's way. */
 export const LOADER:Pt={x:14.9,z:-13.6};
 /** The bin one of the crew wheels off at the end, and where they stand to take hold of it. */
 export const BIN:Pt={x:-9.6,z:6.6},BIN_STAND:Pt={x:BIN.x-.8,z:BIN.z};

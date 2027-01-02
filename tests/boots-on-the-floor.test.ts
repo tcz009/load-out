@@ -23,6 +23,5 @@ describe('boots on the floor',()=>{it.each([1,.68,1.5])('a section %s m wide goe
    const g=sectionGrip(V(c.x,c.y,c.z),c.yaw,c.end,c.side(i),i?-.045:.045,half),off=Math.atan2(Math.sin(g.face-p.root.rotation.y),Math.cos(g.face-p.root.rotation.y));p.root.rotation.y+=T.MathUtils.clamp(off,-4.1*DT,4.1*DT);crew.take(p,c.gripped?g.hands:null,c.gripped?g.low:0,c.gripped?g.lean:0);});
   crew.update(DT);if(c.stage!=='Set down')continue;down||=c.y<STAND-.001;if(down)looked++;WHO.forEach((w,i)=>{const y=boots(crew.skin(w)!.root)-plain[i].root.position.y;if(w==='colin'&&!down)walkingIn=Math.min(walkingIn,y);else low[w]=Math.min(low[w],y);});}
  expect(looked).toBeGreaterThan(15);for(const w of WHO)expect.soft(low[w],w).toBeGreaterThan(-.005);
- // Colin's toe cap goes under in every upright walk, 193 mm at worst: only that walk in, before the load goes down, is held at that instead. This goes when fix/boots-walking joins.
- expect(down).toBe(true);expect.soft(walkingIn,'colin walking in').toBeGreaterThan(-.193);crew.dispose();
+ expect(down).toBe(true);expect.soft(walkingIn,'colin walking in').toBeGreaterThan(-.005);crew.dispose();
 },120000);});

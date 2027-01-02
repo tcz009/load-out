@@ -5,14 +5,14 @@ import {V} from '../changeover/changeover-venue';
 import type {StageWalk} from '../changeover/stage-walk';
 import {Squad} from '../nye/crew-instancing';
 import {armsFor,type Sign} from '../plant/banksman';
-import {F25,axle,wrapAngle} from '../plant/forklift-motion';
+import {F25,wrapAngle} from '../plant/forklift-motion';
 import type {ManualForklift} from '../plant/manual-forklift';
 import {Many,bake,colourOf,slab} from '../render/baked';
 import {TIME,type EndJob,type Pair} from './end-job';
 import type {AudioEngine} from '../game/audio';
 import {CrewCast} from '../render/crew-cast';
 import type {CrewSkinId,CrewTemplate} from '../render/crew-skin';
-import {BASE,BLOCK_LOADS,CARGO,LORRY,PIECES,STILLAGES,TALL,blockSpot,stackSpot,standSpot,topOf,type Kind} from './end-plan';
+import {BASE,BLOCK_LOADS,CARGO,PIECES,STILLAGES,TALL,blockSpot,stackSpot,standSpot,topOf,type Kind} from './end-plan';
 import type {EndStock,EndVenue} from './end-venue';
 /** The people, the other forklifts, and every piece there is: on the stand, in
  * two pairs of hands, on a stillage, or away. Drawn from the job's own counts. */
@@ -21,20 +21,22 @@ const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),ease=(u:numb
 const GRIP:Readonly<Record<Kind,{x:number;z:number;y:number;wide:number}>>={seats:{x:.95,z:.24,y:.45,wide:.15},decks:{x:1,z:.5,y:.07,wide:.25},frame:{x:1.01,z:.05,y:.08,wide:.11}};
 /** Both firms' machines: ours in the same paint as the player's, theirs in two of their own. */
 const PAINT=[0xffc000,0xffc000,0x2f7fd6,0x2f7fd6,0x36a36a],SHIRT=[0xe4d03b,0xe4d03b,0xff7a2f,0xff7a2f,0xff7a2f];
+/** As high as anybody's hands go with a piece. */
+const HIGH=1.3;
 const FOLD_LEG=.045;
-/** Who is who: the player and their mate, the other pairs as they stand in the job, and whoever is at the lorry. Nobody is there twice. */
-export const CREW:readonly CrewSkinId[]=['terry','jake','rigger','lee','colin','maya','sam'];
+/** Who is who: the player and their mate, then the other pairs as they stand in the job. Nobody is there twice, and nobody is there only to stand: the mate sees the loads on to the lorry. */
+export const CREW:readonly CrewSkinId[]=['terry','jake','rigger','lee','colin','maya'];
 export type Crew=readonly (CrewTemplate|null)[];
 export class EndCast{
- readonly root=new T.Group();private gait=new CrewWalk();private crews:ReturnType<typeof makeMojoCrew>[]=[];private actors:CrewActor[]=[];private squad:Squad|null=null;private skins:CrewCast;/** the mate is off with the bin, and is posed by that */rolling=false;private smooth=new Map<CrewActor,{g:number;l:number;n:number}>();private all:Many[]=[];private mats:T.Material[]=[];
+ readonly root=new T.Group();private gait=new CrewWalk();private crews:ReturnType<typeof makeMojoCrew>[]=[];private actors:CrewActor[]=[];private squad:Squad|null=null;private skins!:CrewCast;/** the mate is off with the bin, and is posed by that */rolling=false;private smooth=new Map<CrewActor,{g:number;l:number;n:number}>();private all:Many[]=[];private mats:T.Material[]=[];
  private many:Record<'seats'|'far'|'decks'|'frame'|'leg'|'stillage'|'strap'|'body'|'paint'|'shirt'|'front'|'rear'|'mast'|'rails'|'carriage'|'head',Many>;private mast=V();private neck=V();private wheels:{at:T.Vector3;rear:boolean}[]=[];
  private m=new T.Matrix4();private n=new T.Matrix4();private o=new T.Matrix4();private q=new T.Quaternion();private e=new T.Euler();private p=V();private s=V(1,1,1);private yaws:number[]=[];
- private shown:Sign|null=null;private arms=0;private pointing=1;private hands=[V(),V()];private waved:'come'|'stop'|null=null;
+ private shown:Sign|null=null;private arms=0;private pointing=1;private hands=[V(),V()];
  constructor(scene:T.Object3D,stock:EndStock,private venue:EndVenue,fork:ManualForklift,people:number,audio:AudioEngine,crew:Crew){
   scene.add(this.root);for(let i=0;i<people;i+=2)this.crews.push(makeMojoCrew('crew',Math.min(2,people-i) as 1|2));this.actors=this.crews.flatMap(c=>c.actors);for(const a of this.actors)this.root.add(a.root);
   // Anybody whose 3D body could not be had stays the plain figure, all of those drawn together.
   const plain=this.actors.filter((_,i)=>!crew[i]);if(plain.length){this.squad=new Squad(plain);this.root.add(this.squad.group);for(const a of plain)a.root.traverse(o=>o.layers.disable(0));}
-  this.skins=new CrewCast(audio);this.actors.forEach((a,i)=>{if(crew[i])this.skins.add(CREW[i],a,crew[i],i*7+3);});
+  this.dressed(audio,crew);
   const mat=(roughness:number,metalness=0)=>{const m=new T.MeshStandardMaterial({vertexColors:true,roughness,metalness});this.mats.push(m);return m;},kit=mat(.6,.1),satin=mat(.42,.12),make=(g:T.BufferGeometry,n:number,m=kit,shadow=true)=>{const k=new Many(this.root,g,m,n,shadow);this.all.push(k);return k;};
   // Three of the approved seats side by side on one bar: what two people lift.
   const row=new T.Group();for(const x of [-.66,0,.66])row.add(stock.put('seat',x,0,0,Math.PI));const bank=bake(row,{extra:[slab(1.94,.05,.05,0,.1,.12,0x8a969e)]}),far:T.BufferGeometry[]=[slab(1.94,.05,.05,0,.1,.12,0x8a969e)];
@@ -55,6 +57,8 @@ export class EndCast{
   const shade=new Many(this.root,low.clone(),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),18);this.shade=shade;this.all.push(shade);this.mats.push(shade.mesh.material as T.Material);
  }
  private shade:Many;
+ /** Everybody in their own body. Half of every carry is walked backwards, so nobody's hips may go down with it. */
+ private dressed(audio:ConstructorParameters<typeof CrewCast>[0],crew:Crew){this.skins=new CrewCast(audio);this.actors.forEach((a,i)=>{const body=crew[i];if(!body)return;this.skins.add(CREW[i],a,body,i*7+3);this.skins.skin(CREW[i])!.hipsUp=true;});}
  private at(x:number,y:number,z:number,yaw=0,sy=1,out=this.m){return out.compose(this.p.set(x,y,z),this.q.setFromEuler(this.e.set(0,yaw,0)),this.s.set(1,sy,1));}
  private piece(kind:Kind,x:number,y:number,z:number,yaw:number,/** 0 legs down, 1 folded away */fold:number,row:number,near:boolean){
   this.at(x,y,z,yaw);if(kind==='seats'){(near?this.many.seats:this.many.far).put(this.m);if(near)this.shade.put(this.m);return;}if(kind==='decks'){this.many.decks.put(this.m);return;}
@@ -93,7 +97,7 @@ export class EndCast{
  }
  /** Both hands on the nearest edge of the piece, bending as low as it is. */
  private grip(dt:number,a:CrewActor,w:StageWalk,p:Pair){
-  const g=GRIP[PIECES[p.piece].kind],x=clamp(w.x-p.c.x,-g.x,g.x),z=clamp(w.z-p.c.z,-g.z,g.z),dx=w.x-p.c.x-x,dz=w.z-p.c.z-z,d=Math.hypot(dx,dz)||1,y=p.y+g.y,low=clamp((.86-y)/.62,0,1);
+  const g=GRIP[PIECES[p.piece].kind],x=clamp(w.x-p.c.x,-g.x,g.x),z=clamp(w.z-p.c.z,-g.z,g.z),dx=w.x-p.c.x-x,dz=w.z-p.c.z-z,d=Math.hypot(dx,dz)||1,/* up on to the top of a stack it is pushed from lower down, or the shorter ones cannot reach */y=p.y+Math.min(g.y,Math.max(.1,HIGH-p.y)),low=clamp((.86-y)/.62,0,1);
   this.hold(dt,a,[-1,1].map(s=>V(p.c.x+x-dz/d*s*g.wide,y,p.c.z+z+dx/d*s*g.wide)),2*low,.04+.24*low);
  }
  private person(dt:number,a:CrewActor,w:StageWalk,p:Pair|null,i:number,j:EndJob,time:number){
@@ -109,12 +113,8 @@ export class EndCast{
  }
  step(dt:number,j:EndJob,time:number,sign:Sign|null,eye:T.Vector3){
   this.gait.dt=dt;for(const m of this.all)m.start();this.kit(j,eye);this.fleet(dt,j);for(const m of this.all)m.done();
-  let n=0;for(const [k,p] of j.pairs.entries())for(const [i,w] of p.who.entries()){const a=this.actors[n++];if(!k&&!i)a.root.visible=!j.s.aboard;if(!k&&i&&this.rolling)continue;
-   if(!k&&i&&j.s.aboard&&(sign||this.arms>0||this.shown)){a.root.position.set(w.x,0,w.z);a.root.rotation.y=w.heading;this.sign(dt,a,sign,time,j.motion.pose.heading);continue;}this.person(dt,a,w,p,i,j,time);}
-  // Whoever is at the lorry faces the one coming on to it, and waves them in or stops them.
-  const a=this.actors[n],w=j.loader,on=[j.motion,...j.machines.filter(m=>m.job==='out').map(m=>m.motion)].find(m=>{const q=axle(m.pose);return m.carrying&&q.x>LORRY.x-6&&q.z<LORRY.z+7&&Math.abs(wrapAngle(m.pose.heading-Math.PI))<.6;});
-  a.root.position.set(w.x,0,w.z);const to=on?Math.atan2(on.pose.x-w.x,on.pose.z-w.z):Math.PI/2,turn=wrapAngle(to-w.heading);w.heading=wrapAngle(w.heading+clamp(turn,-dt*2.6,dt*2.6)*Math.min(1,Math.abs(turn)*3));a.root.rotation.y=w.heading;
-  this.waved=on?axle(on.pose).z-F25.frontAxle<LORRY.z+CARGO.hz+1.2||Math.abs(on.pose.speed)<.05&&on.pose.fork<1?'stop':'come':null;const h=this.waved?armsFor(this.waved,time):null,s=this.smooth.get(a)??{g:0,l:0,n:0};this.smooth.set(a,s);s.g+=((h?1:0)-s.g)*Math.min(1,dt*5);this.gait.pose(a,0,s.g,1,s.g>.01?(h??armsFor('come',time)).map(q=>V(...q)):undefined,0);
+  /* whoever has just left off signalling lets their arms down first */let n=0;for(const [k,p] of j.pairs.entries())for(const [i,w] of p.who.entries()){const a=this.actors[n++];if(!k&&!i)a.root.visible=!j.s.aboard;if(!k&&i&&this.rolling)continue;
+   if(!k&&i&&(sign||this.arms>0||this.shown)&&j.seeing){a.root.position.set(w.x,0,w.z);a.root.rotation.y=w.heading;this.sign(dt,a,sign,time,j.seeing.pose.heading);continue;}this.person(dt,a,w,p,i,j,time);}
   this.venue.move(j.away);
  }
  /** The bodies, once everybody is where they should be. */
