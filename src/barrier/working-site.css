@@ -56,7 +56,7 @@ body:has(.ws-shift[data-working-site=full-festival]) #gaffer-subtitle{background
  body:has(.ws-shift) #gaffer-subtitle .audio-subtitle-text{font-size:12px;line-height:1.2}
  .ws-shift .ws-radio,.ws-shift[data-phase=show] .ws-radio,.ws-shift[data-auto=true] .ws-radio{bottom:104px;max-width:calc(100vw - 500px)}
  .ws-shift:is(:not([data-capstone-phase]),[data-capstone-phase=mojo]) .ws-floor{background:none;border:0}
- .ws-shift:is(:not([data-capstone-phase]),[data-capstone-phase=mojo]) .ws-floor>p{align-self:end;justify-self:center;max-width:calc(100vw - 500px);min-height:0;padding:3px 9px;border-radius:8px;background:#142541d9;font-size:.70rem;line-height:1.2}
+ .ws-shift:is(:not([data-capstone-phase]),[data-capstone-phase=mojo]) .ws-floor>p{align-self:end;justify-self:center;max-width:max(100vw - 500px,min(230px,69vw - 156px));min-height:0;padding:3px 9px;border-radius:8px;background:#142541d9;font-size:.70rem;line-height:1.2}
  .ws-shift:is(:not([data-capstone-phase]),[data-capstone-phase=mojo]) .ws-floor>p:empty{display:none}
  .ws-shift[data-auto=true] .ws-floor>p,.ws-shift[data-phase=show] .ws-floor>p{max-width:60vw}
  .ws-shift .ws-stick{background:radial-gradient(circle,#263d62b8,#162a45b8)}

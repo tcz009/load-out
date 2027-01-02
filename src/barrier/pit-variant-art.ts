@@ -2,7 +2,7 @@ import * as T from 'three';
 import {FOLD,foldLinkage} from './pit-fold-linkage';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {PIT_VARIANT_BY_ID,pitBend,PIT_DOLLY_VISUAL,type PitVariantId} from './pit-variant-kit';
+import {PIT_VARIANT_BY_ID,flatCorner,pitBend,PIT_DOLLY_VISUAL,type PitVariantId} from './pit-variant-kit';
 
 /** Original visual-only procedural asset source. All dimensions are stylised
  * game art. The texture designs are original: no vendor artwork or logo. */
@@ -432,12 +432,38 @@ function hingedCorner(g:T.Group,p:Palette,angle:number,flex:boolean){
  }
  g.userData.hingeCount=flex?2:1;g.userData.floorplateVisual=!flex;g.userData.staticAnglePreset=angle;
 }
+/** A fixed corner: one flat upright, with the bend shared between its two ends, so
+ * each end edge lies square to the section it joins. The join points are the same as ever.
+ * A colour on the braces tells the crew which corner it is: positive angles here turn the
+ * line towards the crowd, negative ones away from it. */
+const CORNER_MARK:Readonly<Record<string,string>>={'45':'#1f6fd6','-45':'#1f9d4d','22.5':'#f4f6f7','-22.5':'#ec5fa4'};
+function fixedCorner(g:T.Group,p:Palette,angle:number){
+ const {chord}=pitBend(angle),half=angle*Math.PI/360,s=Math.sin(half),c=Math.cos(half),e=chord/2;
+ const edge=(d:number):P2[]=>[[-e+d*s,d*c],[e-d*s,d*c]],[fl,fr]=edge(.64),[rl,rr]=edge(-.55);
+ poly(g,p,[fl,fr,rr,rl]);
+ bead(g,p.metal,[fl[0],.035,fl[1]],[fr[0],.035,fr[1]],.033,.041);
+ bead(g,p.rails,[rl[0],.035,rl[1]],[rr[0],.035,rr[1]],.030,.041);
+ for(const [a,b] of [[fl,rl],[fr,rr]])bead(g,p.rails,[a[0],.034,a[1]],[b[0],.034,b[1]],.031,.034);
+ frame(g,p,chord);
+ // All but the gentle corner towards the crowd have a plain strip up the middle of the upright.
+ if(angle!==22.5)box(g,p.metal,[chord*.24,.99,.016],[0,.645,.002]);
+ // The sharp corner away from the crowd has one brace and no step; the others have two and a step.
+ const one=angle<-30,at=one?[0]:[-chord*.35,chord*.35];
+ if(one){
+  bead(g,p.metal,[0,.97,-.035],[0,.065,-.47],.044,.048);
+  bead(g,p.rails,[0,.085,-.05],[0,.064,-.49],.044,.043);
+  box(g,p.hinge,[.070,.056,.070],[0,.965,-.047],.004);
+ }else support(g,p,chord);
+ const mark=new T.MeshStandardMaterial({name:'Corner colour mark',color:CORNER_MARK[String(angle)],metalness:0,roughness:.6}),foot=one?-.47:-.49;
+ for(const x of at){const q=(k:number):Vec=>[x,.97-.905*k,-.035+(foot+.035)*k];bead(g,mark,q(.16),q(.40),.054,.058);}
+}
 export function pitVariantArt(id:PitVariantId):T.Group{
  const item=PIT_VARIANT_BY_ID[id],g=new T.Group();g.name=id;const p=createPalette();
  if(item.variant==='straight'){const w=item.nominalWidth??1;install(g,item.finish==='black'?blackUpright(p):p,[[-w/2,0],[w/2,0]]);}
  else if(item.variant==='angle'||item.variant==='reverse-angle'||item.variant==='flexible'){
   const {chord,rise}=pitBend(item.angleDeg!);
-  install(g,p,[[-chord/2,0],[0,-rise],[chord/2,0]],new Set(),item.variant==='flexible');
+  if(flatCorner(item))fixedCorner(g,p,item.angleDeg!);
+  else install(g,p,[[-chord/2,0],[0,-rise],[chord/2,0]],new Set(),item.variant==='flexible');
  }else if(item.variant==='wedge'){const {chord,rise}=pitBend(item.angleDeg!),w=item.nominalWidth??1;install(g,p,[[-chord*w/2,0],[0,-rise*w],[chord*w/2,0]]);}
  else if(item.variant==='vario'||item.variant==='footplate-free-flex')hingedCorner(g,p,item.angleDeg!,item.variant==='footplate-free-flex');
  else if(item.variant==='snake-runner')snakeRunner(g,p);

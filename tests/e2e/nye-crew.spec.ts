@@ -37,14 +37,22 @@ test('Big Wheelie, the end of the night: midnight, the last lights home and all 
  expect(await root.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);await root.locator('[data-nye-action=exit]').click();await expect(root).toHaveCount(0);
 });
 test('Big Wheelie controls: nothing covers anything, upright and sideways',async({page},info)=>{
- test.setTimeout(240000);await boot(page);await put(page,saved('classic','pods'));const root=await open(page);
- for(const [width,height] of [[390,844],[375,667],[844,390],[320,568],[667,375]] as const){
-  await page.setViewportSize({width,height});await expect.poll(async()=>(await told(page)).at?.kind??'').not.toBe('');
-  const boxes=await root.evaluate(r=>['.bw-title','[data-nye-action=exit]','.job-guide-button','.bw-say','.nye-status','.vt-manifest','.sp-stick','.sp-info','.sp-spray','.pt-crew .crew-bar'].map(q=>{const b=r.querySelector(q)!.getBoundingClientRect();return {q,l:b.left,t:b.top,r:b.right,b:b.bottom};}));
+ test.setTimeout(240000);await boot(page,{folded:true});await put(page,saved('classic','pods'));const root=await open(page),fold=root.locator('.glass-crew'),row=root.locator('.pt-crew .crew-bar'),SIZES=[[390,844],[375,667],[844,390],[320,568],[667,375]] as const;
+ const edge=['.bw-title','[data-nye-action=exit]','.job-guide-button','.bw-say','.nye-status','.vt-manifest'],hands=['.sp-stick','.sp-info','.sp-spray'];
+ const look=async(names:string[],width:number,height:number,pop='')=>{
+  const boxes=await root.evaluate((r,names)=>names.map(q=>{const b=r.querySelector(q)!.getBoundingClientRect();return {q,l:b.left,t:b.top,r:b.right,b:b.bottom};}),names);
   for(const b of boxes){expect(b.l,b.q).toBeGreaterThanOrEqual(0);expect(b.t,b.q).toBeGreaterThanOrEqual(0);expect(b.r,b.q).toBeLessThanOrEqual(width);expect(b.b,b.q).toBeLessThanOrEqual(height);}
   for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j],over=Math.min(a.r,b.r)-Math.max(a.l,b.l)>1&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>1;expect(over,width+'x'+height+' '+a.q+' over '+b.q).toBe(false);}
-  // The person and their light are in the middle: no control sits there.
-  for(const b of boxes)expect(b.l<width*.5&&b.r>width*.5&&b.t<height*.7&&b.b>height*.42,b.q+' over the work').toBe(false);
-  await page.screenshot({path:info.outputPath('controls-'+width+'.png')});
+  // The person and their light are in the middle: nothing stays there. Only the crew buttons may, for the few seconds after a tap on Crew.
+  for(const b of boxes)if(b.q!==pop)expect(b.l<width*.5&&b.r>width*.5&&b.t<height*.7&&b.b>height*.42,width+'x'+height+' '+b.q+' over the work').toBe(false);
+ };
+ for(const [width,height] of SIZES){
+  await page.setViewportSize({width,height});await expect.poll(async()=>(await told(page)).at?.kind??'').not.toBe('');await expect(row).toBeHidden();
+  await look([...edge,...hands,'.glass-crew'],width,height);await page.screenshot({path:info.outputPath('controls-'+width+'.png')});
+  await fold.click();await expect(row).toBeVisible();await look([...edge,...hands,'.pt-crew .crew-bar'],width,height,'.pt-crew .crew-bar');await fold.click();await expect(row).toBeHidden();
  }
+ // The crew have the whole job: their buttons stay out, at the bottom, and clear of the people.
+ await fold.click();await root.locator('[data-pt=crew-whole]').click();await expect(root).toHaveAttribute('data-turn','whole');
+ for(const [width,height] of SIZES){await page.setViewportSize({width,height});await expect(row).toBeVisible();await expect(root.locator('.sp-stick')).toBeHidden();await look([...edge.filter(q=>q!=='.bw-say'),'.pt-crew .crew-bar'],width,height);await page.screenshot({path:info.outputPath('crew-have-it-'+width+'.png')});}
+ await root.locator('[data-pt=crew-whole]').click();await expect(root).toHaveAttribute('data-turn','you',{timeout:30000});await expect(root.locator('.sp-stick')).toBeVisible();
 });
