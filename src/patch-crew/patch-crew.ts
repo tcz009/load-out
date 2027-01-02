@@ -1,3 +1,4 @@
+import {onResize} from '../render/on-resize';
 import {siteLit} from '../render/day-look/site-lit';
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
@@ -89,7 +90,7 @@ export class PatchCrew {
    if(a==='replay')this.reset();
   },{signal:this.abort.signal});
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();this.exit();}},{signal:this.abort.signal});
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);this.refresh();this.resize();
+  this.observer=onResize(()=>this.resize());this.observer.observe(this.view);this.refresh();this.resize();
  }
  private current(){return PATCH_PLAN[Math.min(this.step,PATCH_PLAN.length-1)];}
  private familyIndex(){return groups.indexOf(this.current().family);}

@@ -1,3 +1,4 @@
+import {onResize} from '../render/on-resize';
 import {siteLit} from '../render/day-look/site-lit';
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
@@ -146,7 +147,7 @@ export class LedTechnician{
   for(const x of [-4.08,-3.26])addBox(this.scene,[.11,.13,.72],[x,.095,1.71],'#d6b04e');
   if(this.spare.art)this.shared.push(this.spare.art);this.spare.root.position.copy(SPARE);this.spare.root.visible=false;this.scene.add(this.spare.root,this.tech.root);this.tech.root.position.set(2.72,.42,.15);
   this.floorLabel('LED DOLLY',3.65,2.25,'#aeeacc');this.floorLabel('FAULT RETURN',-3.62,2.25,'#ffbf78');
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);this.resize();
+  this.observer=onResize(()=>this.resize());this.observer.observe(this.view);this.resize();
   this.root.addEventListener('click',e=>{
    const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-lt]');if(!b||b.disabled)return;
    const a=b.dataset.lt!;
