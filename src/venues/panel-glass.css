@@ -51,7 +51,7 @@ section.glass-panel:where([data-live=true]) :where(.vt-head,.vt-view,.vt-views) 
 /* Dark words on yellow or white want no shadow. */
 .glass-panel.glass-panel[data-live=true] :is(.rv-main:not(.quiet),.sp-take:not(:disabled),.drone-primary,.pontoon-primary,.rv-next b:not(.small),[data-stadium=confirm],[data-stadium=next],[data-stadium=hands],.tour-actions button:last-child,[data-ce=show-actions] button:first-child,.vt-target){text-shadow:none}
 /* On foot: push with the left thumb, the rest under the right one. */
-.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=play]:has(.sp-hands){max-height:none;overflow:visible;pointer-events:none}.glass-panel[data-live=true]:not([data-sheet=true]) .sp-hands{align-items:flex-end;justify-content:space-between;pointer-events:none}.glass-panel[data-live=true] .sp-hands :is(.sp-stick,button){pointer-events:auto}
+.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=play]:has(.sp-hands){max-height:none;overflow:visible;pointer-events:none}.glass-panel[data-live=true]:not([data-sheet=true]) .sp-hands{align-items:flex-end;justify-content:space-between;pointer-events:none}.glass-panel[data-live=true] [data-glass=play]:has(.sp-hands) :is(.sp-stick,button){pointer-events:auto}
 .glass-panel[data-live=true]:not([data-sheet=true]) .sp-side{flex:0 1 190px}
 @media(orientation:landscape){.glass-panel[data-live=true]:not([data-sheet=true]) .sp-hands{justify-content:flex-end}.glass-panel[data-live=true]:not([data-sheet=true]) .sp-stick{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom))}.glass-panel[data-live=true]:has(.sp-stick){--side:min(190px,34vw)}}
 /* The crew's three buttons fold behind Crew, and stay out while the crew have the job. */

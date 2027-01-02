@@ -18,7 +18,7 @@ export class PanelGlass{
   this.more.addEventListener('click',()=>this.sheet(d.sheet!=='true'),{signal});this.view.addEventListener('pointerdown',()=>this.sheet(false),{signal});
   if(parts.brief)this.panel.addEventListener('click',e=>{if((e.target as Element).closest('[data-glass=play] button'))this.sheet(false);},{signal});
   this.sheet(false);
-  const look=()=>{const live=String(parts.live(d));if(d.live!==live){d.live=live;this.sheet(live==='true'&&!!parts.brief);this.settle(true);}},soon=()=>this.settle();
+  const look=()=>{const live=String(parts.live(d));if(d.live!==live){d.live=live;this.sheet(live==='true'&&!!parts.brief);this.settle(true);}},soon=()=>this.settle();this.view.addEventListener('viewsize',()=>this.measure(),{signal});
   const state=new MutationObserver(()=>{look();soon();});state.observe(root,{attributes:true,attributeFilter:['class','data-phase','data-stage','data-mode','data-hands','data-crew','data-turn','data-crew-open','data-ready','data-finished','data-running','data-show-phase','data-film-active','data-story-phase','data-tea','data-sheet']});
   const size=new ResizeObserver(soon),inside=new MutationObserver(soon);size.observe(root);size.observe(this.head);for(const e of this.panel.querySelectorAll<HTMLElement>(':scope>:is([data-glass=play],[data-glass=note])')){size.observe(e);inside.observe(e,{childList:true,attributes:true,attributeFilter:['hidden','data-kind']});}
   signal.addEventListener('abort',()=>{state.disconnect();inside.disconnect();size.disconnect();cancelAnimationFrame(this.raf);cancelAnimationFrame(this.ease);});look();

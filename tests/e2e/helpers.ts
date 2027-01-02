@@ -8,6 +8,8 @@ export async function crewButtonsOut(page: Page): Promise<void> {
 }
 /** While you work, the lists, counts and choices of a panel job wait behind Details. */
 export async function details(job: Locator): Promise<void> {
+  await expect(job).toBeVisible();
+  if (!await job.locator('.glass-more').count()) return; // the big wheel keeps its list on the picture
   await expect(job).toHaveAttribute('data-live', /true|false/);
   if (await job.getAttribute('data-live') === 'true' && await job.getAttribute('data-sheet') === 'false') await job.locator('.glass-more').click();
 }

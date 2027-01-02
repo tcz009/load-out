@@ -30,6 +30,6 @@ test('Pontoon variants use actual alternate plan and return tagged batches',asyn
   await a('strike').click();for(const id of [...(night?[9,10,8,7,6]:[10,9,8,7,6]),...order.slice().reverse()])await a('pack',id).click();
   await a('send',0).click();await expect(root.locator('[data-pontoon=message]')).toContainText('Wrong load');for(let i=n-1;i>=0;i--)await a('send',i).click();await expect(root).toHaveAttribute('data-phase','complete');
  }
- await selector.selectOption('classic');await expect(root).toHaveAttribute('data-phase','unload');await selector.selectOption('single-quay');await expect(root).toHaveAttribute('data-phase','complete');
+ await selector.selectOption('classic');await expect(root).toHaveAttribute('data-phase','unload');await details(root);await selector.selectOption('single-quay');await expect(root).toHaveAttribute('data-phase','complete');
  expect(await root.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
 });

@@ -40,15 +40,21 @@ const faults=(s:Locator)=>s.evaluate(root=>{
  const c=(root as HTMLElement).dataset.clear?.split(',').map(Number);if(!c)out.push('no clear part');else{if(c[2]<150||c[3]<110)out.push('the clear part is only '+c);for(const a of all)if(!a.e.closest('.vt-view')&&Math.min(a.b.r,c[0]+c[2])-Math.max(a.b.x,c[0])>1&&Math.min(a.b.b,c[1]+c[3])-Math.max(a.b.y,c[1])>1)out.push(a.n+' stands in the clear part');}
  return [...new Set(out)];
 });
+/** With Crew pressed its three buttons take a finger, and lie on nothing else. */
+const crewOut=async(s:Locator)=>{const crew=s.locator('.glass-crew');if(!await crew.isVisible()||await s.getAttribute('data-crew-open')==='true')return [];await crew.click();
+ const bad=await s.evaluate(root=>{const out:string[]=[],box=(e:Element)=>e.getBoundingClientRect(),all=[...root.querySelectorAll('button:not(.rv-mark),.sp-stick')].filter(e=>e.checkVisibility({checkVisibilityCSS:true})&&box(e).width>0),crew=all.filter(e=>e.matches('.crew-bar button,.pt-crew button')&&!(e as HTMLButtonElement).disabled);if(!crew.length)out.push('Crew opens nothing');
+  for(const e of crew){const r=box(e),n=(e.textContent??'').trim().slice(0,20),at=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(!at||!e.contains(at))out.push(n+' cannot be pressed, '+(at?.className||at?.tagName)+' is there');if(Math.min(r.width,r.height)<43.5)out.push(n+' only '+Math.round(r.width)+'x'+Math.round(r.height));
+   for(const o of all){const q=box(o);if(o!==e&&Math.min(r.right,q.right)-Math.max(r.x,q.x)>1&&Math.min(r.bottom,q.bottom)-Math.max(r.y,q.y)>1)out.push(n+' lies on '+((o.textContent??'').trim().slice(0,20)||o.className));}}
+  return out.map(f=>'crew open, '+f);});await crew.click({timeout:5000}).catch(()=>{});return [...new Set(bad)];};
 export const look=(...names:string[])=>{for(const job of JOBS.filter(j=>names.includes(j.name)))test('the picture is the whole screen in '+job.name,async({page},info)=>{
- test.setTimeout(600000);const bad:string[]=[],errors:string[]=[];/* Safari's engine says this when a phone is turned; it says nothing is wrong. */page.on('pageerror',e=>{if(!/ResizeObserver loop/.test(e.message))errors.push(e.message);});await page.emulateMedia({reducedMotion:'reduce'});
+ test.setTimeout(600000);const bad:string[]=[],errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});
  for(const m of job.moments){
   await page.setViewportSize({width:390,height:844});await boot(page,{folded:true});await page.evaluate(all=>{for(const [k,v] of all)localStorage.setItem(k,JSON.stringify(v));},m.save??[]);await openWorkshopJob(page,job.open);
   const s=page.locator(job.root).first();await expect(s).toBeVisible(LONG);await expect(job.ready.startsWith('.')?page.locator(job.ready):page.locator(job.root+job.ready)).toBeVisible(LONG);await m.go?.(s,page);
   if(!m.solid&&!BEFORE)await expect(s).toHaveAttribute('data-words','small',{timeout:20000});await page.waitForTimeout(1500);
   for(const [w,h] of SIZES){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(900);/* a slow machine: the page has laid itself out and drawn */await page.evaluate(()=>new Promise<void>(done=>{let n=4;const tick=()=>n--?requestAnimationFrame(tick):done();tick();}));await page.waitForTimeout(300);
    const path=info.outputPath([job.name,m.name,w+'x'+h].join('_').replace(/ /g,'-')+'.jpg');await page.screenshot({path,type:'jpeg',quality:85});await info.attach(m.name+' '+w+'x'+h,{path,contentType:'image/jpeg'});
-   if(!BEFORE&&!m.solid)for(const f of await faults(s))bad.push(m.name+' '+w+'x'+h+': '+f);}
+   if(!BEFORE&&!m.solid)for(const f of [...await faults(s),...await crewOut(s)])bad.push(m.name+' '+w+'x'+h+': '+f);}
  }
  for(const b of bad)console.log('FAULT '+job.name+' '+b);expect(bad).toEqual([]);expect(errors).toEqual([]);
 });};
