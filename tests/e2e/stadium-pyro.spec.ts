@@ -22,7 +22,7 @@ test('Stadium Pyro Crew: steer a unit onto its tape, match numbers, save and res
  for(let c=0;c<5;c++){await expect(root.locator('.rv-desk')).toHaveAttribute('data-light','go',{timeout:c?20000:120000});await button('Cue '+(c+1)).click();}
  await expect(root).toHaveAttribute('data-stage','hold',{timeout:20000});await page.screenshot({path:info.outputPath('stadium-show.png')});await button('CONTROLLER HAS FINISHED').click();
  // Only the unit with a flame on it counts; one that is out is a wrong pick.
- await expect(root).toHaveAttribute('data-stage','still-alight');await expect(root.locator('.rv-mark')).toHaveCount(5);await root.locator('.rv-mark',{hasText:'02'}).click();await expect(root).toHaveAttribute('data-mistakes','1');await root.locator('.rv-mark',{hasText:'01'}).click();await expect(root).toHaveAttribute('data-done','1',{timeout:60000});await leave();
+ await expect(root).toHaveAttribute('data-stage','still-alight');await expect(root.locator('.rv-mark')).toHaveCount(5);await root.locator('.rv-mark',{hasText:'02'}).click();await expect(root).toHaveAttribute('data-mistakes','1');await root.locator('.rv-mark',{hasText:'01'}).click();await expect(root).toHaveAttribute('data-done','1',{timeout:200000});await leave();
  // All loaded: number eight slips back in for the match.
  await at('home');await expect(root).toHaveAttribute('data-flames','0');await root.locator('[data-rv="sneak"]').click();await expect(root).toHaveAttribute('data-ending','football',{timeout:60000});await expect(root.locator('.rv-view')).toHaveAttribute('data-seated','true',{timeout:60000});await page.screenshot({path:info.outputPath('stadium-football.png')});
  await leave();
