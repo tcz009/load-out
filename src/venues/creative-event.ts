@@ -122,7 +122,7 @@ export class CreativeEvent{
   };
   cv.addEventListener('pointerup',e=>finish(e,false),true);cv.addEventListener('pointercancel',e=>finish(e,true),true);
   cv.addEventListener('lostpointercapture',e=>{if(this.drag?.id===e.pointerId)finish(e,true);});
-  this.observer=watchView(this.area,()=>this.resize(),()=>{if(this.filmActive||this.medic)return;frameTo(this.camera,this.area);if(this.inLights&&this.viewMode==='show')this.lightsView();this.dirty=true;});this.resize();const loading=this.load();this.tick();return loading;
+  this.observer=watchView(this.area,()=>this.resize(),()=>{if(this.filmActive||this.medic)return;frameTo(this.camera,this.area,this.inLights?0:1.1);if(this.inLights&&this.viewMode==='show')this.lightsView();this.dirty=true;});this.resize();const loading=this.load();this.tick();return loading;
  }
  private ops(){return this.draft.logistics??(this.draft.logistics=newLogistics());}
  private get pending(){return this.ops().jobs;}
@@ -175,7 +175,7 @@ export class CreativeEvent{
    if(this.medic){this.chat.reset();this.controls.enabled=false;this.root.inert=true;}else if(this.alive)this.render();
   }catch(error){console.error('The medic play could not open',error);this.message='That could not open. Try again.';if(this.alive)this.render();}finally{this.medicOpening=false;}
  }
- private resize(){if(this.filmActive||this.medic)return;this.layoutCompactBuilder();const w=this.area.clientWidth,h=this.area.clientHeight;if(w&&h){this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);frameTo(this.camera,this.area);if(this.inLights&&this.viewMode==='show')this.lightsView();this.dirty=true;}}
+ private resize(){if(this.filmActive||this.medic)return;this.layoutCompactBuilder();const w=this.area.clientWidth,h=this.area.clientHeight;if(w&&h){this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);frameTo(this.camera,this.area,this.inLights?0:1.1);if(this.inLights&&this.viewMode==='show')this.lightsView();this.dirty=true;}}
  private moveCamera(position:T.Vector3,target:T.Vector3,immediate=false){this.along=undefined;if(immediate||motionPreference()){this.cameraMove=undefined;this.camera.position.copy(position);this.controls.target.copy(target);this.controls.update();}else this.cameraMove={start:this.camera.position.clone(),targetStart:this.controls.target.clone(),end:position,targetEnd:target,time:performance.now(),duration:760};this.dirty=true;}
  private focusItem(item:CreativeItem){this.viewMode='focus';const bounds=this.models.bounds?.(item.key);const size=bounds?.getSize(new T.Vector3())??new T.Vector3(...(()=>{const f=itemFootprint(item)??[1.4,1.4];return [f[0],2,f[1]] as const;})());const center=bounds?.getCenter(new T.Vector3())??new T.Vector3(item.x,item.height+1,item.z);const distance=Math.max(4,Math.max(size.x,size.z,size.y)*1.10/Math.max(.68,Math.min(1,this.camera.aspect)));this.moveCamera(center.clone().add(new T.Vector3(distance*.65,distance*.42,distance)),center);}
  private fitBuild(immediate=false){

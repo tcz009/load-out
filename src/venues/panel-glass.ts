@@ -9,7 +9,7 @@ export type PanelParts={/** is this live play? read again whenever the job's own
 type Box=[x:number,y:number,w:number,h:number];
 const EDGE=8,EASE=260;
 export class PanelGlass{
- private readonly more=document.createElement('button');private readonly view:HTMLElement;private readonly panel:HTMLElement;private readonly head:HTMLElement;private box?:Box;private raf=0;private ease=0;
+ private readonly more=document.createElement('button');private readonly view:HTMLElement;private readonly panel:HTMLElement;private readonly head:HTMLElement;private box?:Box;private shape='';private raf=0;private ease=0;
  constructor(private readonly root:HTMLElement,private readonly parts:PanelParts,signal:AbortSignal){
   const d=root.dataset,find=(s:string)=>root.querySelector<HTMLElement>(s)!;this.view=find('.vt-view');this.panel=find('.vt-panel');this.head=find('.vt-head');
   for(const e of this.panel.children)(e as HTMLElement).dataset.glass=e.matches('.vt-views')?'row':e.matches(parts.play)?'play':e.matches(parts.words)?'words':parts.notes&&e.matches(parts.notes)?'note':e.matches('.pt-crew')?'crew':'more';
@@ -28,7 +28,9 @@ export class PanelGlass{
  private settle(cut=false){if(cut)this.box=undefined;if(!this.raf)this.raf=requestAnimationFrame(()=>{this.raf=0;this.measure();});}
  private measure(){
   const {root,view}=this,d=root.dataset;if(d.live!=='true'){cancelAnimationFrame(this.ease);if(view.dataset.clear){delete view.dataset.clear;delete d.clear;view.dispatchEvent(new Event('clearview'));}return;}
-  const W=root.clientWidth,H=root.clientHeight,seen=(e:Element)=>{const r=e.getBoundingClientRect();return r.width&&r.height&&getComputedStyle(e).visibility!=='hidden'?r:null;},put=(k:string,n:number)=>root.style.setProperty(k,Math.round(n)+'px');
+  // A turned phone is a new picture: no gliding across from the old one.
+  const W=root.clientWidth,H=root.clientHeight,shape=W+'x'+H;if(shape!==this.shape){this.shape=shape;this.box=undefined;}
+  const seen=(e:Element)=>{const r=e.getBoundingClientRect();return r.width&&r.height&&getComputedStyle(e).visibility!=='hidden'?r:null;},put=(k:string,n:number)=>root.style.setProperty(k,Math.round(n)+'px');
   // The camera buttons stand in the top row where there is room for them, and under it where there is not.
   const keys=[...this.head.querySelectorAll('button')].map(seen).filter(r=>r!==null),left=keys.filter(r=>r.x<W/2),right=keys.filter(r=>r.x>=W/2);
   put('--row-l',Math.max(EDGE,...left.map(r=>r.right+4)));put('--row-r',W-Math.min(W-EDGE,...right.map(r=>r.x-4)));const bottom=Math.max(EDGE,...keys.map(r=>r.bottom));put('--row-t',bottom+4);

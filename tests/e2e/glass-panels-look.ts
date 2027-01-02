@@ -46,7 +46,7 @@ export const look=(...names:string[])=>{for(const job of JOBS.filter(j=>names.in
   await page.setViewportSize({width:390,height:844});await boot(page,{folded:true});await page.evaluate(all=>{for(const [k,v] of all)localStorage.setItem(k,JSON.stringify(v));},m.save??[]);await openWorkshopJob(page,job.open);
   const s=page.locator(job.root).first();await expect(s).toBeVisible(LONG);await expect(job.ready.startsWith('.')?page.locator(job.ready):page.locator(job.root+job.ready)).toBeVisible(LONG);await m.go?.(s,page);
   if(!m.solid&&!BEFORE)await expect(s).toHaveAttribute('data-words','small',{timeout:20000});await page.waitForTimeout(1500);
-  for(const [w,h] of SIZES){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(900);
+  for(const [w,h] of SIZES){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(900);/* a slow machine: the page has laid itself out and drawn */await page.evaluate(()=>new Promise<void>(done=>{let n=4;const tick=()=>n--?requestAnimationFrame(tick):done();tick();}));await page.waitForTimeout(300);
    const path=info.outputPath([job.name,m.name,w+'x'+h].join('_').replace(/ /g,'-')+'.jpg');await page.screenshot({path,type:'jpeg',quality:85});await info.attach(m.name+' '+w+'x'+h,{path,contentType:'image/jpeg'});
    if(!BEFORE&&!m.solid)for(const f of await faults(s))bad.push(m.name+' '+w+'x'+h+': '+f);}
  }

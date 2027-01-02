@@ -32,7 +32,7 @@
 .glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=words] :is(h3,p,small,span){color:inherit}
 .glass-panel[data-live=true]:not([data-sheet=true]) :is(h3[data-glass=words],[data-glass=words] h3){font-size:15px;line-height:1.2}
 .glass-panel[data-live=true]:not([data-sheet=true])[data-words=small] [data-glass=words]:not(h3,:has(h3)),.glass-panel[data-live=true]:not([data-sheet=true])[data-words=small] [data-glass=words]>:not(h3){display:none}
-.glass-panel[data-live=true]:not([data-sheet=true])[data-words=small] [data-glass=words]{padding-block:0;background:none}
+.glass-panel[data-live=true]:not([data-sheet=true])[data-words=small] [data-glass=words]{align-self:flex-start;max-width:100%;box-sizing:border-box;padding:2px 8px;background:#0d1a3373}
 .glass-panel[data-live=true]:not([data-sheet=true])[data-words=small] :is(h3[data-glass=words],[data-glass=words] h3){font-size:12.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=crew]{order:2}
 .glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=note]{order:4;margin:0;padding:6px 10px;min-height:0;border-radius:9px;background:#0b1a2df2}
@@ -42,7 +42,7 @@
 /* Words that go with what you press: a soft plate of their own. */
 .glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=play] :is(p,small,.rv-next,.rv-count,.sp-info,.sp-what):not(button *){text-shadow:var(--dark)}
 .glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=play] :is(.rv-next,.sp-info){background:#0d1a3373;border-radius:9px;padding:5px 9px}
-.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=play]>:is(p,small){padding:2px 8px;border-radius:7px;background:#0d1a3373;color:#fff}
+.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=play]>:is(p,small){padding:2px 8px;border-radius:7px;background:#0d1a33b3;color:#fff}
 /* Buttons: see-through with a clear edge. The one big "do it now" keeps its colour, and so does a warning: their own rules are stronger. */
 section.glass-panel:where([data-live=true]) :where(.vt-head,.vt-view,.vt-views) button:where(:not(.vt-target,.rv-mark,.glass-more[aria-expanded=true])),section.glass-panel:where([data-live=true]:not([data-sheet=true])) :where([data-glass=play],[data-glass=crew]) button:where(:not(.rv-desk button,.sp-spray,.tour-live-incident button)){border:1.5px solid var(--edge);background:#0d1a3399;color:#fff;text-shadow:var(--dark);transition:opacity var(--fade)}
 section.glass-panel:where([data-live=true]) :where(.vt-head,.vt-view,.vt-views) button:where(:not(.vt-target,.rv-mark,.glass-more[aria-expanded=true])){background:#0d1a3366}
@@ -60,7 +60,7 @@ section.glass-panel:where([data-live=true]) :where(.vt-head,.vt-view,.vt-views) 
 .glass-panel[data-live=true]:not([data-sheet=true]) :is(.stadium-stock,.tour-choices){max-height:none}
 .glass-panel[data-live=true]:not([data-sheet=true]) .tour-choices{max-height:22svh}
 @media(orientation:landscape){.glass-panel[data-live=true]:not([data-sheet=true]) .tour-choices{max-height:none}}
-.glass-panel[data-live=true]:not([data-sheet=true]) :is(.stadium-pitch,.stadium-hands,.ce-show-ops){margin:0;background:#0d1a3373;border-color:#ffffff40;text-shadow:var(--dark)}
+.glass-panel[data-live=true]:not([data-sheet=true]) :is(.stadium-pitch,.stadium-hands,.ce-show-ops){margin:0;background:#0d1a33a6;border-color:#ffffff40;text-shadow:var(--dark)}
 .glass-panel[data-live=true]:not([data-sheet=true]) .vt-drive{background:none;border:0;padding:0;align-items:flex-end;pointer-events:none}.glass-panel[data-live=true]:not([data-sheet=true]) .vt-drive-text{padding:5px 9px;border-radius:9px;background:#0d1a3373;text-shadow:var(--dark)}.glass-panel[data-live=true] .vt-dpad{pointer-events:auto}
 .glass-panel[data-live=true]:not([data-sheet=true]) .vt-choices:empty,.glass-panel[data-live=true]:not([data-sheet=true]) .tour-choices:empty{display:none}
 /* Own Your Event: only the call to make next. */

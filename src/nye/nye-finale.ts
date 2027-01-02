@@ -114,7 +114,7 @@ export class NyeFinale{
  }
  private scenery(){
   const g=this.group,skyMat=new T.ShaderMaterial({depthWrite:false,vertexShader:'varying vec2 p; void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p; void main(){vec3 c=mix(vec3(.023,.018,.062),vec3(.0025,.006,.018),smoothstep(.03,.75,p.y));c+=vec3(.016,.008,.022)*exp(-pow((p.y-.25)*7.,2.));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'});
-  const sky=new T.Mesh(new T.PlaneGeometry(185,76),skyMat);sky.position.set(0,31,-52);sky.renderOrder=-5;g.add(sky);
+  const sky=new T.Mesh(new T.PlaneGeometry(340,76),skyMat);sky.position.set(0,31,-52);sky.renderOrder=-5;g.add(sky);
   const water=new T.Mesh(new T.PlaneGeometry(160,85),this.water);water.rotation.x=-Math.PI/2;water.position.set(0,-.22,38);g.add(water);
   const city=new T.Group(),west=new T.Group(),bridge=new T.Group(),shore=new T.Group();g.add(city,west,bridge,shore);
   const dark=[m(0x172239),m(0x232a41),m(0x2b3247),m(0x303343)],roof=m(0x151d2d),glass=[basic(0x8c7049),basic(0xffda96),basic(0x78a7d1)],stone=m(0x8e7359,0x39230d,.45),stoneTrim=m(0xb69b70,0x4e3011,.4),stoneDark=m(0x463629,0x170b05,.7),gold=basic(0xffcf75),clockFace=basic(0xffe7be),black=basic(0x312318);
