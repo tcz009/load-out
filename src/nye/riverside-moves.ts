@@ -109,7 +109,7 @@ export class RiversideMoves{
 export class Turnstile{private next=0;private serving=0;private readonly line:(T.Object3D|null)[]=[];
  /** Kit is on the move for this ticket; null once it is out of everybody's way. */
  set(t:number,kit:T.Object3D|null){this.line[t]=kit;}
- crowded(t:number,at:T.Vector3,gap=1.9){for(let k=0;k<t;k++){const o=this.line[k];if(o===undefined)return true;if(o&&Math.hypot(o.position.x-at.x,o.position.z-at.z)<gap)return true;}return false;}
+ crowded(t:number,at:T.Vector3,gap=1.9,past:(o:T.Object3D)=>boolean=()=>false){for(let k=0;k<t;k++){const o=this.line[k];if(o===undefined)return true;if(o&&Math.hypot(o.position.x-at.x,o.position.z-at.z)<gap&&!past(o))return true;}return false;}
  /** Everybody ahead has already gone past this place on the way to the van. */
  mayJoin(t:number,x:number,van:number){for(let k=0;k<t;k++){const o=this.line[k];if(o===undefined||o&&Math.abs(o.position.x-van)+1.9>Math.abs(x-van))return false;}return true;}
  ticket(){return this.next++;}/** Nobody waiting and nobody through. */clear(){this.next=this.serving=0;this.line.length=0;}/** How many are still in front in the line for the van. */ahead(t:number){return t-this.serving;}open(t:number){return this.serving===t;}done(){this.serving++;}*wait(t:number,idle:()=>void):Script{while(!this.open(t)){yield;idle();}}}

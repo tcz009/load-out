@@ -9,7 +9,7 @@ import {yardSky} from '../site-service/event-yard-wear';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import {Copies,Squad} from './crew-instancing';
 import {HANDLES,MAT_SIZE,NumberPlates,box,flameJets,flamePattern,headset,kitArt,matArt,vanRamp} from './riverside-art';
-import {MatchMoves} from './match-moves';
+import {MatchMoves,ROOM} from './match-moves';
 import {Turnstile,aroundBlocks} from './riverside-moves';
 import {CARRY,PUSH,RUN,clear,drive,fit,guide,inSpray,type Body,type Fit,type Gait,type Goal,type HandInput,type Round} from './hand-drive';
 import {Match} from './stadium-match';
@@ -129,7 +129,7 @@ export class StadiumPyroScene{
  private posts(){this.crew.forEach((a,k)=>{const p=this.post(k+1);a.root.visible=!p.away;this.verbs.place(a,p.at[0],p.at[1],p.face);});}
  /** Straight to a later moment of the shift, as if the save had been opened there. Only ever in the dark. */
  cut(s:StadiumPyroState){
-  for(const g of [this.gate,this.crossing,this.round])g.clear();for(const c of [this.busy,this.working,this.loaded,this.matHands])c.clear();this.queue.length=0;this.stacking=null;this.leaving=undefined;this.you=null;this.easy=false;
+  for(const g of [this.gate,this.crossing,this.round])g.clear();for(const c of [this.busy,this.working,this.loaded,this.matHands])c.clear();this.queue.length=0;this.stacking=null;this.leaving=undefined;this.you=null;this.moves.forget();this.easy=false;
   this.sync(s);this.busy.clear();this.posts();if(s.stage===COMPLETE)this.vanGone();this.framed=false;
  }
  /** Time nobody is shown: the work goes on as it would, unseen. */
@@ -172,21 +172,23 @@ export class StadiumPyroScene{
  private *offVan(t:Task,a:Actor,turn:number,hands:boolean):Script{
   const g=this.gate,kit=this.kit.get(t.id)!,[x,z]=readyAt(t.n),lane=z-AISLE.behind,fz=FOOT[1];
   yield* this.lineUp(a,turn);yield* this.moves.walk(a,[[kit.position.x,fz+.2],this.moves.behind(kit,HOLD)],PI,3);
-  yield* this.hold(a,kit);g.set(turn,kit);const near=()=>g.crowded(turn,kit.position);yield* this.moves.roll(a,kit,HOLD,[[kit.position.x,fz]],2.3,true,false,near);yield* this.moves.swing(a,kit,HOLD,-PI/2);g.done();
+  yield* this.hold(a,kit);g.set(turn,kit);const near=()=>this.crowded(g,turn,kit);yield* this.moves.roll(a,kit,HOLD,[[kit.position.x,fz]],2.3,true,false,near);yield* this.moves.swing(a,kit,HOLD,-PI/2);g.done();
   yield* this.push(hands,t,a,kit,[[AISLE.up,fz],[AISLE.up,lane],[x,lane],[x,z]],0,2.5,near);yield* this.moves.swing(a,kit,HOLD,0);g.set(turn,null);yield* this.drop(a,kit);this.finish(t);
   yield* this.moves.walk(a,[[x,lane],[AISLE.down,lane]],null,hands?2.9:2.4);if(hands&&this.queue.some(q=>q.hands))yield* this.moves.walk(a,[[AISLE.down,-32.1]],null,2.9);else yield* this.toWait(a,hands?YOU:t.n,'bay');
  }
+ /** Somebody earlier in the line is right ahead, and not themselves waiting for this one. */
+ private crowded(g:Turnstile,turn:number,kit:T.Object3D){return g.crowded(turn,kit.position,undefined,o=>this.moves.mustGo(kit,o));}
  private *pushOn(t:Task,a:Actor,turn:number,hands:boolean):Script{
-  const g=this.crossing,kit=this.kit.get(t.id)!,x=flameX(t.n);yield* this.hold(a,kit);while(g.crowded(turn,kit.position)){yield;this.moves.still(a,kit,HOLD);}g.set(turn,kit);
-  yield* this.push(hands,t,a,kit,[[kit.position.x,LANE_Z],[x,LANE_Z],[x,LINE_Z]],0,2.9,()=>g.crowded(turn,kit.position));yield* this.moves.swing(a,kit,HOLD,0);g.set(turn,null);yield* this.drop(a,kit);this.finish(t);
+  const g=this.crossing,kit=this.kit.get(t.id)!,x=flameX(t.n);yield* this.hold(a,kit);while(this.crowded(g,turn,kit)){yield;this.moves.still(a,kit,HOLD);}g.set(turn,kit);
+  yield* this.push(hands,t,a,kit,[[kit.position.x,LANE_Z],[x,LANE_Z],[x,LINE_Z]],0,2.9,()=>this.crowded(g,turn,kit));yield* this.moves.swing(a,kit,HOLD,0);g.set(turn,null);yield* this.drop(a,kit);this.finish(t);
  }
  private *wheelOut(t:Task,a:Actor,turn:number,hands:boolean):Script{
-  const left=goesLeft(t.n),g=left?this.round:this.crossing,kit=this.kit.get(t.id)!,[x,z]=readyAt(t.n),near=()=>g.crowded(turn,kit.position);yield* this.moves.walk(a,[this.moves.behind(kit,HOLD)],0);yield* this.hold(a,kit);while(near()){yield;this.moves.still(a,kit,HOLD);}g.set(turn,kit);
+  const left=goesLeft(t.n),g=left?this.round:this.crossing,kit=this.kit.get(t.id)!,[x,z]=readyAt(t.n),near=()=>this.crowded(g,turn,kit);yield* this.moves.walk(a,[this.moves.behind(kit,HOLD)],0);yield* this.hold(a,kit);while(near()){yield;this.moves.still(a,kit,HOLD);}g.set(turn,kit);
   yield* this.moves.roll(a,kit,HOLD,[[kit.position.x,LANE_Z]],1.7,true,false,near);yield* this.moves.swing(a,kit,HOLD,left?-PI/2:PI/2);
   yield* this.push(hands,t,a,kit,left?leftWay(t.n):[[x,LANE_Z],[x,z]],PI,left?3.1:2.9,near);yield* this.moves.swing(a,kit,HOLD,PI);g.set(turn,null);yield* this.drop(a,kit);this.finish(t);
  }
  private *ontoVan(t:Task,a:Actor,turn:number,hands:boolean):Script{
-  const g=this.gate,kit=this.kit.get(t.id)!,at=restAt(t,'van'),near=()=>g.crowded(turn,kit.position);
+  const g=this.gate,kit=this.kit.get(t.id)!,at=restAt(t,'van'),near=()=>this.crowded(g,turn,kit);
   if(hands){const [hx,hz]=this.moves.behind(kit,HOLD);if(Math.hypot(a.root.position.x-hx,a.root.position.z-hz)>.2)yield* this.moves.walk(a,[...this.outOfBay(a),[hx,-31.9],[hx,hz]],PI,2.9);}
   yield* this.hold(a,kit);/* nobody backs out across one still on its way past */while(near()||!hands&&!g.mayJoin(turn,kit.position.x,VAN.x)){yield;this.moves.still(a,kit,HOLD);}g.set(turn,kit);yield* this.moves.roll(a,kit,HOLD,[[kit.position.x,LOAD_Z]],1.7,true,false,near);yield* this.moves.swing(a,kit,HOLD,PI/2);
   if(!hands&&kit.position.x<25.4)yield* this.moves.roll(a,kit,HOLD,[[25.5,LOAD_Z]],2.6,false,true,near);// Next up stands square to the ramp, just off the foot of it, while the one in front walks out past.
@@ -312,9 +314,11 @@ export class StadiumPyroScene{
  private stacking:Actor|null=null;
  /** Somebody else is still standing there. */
  private taken(a:Actor,x:number,z:number){return this.crew.some(o=>o!==a&&o.root.visible&&Math.hypot(o.root.position.x-x,o.root.position.z-z)<1.7);}
+ /** The next mat along is on its way down right where this one ends: whoever has it in their arms needs the room first. */
+ private nextComing(t:Task,x:number){const k=TASKS.mat.some(m=>m.n===t.n+1)&&this.kit.get('mat-'+(t.n+1)),end=flameX(t.n*5+3)-MAT_LONG/2;return !!k&&k.position.y>.5&&k.position.z>LANE_Z-1&&Math.abs(k.position.x-end)<2.5&&x>end-2&&x<end-1.1;}
  private *unroll(a:Actor,t:Task,from:number,to:number):Script{const m=this.mats.get(t.id)!,l=MAT_LONG,x0=flameX((t.n-1)*5+3)-l/2,dir=to>from?1:-1;this.loaded.add(a);a.root.rotation.y=dir*PI/2;let far=0;
   // On their knees at a walk, waiting for anybody still at the end of it.
-  while(far<l){const dt=yield,on=Math.min(l,far+1.5*dt*Math.min(1,.3+far*1.5,.3+(l-far)*1.5)),k0=lerp(from,to,on/l);if(this.moves.free(a,x0+k0*l-dir*.55,LINE_Z))far=on;const u=far/l,k=Math.max(.002,lerp(from,to,u));this.layMat(m,t,k);const x=x0+k*l;a.root.position.set(x-dir*.55,0,LINE_Z);const y=.16*Math.max(.3,Math.sqrt(1-k*.92))+.09;this.verbs.step(a,.95,1,.3,this.verbs.wrists(a,[V(x-dir*.1,y,LINE_Z-.2),V(x-dir*.1,y,LINE_Z+.2)]));}yield* tween(.25,u=>this.verbs.step(a,.95*(1-u),1-u,.6));this.loaded.delete(a);}
+  while(far<l){const dt=yield,on=Math.min(l,far+1.5*dt*Math.min(1,.3+far*1.5,.3+(l-far)*1.5)),k0=lerp(from,to,on/l);if(this.moves.free(a,x0+k0*l-dir*.55,LINE_Z,ROOM)&&!(dir>0&&this.nextComing(t,x0+k0*l)))far=on;const u=far/l,k=Math.max(.002,lerp(from,to,u));this.layMat(m,t,k);const x=x0+k*l;a.root.position.set(x-dir*.55,0,LINE_Z);const y=.16*Math.max(.3,Math.sqrt(1-k*.92))+.09;this.verbs.step(a,.95,1,.3,this.verbs.wrists(a,[V(x-dir*.1,y,LINE_Z-.2),V(x-dir*.1,y,LINE_Z+.2)]));}yield* tween(.25,u=>this.verbs.step(a,.95*(1-u),1-u,.6));this.loaded.delete(a);}
  /** The next mat along is nearly rolled up, or lies there in a roll, right where this end is. */
  private rolledUpBy(n:number){const t=TASKS.mat.find(m=>m.n===n),m=t&&this.mats.get(t.id);return !!m&&this.working.has(t.id)&&m.root.position.z>LINE_Z-1&&m.roll.position.x<MAT_LONG*.6;}
  private *bringBack(t:Task,a:Actor,hands:boolean):Script{
