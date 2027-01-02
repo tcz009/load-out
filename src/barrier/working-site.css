@@ -90,3 +90,5 @@ body:has(.ws-shift[data-working-site=full-festival]) #gaffer-subtitle{background
  body:has(.ws-shift) #gaffer-subtitle{padding:5px 11px;border-width:1px;background:#0d142ed9}body:has(.ws-shift) #gaffer-subtitle .audio-subtitle-text{font-size:13px;line-height:1.25}
 }
 @media(max-width:360px) and (orientation:portrait){body:has(.ws-shift) #gaffer-subtitle{padding:3px 9px;border-radius:9px}body:has(.ws-shift) #gaffer-subtitle .audio-subtitle-speaker{font-size:9px}body:has(.ws-shift) #gaffer-subtitle .audio-subtitle-text{font-size:12px;line-height:1.2}.ws-shift .ws-stats{font-size:.62rem}}
+/* Nothing to map in this part of the job: no empty frame on the picture. */
+.ws-shift .ws-map:empty{display:none}
