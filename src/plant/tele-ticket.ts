@@ -1,5 +1,4 @@
 import * as T from 'three';
-import {drawIn} from './draw-in';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewWalk} from '../barrier/section-carry';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
@@ -19,7 +18,7 @@ import {BOOM_PAD} from './drive-controls';
 import {at,wrapAngle} from './forklift-motion';
 import {disposePlantTree} from './native-plant';
 import type {Shot} from './platform-view';
-import {TELE_COURSES,teleParked,teleShift,type TeleCourse} from './tele-ticket-plan';
+import {TELE_COURSES,teleParked,teleStraight,teleShift,type TeleCourse} from './tele-ticket-plan';
 import {TicketCast,loadTicketCrew,type TicketModels} from './ticket-cast';
 import {GUESSES} from './ticket-plan';
 import {Cones,TicketRun,V,clamp,standing,type TicketHost} from './ticket-run';
@@ -79,11 +78,11 @@ export class TeleTicket extends TicketRun{
  protected step(dt:number){
   const s=this.shift,m=s.motion,raw=this.controls.read();let input:TeleInput={throttle:raw.throttle,steer:raw.steer,lift:raw.lift,reach:raw.reach,creep:raw.creep};
   if(this.turn.on){
-   this.robot??=new TeleAssist();const a=this.robot.next(dt,s,{park:this.c.park,solids:s.solids});
+   this.robot??=new TeleAssist();const a=this.robot.next(dt,s,{park:this.c.park,solids:s.solids,eased:true});
    if(this.turn.over(a.doing==='reach'?'carry':a.doing)){this.robot=null;input=IDLE;this.hud();}else input=a.input;
    if(a.lost){this.turn.off();this.robot=null;this.say('The crew cannot find a clear way from here. Move it out a little and ask again.',5);this.hud();}
   }else this.robot=null;
-  if(!this.turn.on)this.ease(dt,input);
+  if(!this.turn.on)teleStraight(this.c,s,input,dt);
   this.levers=input;const was=s.phase;if(s.driving)s.step(dt,input);else{m.step(dt,input,s);if(m.refused)this.say(m.refused,2.2);s.events.push(...m.events);m.events=[];}
   for(const e of s.events){
    if(e.kind==='bump')this.touched(e.id,e.hit,e.by==='drive');
@@ -95,12 +94,6 @@ export class TeleTicket extends TicketRun{
   }s.events=[];if(s.phase!==was){if(s.phase==='complete')this.say('That’s in lovely. Boom down and back into your box.',3.4);this.hud();}
   this.sign=this.ask();
   if(s.phase==='complete'&&m.stowed&&m.pose.lift<5&&teleParked(this.c,m.pose))this.end(true);
- }
- /** On the way in to the pallet and up to the line it draws itself straight, only while it is being driven there. */
- private ease(dt:number,input:TeleInput){
-  const s=this.shift,m=s.motion,p=m.pose;if(!m.stowed||p.reach>.03||p.speed<.12||Math.abs(input.steer)>.9)return;const clear=()=>m.clear(s.solids),r={across:.9,yaw:.6,slide:.13,turn:.16};
-  if(s.phase==='collect'){const l=s.job,h=l.yaw;if(m.entry(l).inserted<.1)drawIn(p,{x:l.x-LINE*Math.cos(h),z:l.z+LINE*Math.sin(h),heading:h},dt,{...r,from:9.5},clear);}
-  else if(s.phase==='carry')drawIn(p,{x:0,z:this.c.shift.stop,heading:0},dt,{...r,from:5.5},clear);
  }
  private touched(id:string,hit:number,driving:boolean){
   if(id.startsWith('cone')){const s=this.shift,p=s.motion.pose;this.cones.knock(id,p,s.solids);const i=s.solids.findIndex(q=>q.id===id);if(i>=0)s.solids.splice(i,1);void this.host.audio.playYard('machine.lift_stop',{volume:.4,rate:1.3});this.fault('cone');return;}

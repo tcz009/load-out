@@ -11,7 +11,7 @@ const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),STILL:TeleIn
 const TIPS=T9.pivotZ+T9.arm+T9.tip,BODY=(T9.long+TIPS)/2;
 export const teleRect=(p:Place,gap=0):Rect=>({x:p.x+Math.sin(p.heading)*(TIPS-T9.long)/2,z:p.z+Math.cos(p.heading)*(TIPS-T9.long)/2,hx:T9.half+gap,hz:BODY+gap,yaw:p.heading});
 /** Both axles steer, so it turns about a point near its middle: the same as one steered axle, much shorter. */
-export const TELE_ROLLER:Roller={maxSteer:T9.maxSteer,wheelbase:T9.wheelbase/(1+T9.rearSteer),axle:T9.turnAt,turns:[-.66,-.33,0,.33,.66],step:.5,cell:.35,tall:T9.top,span:BODY+1.2,shape:teleRect,reach:1.1,ease:1.6,run:3.4,line:1.1,back:1.15,change:1.4};
+export const TELE_ROLLER:Roller={maxSteer:T9.maxSteer,wheelbase:T9.wheelbase/(1+T9.rearSteer),axle:T9.turnAt,turns:[-.66,-.33,0,.33,.66],step:.5,cell:.35,tall:T9.top,span:BODY+1.2,shape:teleRect,reach:1.1,ease:1.6,run:3.4,line:1.1,back:1.15,change:3.5};
 /** Places looked at before the picture has to be drawn again, in milliseconds. */
 const THINK=5;
 export type TeleDoing='collect'|'carry'|'reach'|'back'|'park';
@@ -45,14 +45,14 @@ export class TeleAssist{
   this.slack=w.throttle&&Math.abs(p.speed)<.02?this.slack+dt:0;if(this.slack>2){/* nose or tail against something: come off it the other way first */this.way=null;if(++this.tries>10)this.lost=true;this.slack=w.throttle>0?-.5:.5;this.clear=1.3;}
   return false;
  }
- next(dt:number,s:TeleShift,t:{park:Spot;solids:readonly Solid[]}):TeleOut{
+ next(dt:number,s:TeleShift,t:{park:Spot;solids:readonly Solid[];/** it draws itself straight up the lane, as on the ticket */eased?:boolean}):TeleOut{
   const out=this.plan(dt,s,t),p=s.motion.pose;
   // The boom is caught on a pallet or the deck: ease the forks up, or down if that is no good, and try again.
   if(this.free>0){this.free-=dt;out.input={...STILL,lift:this.up?.5:-.5};return out;}
   this.caught=out.input.reach&&Math.abs(p.reachRate)<.004?this.caught+dt:0;if(this.caught>.7){this.caught=0;this.up=!this.up;this.free=this.up?.6:1;}
   return out;
  }
- private plan(dt:number,s:TeleShift,t:{park:Spot;solids:readonly Solid[]}):TeleOut{
+ private plan(dt:number,s:TeleShift,t:{park:Spot;solids:readonly Solid[];/** it draws itself straight up the lane, as on the ticket */eased?:boolean}):TeleOut{
   const m=s.motion,p=m.pose,c=s.c,out:TeleOut={doing:s.phase==='collect'?'collect':s.phase==='carry'?m.stowed&&p.reach<.02&&!this.closer?'carry':'reach':s.phase==='retract'?'back':'park',input:STILL,thinking:false,lost:this.lost};if(this.lost)return out;
   const box=(l:{x:number;z:number;yaw:number})=>({id:'load',x:l.x,z:l.z,hx:PALLET.hx,hz:PALLET.hz,yaw:l.yaw}),waiting=s.loads.filter(l=>l!==m.load).map(box),floor=[...t.solids.filter(o=>(o.y0??0)<T9.top),...waiting];
   // Pushing and going nowhere: back a little and take another look.
@@ -71,8 +71,8 @@ export class TeleAssist{
    const l=m.load!,past=s.past(),room=c.stop-p.z;
    if(p.reach<.02&&l.y<.12){out.input={...STILL,lift:.7};return out;}
    if(!this.closer&&p.reach<.02&&m.stowed){
-    /* the tips as well as the wheels: nothing is swung through the cones */const easy=this.running==='line'?1.6:1,straight=Math.abs(p.x)<.3*easy&&Math.abs(p.heading)<.15*easy&&Math.abs(p.x+Math.sin(p.heading)*TIPS)<.32*easy&&p.z<=c.stop+.1;
-    if(this.lined!=='line'&&!straight){this.running='';if(this.go(dt,s,'line',{x:0,z:c.stop-RUN_IN.line,heading:0},floor.filter(o=>o.id!=='load'),out))this.lined='line';out.lost=this.lost;return out;}
+    /* the tips as well as the wheels: nothing is swung through the cones */const easy=t.eased?2:this.running==='line'?1.6:1,straight=Math.abs(p.x)<.3*easy&&Math.abs(p.heading)<.15*easy&&Math.abs(p.x+Math.sin(p.heading)*TIPS)<.32*easy&&p.z<=c.stop+.1;
+    if(this.lined!=='line'&&!straight){this.running='';if(this.go(dt,s,'line',{x:0,z:c.stop-RUN_IN.line,heading:0},floor.filter(o=>o.id!=='load'),out,/* near enough: the run up the lane takes the rest out, and another shunt would not */{across:t.eased?.55:.3,along:t.eased?1.2:.8,yaw:t.eased?.26:.13}))this.lined='line';out.lost=this.lost;return out;}
     this.lined='';this.for='';this.running='line';
     if(room>.06){
      if(room<.7&&Math.abs(s.aim())>.2){this.backing=3.4;return out;}
