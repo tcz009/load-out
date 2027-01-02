@@ -13,6 +13,7 @@ import {YARD_PROP_URLS,briefly,buildEventYard,loadYardDressing,yardLight,type Ev
 import {TOURING_MODEL_URLS} from '../touring/touring-kit';
 import {armsFor,signWord,type Sign} from './banksman';
 import {craneMove,craneTarget,newCraneJob,runCrane,type CraneJob} from './crane-job';
+import {craneSide,craneView} from './crane-view';
 import {CRANE_COURSES,TRUSS,type CraneCourse} from './crane-ticket-plan';
 import {wrapAngle} from './forklift-motion';
 import {disposePlantTree} from './native-plant';
@@ -40,9 +41,9 @@ async function loadArt(c:CraneCourse):Promise<Art>{
  return {truss,cases,fence,deck:stage};
 }
 export class CraneTicket extends TicketRun{
- protected readonly views=['Behind the boom','From the cab','Near the load','From above'];
+ protected readonly views=['The whole lift','From the cab','Near the load','From above'];
  private readonly c:CraneCourse;private job:CraneJob;private readonly truss:T.Group;private readonly copies:Copies[]=[];private readonly engine:MachineSound;
- private readonly crew=makeMojoCrew('crew',1);private readonly walk=new CrewWalk();private readonly cast:TicketCast;private readonly hands=[V(0,0,0),V(0,0,0)];private sign:Sign|null=null;private signWas='';private shown:Sign|null=null;private arms=0;private near=0;private hoisting=0;
+ private readonly crew=makeMojoCrew('crew',1);private readonly walk=new CrewWalk();private readonly cast:TicketCast;private readonly hands=[V(0,0,0),V(0,0,0)];private sign:Sign|null=null;private signWas='';private shown:Sign|null=null;private arms=0;private side=0;private wide=0;private hoisting=0;
  private readonly markBox=new T.Group();private readonly shade:T.Mesh;
  static async create(container:HTMLElement,host:TicketHost){
   // Approved models only. If one is missing the ticket does not open; nothing is faked.
@@ -61,7 +62,7 @@ export class CraneTicket extends TicketRun{
   host.audio.setAmbience('venue.loading_bay',{fade:.6});void host.audio.preloadYard(['machine.ignition','machine.diesel_idle','machine.diesel_pull','machine.crane_slew','machine.boom_extend','machine.mast_up','machine.lift_stop','machine.hydraulic_release','machine.van_horn','kit.ratchet','kit.truss_1','kit.truss_pin_clack','kit.barrier_1','kit.flight_case_1']);
   this.open();
  }
- protected reset(){this.job=newCraneJob(this.stage);this.sign=this.shown=null;this.arms=this.near=this.hoisting=0;const a=this.crew.actors[0].root,m=this.c.mate;a.position.set(m.x,0,m.z);a.rotation.y=Math.atan2(-m.x,CRANE.slewZ-m.z);}
+ protected reset(){this.job=newCraneJob(this.stage);this.sign=this.shown=null;this.arms=this.side=this.wide=this.hoisting=0;const a=this.crew.actors[0].root,m=this.c.mate;a.position.set(m.x,0,m.z);a.rotation.y=Math.atan2(-m.x,CRANE.slewZ-m.z);}
  protected step(dt:number){
   const j=this.job,raw=this.controls.read(),slow=raw.creep?.4:1;let input:CraneInput={swing:raw.steer*slow,out:raw.throttle*slow,hoist:raw.lift*slow},hold=this.held;
   if(this.turn.on){if(this.turn.over(j.part)){input=IDLE;hold=false;this.hud();}else{const a=craneMove(j);input=a.input;hold=a.hold;}}
@@ -96,7 +97,7 @@ export class CraneTicket extends TicketRun{
   const j=this.job,m=j.m,p=m.pose,l=m.load,run=this.phase==='run';this.rig.pose(m,j.legs,dt);this.truss.position.set(l.x,l.y,l.z);this.truss.rotation.y=l.yaw;
   // The dark patch is right under the load, so it is plain where it will come down.
   const f=m.floor(l.x,l.z),up=l.y-f.y;this.shade.visible=run&&m.flying;this.shade.position.set(l.x,f.y+.016,l.z);this.shade.rotation.y=l.yaw;(this.shade.material as T.MeshBasicMaterial).opacity=.42-clamp(up/6,0,.2);this.markBox.visible=j.part!=='home'||!run;
-  const t=craneTarget(j),g=m.hook;this.near+=clamp((t&&run&&Math.hypot(t.x-g.x,t.z-g.z)<2.2?1:0)-this.near,-dt*.9,dt*.9);
+  const side=craneSide(j,this.side);if(j.part==='legs')this.wide=side;this.side=side;this.wide+=clamp(side-this.wide,-dt*1.8,dt*1.8);
   if(run){if(!this.engine.running)this.engine.start();const busy=j.part==='legs'?j.legs>0&&j.legs<1:Math.abs(p.vs)>.03||Math.abs(p.vr)>.06||Math.abs(this.hoisting)>.06;this.engine.drive(dt,0,1,busy);if(j.part==='legs')this.engine.hydraulics(busy?1:null,'machine.hydraulic_release');else if(Math.abs(p.vs)>.03)this.engine.hydraulics(1,'','machine.crane_slew');else if(Math.abs(p.vr)>.06)this.engine.hydraulics(p.vr>0?1:.84,'','machine.boom_extend');else if(Math.abs(this.hoisting)>.06)this.engine.hydraulics(this.hoisting>0?1:.84,'');else this.engine.hydraulics(null,'');}
   this.cast.draw(dt,this.camera,this.renderer.domElement.height);const word=run?signWord(this.sign):'';if(word!==this.signWas){this.signWas=word;const e=this.q('.tr-sign');e.innerHTML=word;e.hidden=!word;}
   const n=(...a:number[])=>a.map(v=>v.toFixed(4)).join(',');Object.assign(this.root.dataset,{crane:n(p.slew,p.r,p.h,p.vs,p.vr,p.vh,p.sx,p.sz),load:n(l.x,l.y,l.z,l.yaw),legs:j.legs.toFixed(2),proof:j.proof.toFixed(2),hooked:String(m.hooked),flying:String(m.flying),part:j.part,sign:this.sign??''});
@@ -120,12 +121,14 @@ export class CraneTicket extends TicketRun{
   const m=this.job.m,p=m.pose,tall=this.tall,look=this.controls.look,g=m.hook,s=Math.sin(p.slew),c=Math.cos(p.slew),at=(out:number,right:number,y:number)=>V(s*out-c*right,y,CRANE.slewZ+c*out+s*right);
   if(this.phase==='brief'){const a=this.reduced?.6:.6+Math.sin(this.time*.18)*.14;return {eye:V(Math.sin(a)*(tall?15:12.5),4.6,Math.cos(a)*(tall?15:12.5)),target:V(0,tall?1.2:3.1,0),fov:tall?64:54};}
   if(this.phase==='done'&&this.passed){const b=this.c.mate,d=Math.hypot(b.x,b.z);return {eye:V(b.x*(1-3.1/d),1.75,b.z*(1-3.1/d)),target:V(b.x+(tall?.35:.8),tall?.75:1.15,b.z),fov:tall?58:46};}
-  const body=m.hooked?m.load.y+.3:p.h,u=this.near*this.near*(3-2*this.near),turn=(v:Shot)=>{if(!look.yaw&&!look.pitch)return v;const d=v.eye.clone().sub(v.target),h=Math.atan2(d.x,d.z)+look.yaw,e=clamp(Math.asin(d.y/d.length())+look.pitch,.04,1.4),n=d.length();v.eye.set(v.target.x+Math.sin(h)*n*Math.cos(e),Math.max(.6,v.target.y+Math.sin(e)*n),v.target.z+Math.cos(h)*n*Math.cos(e));return v;};
+  const body=m.hooked?m.load.y+.3:p.h,turn=(v:Shot)=>{if(!look.yaw&&!look.pitch)return v;const d=v.eye.clone().sub(v.target),h=Math.atan2(d.x,d.z)+look.yaw,e=clamp(Math.asin(d.y/d.length())+look.pitch,.04,1.4),n=d.length();v.eye.set(v.target.x+Math.sin(h)*n*Math.cos(e),Math.max(.6,v.target.y+Math.sin(e)*n),v.target.z+Math.cos(h)*n*Math.cos(e));return v;};
   // Every picture looks out along the boom, so right is always right and up is always further out.
   if(this.viewAt===3){const q=at(p.r*.62,0,0);return {eye:at(p.r*.62-.6,0,(tall?21:15)*look.zoom),target:q,fov:50};}
   if(this.viewAt===1){const e=this.rig.eyes(p.slew);return turn({eye:e,target:V(lerp(e.x,g.x,.6),lerp(3,body,.55),lerp(e.z,g.z,.6)),fov:tall?74:62});}
   if(this.viewAt===2){const back=(tall?4.6:3.9)*look.zoom;return turn({eye:at(p.r-back,1.5,body+2.3),target:V(g.x,Math.max(.2,body-.5),g.z),fov:tall?62:52});}
-  const back=lerp(tall?-4.6:-3.4,tall?-.6:0,u)*look.zoom,eye=at(back,lerp(2.5,2.1,u),lerp(tall?7.2:6.1,5.4,u)),mid=at(p.r*.86,-.1,lerp(body*.45,Math.max(.1,body-.9),u));return turn({eye,target:mid,fov:tall?64:52});
+  // The legs go down in full sight. After that: high on the side the hook is going to, with the boom at the edge.
+  if(this.job.part==='legs')return turn({eye:V((tall?10.5:8.5)*look.zoom,tall?4.6:3.6,(tall?11.5:9.5)*look.zoom),target:V(0,tall?.9:1.6,0),fov:tall?62:52});
+  const v=craneView(this.job,this.wide,this.camera.aspect,look.zoom);return turn({eye:V(v.eye.x,v.eye.y,v.eye.z),target:V(v.target.x,v.target.y,v.target.z),fov:v.fov});
  }
  protected override follow(){return this.viewAt===1&&this.phase==='run'?14:6;}
  protected scrap(){this.engine.stop(false);this.cast.dispose();this.rig.dispose();this.crew.dispose();disposePlantTree(this.scene);}
