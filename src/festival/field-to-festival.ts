@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {afterSceneShell} from '../render/scene-performance';
 import {stickAxes,smoothDrive,neutralDrive,type DriveAxes} from '../telehandler/drive-input';
 import {fieldDeliveryBehind,fieldDeliveryDrive,fieldDeliveryDistance,FIELD_DELIVERY_RADIUS} from './field-delivery';
@@ -92,7 +93,7 @@ export class FieldToFestivalJob {
   }
   private async init(){
     try{
-      this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;
+      this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{throws:true,hour:()=>this.visuals?.dusk??0});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;
       this.renderer.shadowMap.enabled=!matchMedia('(max-width:760px)').matches;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;
       this.viewEl.append(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','Field to Festival 3D scene');this.renderer.domElement.setAttribute('data-testid','field-to-festival-canvas');
       this.scene.add(this.world);this.camera.position.set(...SITE_CAMERA);this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.target.set(...SITE_FOCUS);this.controls.enableDamping=true;this.controls.maxPolarAngle=Math.PI*.47;this.controls.minDistance=7;this.controls.maxDistance=240;this.controls.update();this.controls.addEventListener('start',()=>{this.cameraMove=undefined;this.finaleAt=0;if(this.machineView==='forks'||this.machineView==='free')this.machineView='manual';this.dirty=true;});this.controls.addEventListener('change',()=>{this.dirty=true;});

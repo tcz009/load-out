@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
 import {ChapterVoice} from '../game/chapter-voice';
@@ -53,7 +54,7 @@ export abstract class TicketRun{
    +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="tr-sign" hidden></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()
    +'<button type="button" class="sl-clamp" data-tr-hold aria-label="Hold" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle class="sl-turn" cx="50" cy="50" r="45" pathLength="100"/></svg><b></b><small>HOLD<kbd>SPACE</kbd></small></button><div class="sl-card tr-card" hidden></div>';
   this.view=this.q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,this.q('.pt-voice'));
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:exposure});this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D training yard with a '+(machine==='forklift'?'forklift':'scissor lift'));this.view.append(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{throws:true});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:exposure});this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D training yard with a '+(machine==='forklift'?'forklift':'scissor lift'));this.view.append(this.renderer.domElement);
   this.quality=new JobQuality('ticket-'+machine,this.renderer,this.scene,1.5,()=>this.resize());
   container.append(this.root);const signal=this.abort.signal;
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.phase==='run',manual:()=>this.manual(),press:k=>this.press(k),escape:()=>this.press('exit'),leaving:()=>this.letGo()});

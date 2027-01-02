@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {SiteJim} from '../render/site-jim';
 import {releaseBorrowedResources,type Owned} from '../render/dispose-scene';
 import type {CrewKitDef} from '../game/progression';
@@ -64,7 +65,7 @@ export class TourDayJob {
   this.bind();this.render();void afterSceneShell().then(()=>{if(!this.active)return;try{this.startScene();}catch(error){console.error('Tour renderer failed',error);this.get('scene-loading').textContent='Unable to load 3D scene. Save & exit, then reopen.';}});
  }
  private startScene(){
-  this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.1;this.renderer.domElement.setAttribute('aria-label','3D festival stage and actual loading bay');this.view.prepend(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{throws:true,only:s=>s===this.world,hour:()=>this.terrain?.dusk??0});keepPicture(this.renderer);this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.1;this.renderer.domElement.setAttribute('aria-label','3D festival stage and actual loading bay');this.view.prepend(this.renderer.domElement);
   this.control=new OrbitControls(this.camera,this.renderer.domElement);this.control.enableDamping=true;this.control.maxPolarAngle=Math.PI*.49;this.control.minDistance=4;this.control.maxDistance=100;this.control.addEventListener('change',()=>this.dirty=true);this.control.addEventListener('start',()=>{this.viewBefore=null;});
   const spec={...seedVenue(197993,'field'),tasks:[]};this.terrain=new VenueScene(spec,true);this.world.add(this.models.group);
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);this.resize();this.focus('wide');

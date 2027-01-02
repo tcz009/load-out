@@ -16,6 +16,7 @@ vi.mock('../src/render/event-scenery',async load=>({...await load<object>(),wood
 vi.mock('../src/barrier/training-kit-art',async load=>({...await load<object>(),trainingKitArt:()=>new T.Group()}));
 vi.mock('../src/barrier/working-site-visuals',async load=>({...await load<object>(),dressSurface(){}}));
 vi.mock('../src/venues/creative-career',async load=>({...await load<object>(),markCrew(){}}));
+vi.mock('../src/render/day-look/job-look',()=>({lookReady:async()=>{},JobLook:class{dress(){}frame(){}dispose(){}}}));
 vi.mock('../src/game/chapter-voice',()=>({ChapterVoice:class{enter(){}reset(){}destroy(){}}}));
 /** Names and places of every node in a shipped model, without its surfaces. */
 function tree(file:string){

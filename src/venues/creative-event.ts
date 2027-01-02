@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {assetUrl} from '../assets';
 import {CREATIVE_PACKAGE_THUMBNAILS} from './creative-package-art';
 import {suggestedBuildItem,clearBuildSpot,buildChecklist,creativeMilestones,repeatableKit,suggestedRepeatItem} from './creative-guide';
@@ -89,7 +90,7 @@ export class CreativeEvent{
  /** The design brought from Blueprint is already picked up, ready to position. */
  private arrive(){const id=this.options.blueprint&&blueprintSetId(this.options.blueprint);if(!id||!CREATIVE_BY_ID[id])return;this.group=BLUEPRINT_GROUP;(el(this.root,'[data-ce=group]') as HTMLSelectElement).value=this.group;void this.action('pick',id);}
  private startScene(){
-  this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.05;this.area.prepend(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','3D event layout editor');this.quality=new JobQuality('event-builder',this.renderer,this.stage,1.5,()=>this.resize());
+  this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{throws:true,hour:()=>this.venue?.dusk??0});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.05;this.area.prepend(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','3D event layout editor');this.quality=new JobQuality('event-builder',this.renderer,this.stage,1.5,()=>this.resize());
   this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.enableDamping=true;this.controls.maxPolarAngle=Math.PI*.49;this.controls.minPolarAngle=0.0001;this.controls.minDistance=3;this.controls.maxDistance=280;this.controls.addEventListener('change',()=>this.dirty=true);this.controls.addEventListener('start',()=>{this.cameraMove=undefined;this.along=undefined;this.tourIndex=-1;if(this.viewMode!=='overhead')this.viewMode='manual';this.follow=false;this.followKey='';this.updateModeButtons();});
   const cv=this.renderer.domElement;
   // Capture a placement gesture before OrbitControls sees it; a blank site

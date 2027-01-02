@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import {keepPicture} from '../render/keep-picture';
@@ -110,7 +111,7 @@ export class LedTechnician{
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / JOBS</small><h2>LED Technician · Wall Build</h2></div><button data-lt="exit" aria-label="Back to Home">Back</button></header><div class="bc-view lt-view"><div class="lt-pins"></div><div class="lt-plan" data-testid="led-plan"></div><div class="lt-key" hidden><i></i> Test pattern · spot the tile that doesn’t match</div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="led-count" aria-live="polite"></small><p data-testid="led-comms" aria-live="polite"></p></div><div class="lt-actions"></div></footer>';
   this.root.dataset.rigMode=rigMode;this.root.dataset.ledArt=kitModel('led-cabinet-500')?'glb':'fallback';
   host.append(this.root);this.view=this.root.querySelector('.lt-view')!;this.pinsRoot=this.root.querySelector('.lt-pins')!;this.controls=this.root.querySelector('.lt-actions')!;this.plan=this.root.querySelector('.lt-plan')!;
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'hall',{plain:true,throws:true});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
   this.renderer.domElement.setAttribute('aria-label','3D eight-cabinet LED wall, test pattern, technician and spare');this.view.prepend(this.renderer.domElement);
   this.scene.background=new T.Color('#16283b');this.scene.add(new T.HemisphereLight(0xd2e9ff,0x647787,2.20));
   const sun=new T.DirectionalLight(0xffeccb,2.1);sun.position.set(-5,7,6);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.1,far:25});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.02;this.scene.add(sun);

@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {crosses} from '../plant/in-the-way';
 import {PICTURE} from '../plant/picture-time';
 import {shutter} from '../render/shutter';
@@ -71,7 +72,7 @@ export class ToiletScene{
  static async create(host:HTMLElement,state:ToiletState,audio:AudioEngine,kit:CrewKitDef){const site=isPast(state,'place')&&state.stage!=='pull-out',first:CrewSkinId[]=site?[WHO.me,WHO.mate]:[WHO.banksman],[art,fork,...models]=await Promise.all([loadToiletArt(planOf(state)),ManualForklift.create(audio,LOADS.wc.tineAt,undefined,'terry'),...first.map(w=>loadCrewSkin(w))]);return new ToiletScene(host,state,art,fork,audio,kit,new Map(first.map((w,i)=>[w,models[i]])));}
  private constructor(private readonly host:HTMLElement,state:ToiletState,art:ToiletArt,readonly fork:ManualForklift,private readonly audio:AudioEngine,private readonly kit:CrewKitDef,ready:ReadonlyMap<CrewSkinId,CrewTemplate|null>){if(import.meta.env.DEV)(window as any).__tc=this;
   const p=this.plan=planOf(state);this.store=storeOf(p);
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;keepPicture(this.renderer,()=>this.passing.shown(()=>this.render()));
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors');Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;keepPicture(this.renderer,()=>this.passing.shown(()=>this.render()));
   this.renderer.domElement.setAttribute('aria-label','3D toilet compound on a festival field');host.prepend(this.renderer.domElement);
   this.world.background=new T.Color(0xb9d3e4);this.world.fog=new T.Fog(0xb9d3e4,48,120);this.world.environment=yardSky(this.renderer);this.world.environmentIntensity=.45;
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:70});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;this.world.add(this.sun,this.sun.target,new T.HemisphereLight(0xe3efff,0x7c8460,1.35));
