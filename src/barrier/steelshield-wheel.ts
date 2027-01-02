@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {DriveControls,NEW_SHOT,driveGauge} from '../plant/drive-controls';
+import {GlassControls,PIT_GLASS} from '../plant/glass-controls';
 import {CREW_ROW,crewPad} from '../plant/crew-turn';
 import type {ForkInput} from '../plant/forklift-motion';
 import type {ForkView} from '../plant/manual-forklift';
@@ -23,6 +24,7 @@ export class SteelshieldWheel{
   this.pad.className='pit-team bl-wheel';this.pad.dataset.driving='true';this.pad.hidden=true;
   this.pad.innerHTML='<header class="pt-head"><button type="button" data-pt="site">Site forks</button><button type="button" data-pt="view" aria-label="Change view">VIEW</button></header><div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'</div>'+crewPad();
   view.append(this.pad);
+  new GlassControls(this.pad,{...PIT_GLASS,who:this.root},this.abort.signal);
   this.controls=new DriveControls(view,view,canvas,this.abort.signal,{driving:()=>this.on,manual:()=>{if(this.on&&this.driving?.assistOn){host.manual();this.say('You have the forklift.');}},
    press:act=>{if(!this.on)return;
     if(act==='view'){this.mode=VIEWS[(VIEWS.indexOf(this.mode)+1)%4];this.cut=true;this.controls.resetLook();}

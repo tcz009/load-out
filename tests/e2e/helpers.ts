@@ -1,7 +1,13 @@
 import {groupForAction} from '../../src/ui/workshop-menu';
 import { expect, type Page } from '@playwright/test';
 
-export async function boot(page: Page): Promise<void> {
+/** In the see-through jobs the three crew buttons fold into one. A test about something else plays with them open, as a
+ * player may; glass-controls.spec.ts looks at the folding itself, in every job. */
+export async function crewButtonsOut(page: Page): Promise<void> {
+  await page.addInitScript(() => { const out = () => { for (const e of document.querySelectorAll<HTMLElement>('.glass[data-crew-open=false]')) e.dataset.crewOpen = 'true'; }; new MutationObserver(out).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-crew-open'] }); });
+}
+export async function boot(page: Page, { folded = false } = {}): Promise<void> {
+  if (!folded) await crewButtonsOut(page);
   await page.goto('/');
   await page.waitForFunction(() => window.__loadoutReady === true, undefined, { timeout: 90_000 });
   await expect(page.locator('#screen-home')).toBeVisible();

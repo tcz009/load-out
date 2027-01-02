@@ -1,8 +1,9 @@
+import {crewButtonsOut} from './helpers';
 import {expect,test} from '@playwright/test';
 /** The crew do every shift from the first load to the lorry on its way out, with pictures of the start, a lift and the ending, both ways up, kept in the report. */
 for(let shift=1;shift<=15;shift++)test(`Flatbed Challenge: the crew see shift ${shift} through, both ways up`,async({page},info)=>{
  test.setTimeout(240_000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));const no=String(shift).padStart(2,'0');
- await page.goto('/');await page.waitForFunction(()=>(window as any).__loadoutReady&&(window as any).__loadout?.openForkliftFrenzy,null,{timeout:60_000});
+ await crewButtonsOut(page);await page.goto('/');await page.waitForFunction(()=>(window as any).__loadoutReady&&(window as any).__loadout?.openForkliftFrenzy,null,{timeout:60_000});
  await page.evaluate(n=>{const l=(window as any).__loadout;l.openForkliftFrenzy();l.forklift.startLevel(n-1);},shift);
  await page.waitForFunction(()=>{const f=(window as any).__loadout.forklift;return f.driver&&f.banksman&&f.lee&&!f.warming;},null,{timeout:60_000});
  const pictures=async(what:string)=>{for(const [way,width,height] of [['sideways',844,390],['upright',390,844]] as const){await page.setViewportSize({width,height});await page.waitForTimeout(1500);

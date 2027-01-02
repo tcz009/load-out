@@ -3,12 +3,13 @@ import {TRY_ID,planOf,tryBar} from '../../src/hoists/own-bar';
 import {createDesign} from '../../src/truss/studio';
 import {stageLamp} from '../../src/venues/rig-slots';
 import type {FlownLamp} from '../../src/truss/flown-bar';
+import {crewButtonsOut} from './helpers';
 import {operation} from './creative-show-helpers';
 import {playShift} from './truss-hoists-player';
 const READY={timeout:60000},plan=planOf(createDesign({id:TRY_ID,...tryBar()}));
 const shoot=async(page:Page,info:TestInfo,name:string)=>{const path=info.outputPath(name+'.png');await page.screenshot({path});await info.attach(name,{path,contentType:'image/png'});};
 const open=async(page:Page)=>{await page.evaluate(()=>{location.hash='#my-first-rig';});const s=page.locator('.truss-hoists');await expect(s).toHaveAttribute('data-rendered','true',READY);return s;};
-const boot=async(page:Page)=>{await page.goto('/');await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:90_000});};
+const boot=async(page:Page)=>{await crewButtonsOut(page);await page.goto('/');await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:90_000});};
 const own=(page:Page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.own-bar.v1')!)),bar=(page:Page)=>page.evaluate(id=>(JSON.parse(localStorage.getItem('loadout.truss.studio.v1')!).designs as {id:string;flown:{lamps:FlownLamp[];built?:{stars:number;mine:boolean}}}[]).find(d=>d.id===id)!.flown,TRY_ID);
 for(const [name,size] of [['upright',{width:390,height:844}],['sideways',{width:844,height:390}]] as const)test('My First Rig, hung by hand and then seen at the show, '+name,async({page},info)=>{
  test.setTimeout(1500000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize(size);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const s=await open(page);

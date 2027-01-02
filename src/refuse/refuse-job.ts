@@ -2,6 +2,7 @@ import {ChapterVoice} from '../game/chapter-voice';
 import {ALL_GAFFER_CUES,type AudioEngine} from '../game/audio';
 import {HAND_PAD,HandStick} from '../nye/hand-drive';
 import {DRIVE_PAD,DriveControls} from '../plant/drive-controls';
+import {GlassControls} from '../plant/glass-controls';
 import {afterSceneShell,sceneLoading} from '../render/scene-performance';
 import {crewCue} from '../game/crew-speakers';
 import {SkipEnding} from '../ui/skip-ending';
@@ -34,7 +35,7 @@ export class RefuseJob{
   this.root.innerHTML='<header class="vt-head"><div><small>FESTIVAL SITE · CLEANERS</small><h2>Rubbish Round</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><button class="rv-look" data-rv="overview" aria-pressed="false">See it all</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b data-rv-text="speaker">JIM</b><span data-rv-text="caption"></span></p><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game job. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main><div class="tc-read" hidden><b></b><small></small></div>'+PAD;
   host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});void audio.preloadYard([...YARD]).catch(()=>{});
   const on={signal:this.ac.signal},view=this.view(),full=()=>!!this.scene&&!this.scene.isOverview&&(this.you?.mode==='drive'||this.you?.mode==='lever');this.stick=new HandStick(this.root,this.ac.signal,()=>!!this.you&&!full());
-  this.pad=new DriveControls(this.root,view,view,this.ac.signal,{driving:full,manual:()=>this.takeOver(),press:act=>this.press(act),escape:()=>this.act('exit',''),leaving:()=>saveRefuse(this.state)});
+  new GlassControls(this.root,{head:'.vt-head',words:['[data-rv-text=step]','[data-rv-text=caption]']},this.ac.signal);this.pad=new DriveControls(this.root,view,view,this.ac.signal,{driving:full,manual:()=>this.takeOver(),press:act=>this.press(act),escape:()=>this.act('exit',''),leaving:()=>saveRefuse(this.state)});
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-rv]');if(b&&!b.disabled)this.act(b.dataset.rv!,b.dataset.id??'');},on);
   let from=0,drag=-1;view.addEventListener('pointerdown',e=>{if((e.target as HTMLElement).closest('button')||this.you?.mode==='drive'&&!this.scene?.isOverview)return;drag=e.pointerId;from=e.clientX;},on);window.addEventListener('pointermove',e=>{if(e.pointerId!==drag)return;this.scene?.orbit((from-e.clientX)*.005);from=e.clientX;},on);for(const end of ['pointerup','pointercancel'] as const)window.addEventListener(end,e=>{if(e.pointerId===drag)drag=-1;},on);
   this.skipper=new SkipEnding(view,()=>{this.scene?.skip();this.render();});this.render();void afterSceneShell().then(()=>this.open());

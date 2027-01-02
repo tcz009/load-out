@@ -43,7 +43,7 @@ export const install=([hands,job]:readonly [Hands,string])=>{
    else if(o.do==='walk'){if((verb+' '+(root.querySelector('.co-act small')?.textContent??'')).includes(o.until)&&!o.of)return end('ok');const [mx,mz,mh]=nums(o.of?d.load:d.me),y=Number(d.yaw),bold=o.gap&&now-t0>5000&&i===o.path.length-1;if(bold&&verb==='DROP IT')return end('ok');const p=bold?[...o.path.slice(0,-1),o.gap!]:o.path;while(i<p.length-1&&Math.hypot(p[i].x-mx,p[i].z-mz)<.14)i++;let dx=p[i].x-mx,dz=p[i].z-mz,n=Math.hypot(dx,dz),k=clamp(n*1.8+.12,0,1);const last=i===p.length-1;if(last&&n<.09){const t=wrap(o.face-mh);if(o.of||Math.abs(t)<.1){stick(0,0);if(++still>4)return end('ok');requestAnimationFrame(loop);return;}dx=Math.sin(o.face);dz=Math.cos(o.face);n=1;k=.36;}
     if(o.face!==99&&i===p.length-1&&n<.3&&k>.3)k=.3;const f=(dx*Math.sin(y)+dz*Math.cos(y))/n,r=(-dx*Math.cos(y)+dz*Math.sin(y))/n;stick(r*k,f*k);}
    else if(o.do==='press'){if(verb===o.verb&&!since){button(true);since=now;}else if(since&&now-since>90)return end('ok');}
-   else if(o.do==='join'){if(d.mode==='kick'){if(verb==='KICK'&&now-since>420){button(!held);since=held?now-340:now;}}else if(d.mode==='join'){if(verb==='HOLD'){if(!held&&now-since>260){button(true);since=now;}else if(held&&Number(d.turn)>.88){button(false);since=now;}}}else return end('ok');}
+   else if(o.do==='join'){if(d.mode==='kick'){if(verb==='KICK'&&now-since>420){button(!held);since=held?now-340:now;}}else if(d.mode==='join'){if(verb==='HOLD'){if(!held&&now-since>260){button(true);since=now;}else if(held&&Number(d.matTurn)>.88){button(false);since=now;}}}else return end('ok');}
    requestAnimationFrame(loop);};
   requestAnimationFrame(loop);});
 };

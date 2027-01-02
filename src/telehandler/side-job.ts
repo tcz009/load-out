@@ -15,6 +15,7 @@ import {FOH,TeleShift,YARD,yardEnd} from './tele-shift';
 import {PALLET,T9,forkHeight} from './tele-motion';
 import {LandingGuide,TeleRig,teleEase,teleShot,timberPallet} from './tele-rig';
 import {BOOM_PAD,DriveControls,NEW_SHOT,driveGauge} from '../plant/drive-controls';
+import {GlassControls,PIT_GLASS} from '../plant/glass-controls';
 import {PICTURE} from '../plant/picture-time';
 import {WayMarker,type Shot} from '../plant/platform-view';
 import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
@@ -100,7 +101,7 @@ export class TelehandlerSideJob {
     this.yard.add(this.landing.root);
     container.append(this.root);this.way=new WayMarker(this.root);
     const signal=this.lifetime.signal;
-    this.controls=new DriveControls(this.root,this.viewBox,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>{},press:act=>this.press(act),escape:()=>this.pause(),leaving:()=>{if(this.active)this.pause();}});
+    new GlassControls(this.root,{...PIT_GLASS,solo:true},signal);this.controls=new DriveControls(this.root,this.viewBox,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>{},press:act=>this.press(act),escape:()=>this.pause(),leaving:()=>{if(this.active)this.pause();}});
     this.root.addEventListener('click',e=>{const b=(e.target as Element).closest<HTMLButtonElement>('[data-tel-action]');if(b&&!b.disabled)this.choose(b.dataset.telAction!);},{signal});
     this.root.addEventListener('change',e=>{const el=e.target as HTMLSelectElement;if(el.matches('[data-tel-scenario]'))this.chooseScenario(el.value);},{signal});
     window.addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&!(e.target as Element|null)?.matches?.('select,input')){e.preventDefault();this.pause();}},{signal});

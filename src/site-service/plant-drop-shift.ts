@@ -12,6 +12,7 @@ import {JobQuality} from '../render/job-quality';
 import {JobLook,lookReady} from '../render/day-look/job-look';
 import type {Moving} from '../render/day-look/day-look';
 import {DriveControls,NEW_SHOT,driveGauge,placeSoundPanel} from '../plant/drive-controls';
+import {GlassControls,PIT_GLASS} from '../plant/glass-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {PICTURE} from '../plant/picture-time';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
@@ -86,7 +87,7 @@ export class PlantDropShift{
   this.crew.actors.forEach((a,i)=>{this.scene.add(a.root);this.verbs.place(a,REST[i][0],REST[i][1],Math.PI/2);});this.scene.add(this.me.root);this.verbs.place(this.me,OWN[0],OWN[1],Math.PI/2);
   const cone=new T.Mesh(new T.ConeGeometry(.24,.5,4),new T.MeshBasicMaterial({color:'#ffcf49'}));cone.rotation.x=Math.PI;this.marker.add(cone);this.scene.add(this.marker);this.owned.push(cone);
   host.append(this.root);
-  this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,this.abort.signal,{driving:()=>!!this.at,manual:()=>{if(this.assistOn){this.turn.off();this.assist=null;this.say('You have the forklift.');this.hud();}},press:(k,v,byKey)=>{this.byKey=byKey;this.press(k,v);},escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>this.keep()});
+  new GlassControls(this.root,PIT_GLASS,this.abort.signal);this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,this.abort.signal,{driving:()=>!!this.at,manual:()=>{if(this.assistOn){this.turn.off();this.assist=null;this.say('You have the forklift.');this.hud();}},press:(k,v,byKey)=>{this.byKey=byKey;this.press(k,v);},escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>this.keep()});
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);
   audio.setMusicCue('loading');audio.setAmbience('venue.loading_bay',{fade:.6});void audio.preloadYard(['machine.ignition','machine.diesel_idle','machine.diesel_pull','machine.reverse_beep','machine.mast_up','machine.air_brake','machine.tail_lift','machine.lift_stop','machine.forks_in','machine.forks_out','machine.artic_idle','machine.artic_pull','machine.electric_drive','kit.ratchet','kit.strap_pull','kit.steeldeck_2','kit.butterfly_latch','kit.chain_run','kit.pallet_1']);
   this.site3d.dress({still:[...SITE,...this.furniture].filter(s=>s.hx<6&&s.hz<6).map(s=>({x:s.x,z:s.z,hx:s.hx,hz:s.hz,yaw:s.yaw??0})),moving:14,kit:this.venues});

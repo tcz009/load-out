@@ -3,6 +3,7 @@ import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
 import {ChapterVoice} from '../game/chapter-voice';
 import {DriveControls,NEW_SHOT,placeSoundPanel} from '../plant/drive-controls';
+import {GlassControls,PIT_GLASS} from '../plant/glass-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {wrapAngle} from '../plant/forklift-motion';
 import {WayMarker,type Shot} from '../plant/platform-view';
@@ -75,7 +76,7 @@ export class CableShift{
   host.append(this.root);const signal=this.abort.signal;this.quality=new JobQuality('cable-crew',this.renderer,this.scene,1.5,()=>this.resize());
   // The light trial, only when it is asked for. Without it nothing here changes.
   if(better){this.look=cableLook(better,this.scene,this.renderer,this.venue,this.props,this.reduced);this.look.ease(this.renderer.domElement.dataset.quality);}
-  this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:(k,v,byKey)=>this.press(k,v,byKey),escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>{this.holding=false;this.keep();}});
+  new GlassControls(this.root,PIT_GLASS,signal);this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:(k,v,byKey)=>this.press(k,v,byKey),escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>{this.holding=false;this.keep();}});
   // The button works the moment it is touched, and knows how long it is held.
   act.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;e.preventDefault();try{act.setPointerCapture(e.pointerId);}catch{/* optional */}act.classList.add('on');this.act(true);},{signal});for(const k of ['pointerup','pointercancel','lostpointercapture'] as const)act.addEventListener(k,()=>{act.classList.remove('on');this.holding=false;},{signal});
   window.addEventListener('keydown',e=>{if(e.key!==' '||!this.active||e.metaKey||e.ctrlKey||e.altKey||(e.target as HTMLElement).tagName==='INPUT'||(e.target as HTMLElement).closest?.('button:not(.co-act)'))return;e.preventDefault();if(!e.repeat)this.act(true);},{signal});window.addEventListener('keyup',e=>{if(e.key===' ')this.holding=false;},{signal});window.addEventListener('blur',()=>{this.holding=false;},{signal});

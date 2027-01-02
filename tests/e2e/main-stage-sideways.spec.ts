@@ -32,7 +32,7 @@ test('Main Stage held sideways: the site stays in view and the spoken line cover
   expect(l.words.flatMap(w=>l.controls.filter(c=>hit(w,c)).map(c=>w.name+' over '+c.name)),at).toEqual([]);
   expect(l.words.flatMap((w,i)=>l.words.slice(i+1).filter(v=>hit(w,v)).map(v=>w.name+' over '+v.name)),at).toEqual([]);
   expect(l.controls.flatMap((w,i)=>l.controls.slice(i+1).filter(v=>hit(w,v)).map(v=>w.name+' over '+v.name)),at).toEqual([]);
-  expect(l.free,at+': picture left free').toBeGreaterThan(auto?.6:.45);
+  expect(l.free,at+': picture left free').toBeGreaterThan(auto?.75:.6);
  }
 });
 /** Tommy, 1 January: the words and buttons covered the job. Upright, the site fills the phone as it does sideways. */

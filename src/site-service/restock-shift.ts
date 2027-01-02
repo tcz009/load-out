@@ -14,6 +14,7 @@ import {Guide,RestockAssist,RestockYard,type RestockTask} from './restock-yard';
 import {RestockCast,loadRestockPeople,type RestockSkins} from './restock-cast';
 import {BarOpens,CASE_AT,makeBottle} from './restock-finish';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
+import {GlassControls} from '../plant/glass-controls';
 import {signWord} from '../plant/banksman';
 import '../plant/banksman.css';
 import {SkipEnding} from '../ui/skip-ending';
@@ -295,6 +296,7 @@ export class RestockShift{
  private bind(){
   const {signal}=this.abort;
   this.root.addEventListener('click',e=>{const act=(e.target as HTMLElement).closest<HTMLElement>('[data-rs]')?.dataset.rs;switch(act){case 'exit':this.exit();break;case 'action':this.takeOver();this.action();break;case 'view':this.cycleView();break;case 'creep':this.creep=!this.creep;this.publish();break;case 'horn':this.horn();break;}},{signal});
+  new GlassControls(this.root,{head:'.rs-head',words:['.rs-step','.rs-sign']},signal);
   this.controls=new DriveControls(this.root,this.q('.rs-scene'),this.renderer.domElement,signal,{driving:()=>this.canDrive,manual:()=>{this.still=0;this.takeOver();},escape:()=>this.exit(),leaving:()=>{},
    press:act=>{const turn=this.phase==='complete'||this.failed?null:this.turn.press(act);if(turn!==null){this.assist=new RestockAssist();this.crewRest=0;this.controls.clear();this.publish();}else if(act==='view')this.cycleView();else if(act==='creep'){this.creep=!this.creep;this.publish();}else if(act==='horn')this.horn();}});
  }

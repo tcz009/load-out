@@ -1,0 +1,109 @@
+/* See-through controls, only where a job has switched them on (glass-controls.ts). No blur: it costs a phone its frame rate. */
+.glass{--edge:#ffffffa6;--dark:0 0 3px #071226,0 1px 2px #071226,0 0 9px #071226b3;--still:.62;--fade:.35s}
+.glass[data-glass-new=true]{--still:.95}
+/* The stick is a ring and a thumb mark; the middle is the picture. */
+.glass .pt-stick{background:radial-gradient(circle,#0d1a3312 58%,#0d1a334d 100%);box-shadow:inset 0 0 0 2px var(--edge),0 0 0 1px #07122680;opacity:var(--still);transition:translate .16s ease-out,opacity var(--fade)}
+.glass .pt-stick b{width:50px;height:50px;background:#ffce4999;box-shadow:inset 0 0 0 2px #fff2c8e6,0 0 0 1px #07122680}
+.glass .pt-stick i{color:#fff;opacity:1;text-shadow:var(--dark)}
+.glass .pt-stick.on{opacity:1}.glass .pt-stick.on b{background:#ffce49d9}
+.glass .pt-lift{background:#0d1a3326;box-shadow:inset 0 0 0 2px var(--edge),0 0 0 1px #07122680;opacity:var(--still);transition:opacity var(--fade)}
+.glass .pt-lift.on{opacity:1;background:#0d1a3359}
+.glass .pt-lift .pt-lever-knob{background:#ffce4999;box-shadow:inset 0 0 0 1.5px #fff2c8e6,0 0 0 1px #07122680}.glass .pt-lift.on .pt-lever-knob{background:#ffce49e6}
+.glass :is(.pt-drive,.rs-head,.pt-head,.cp-head) button{text-shadow:var(--dark)}
+/* Drawn smaller than it is: the clear border round each button is still the button. */
+.glass :is(.pt-mid,.pt-trim,.rs-head,.pt-head,.cp-head) button{border:5px solid transparent;background:#0d1a3340;background-clip:padding-box;box-shadow:inset 0 0 0 1.5px var(--edge);transition:opacity var(--fade),background-color .15s}
+.glass .pt-drive :is(.pt-mid,.pt-trim) button{border:5px solid transparent;background:#0d1a3340;background-clip:padding-box;box-shadow:inset 0 0 0 1.5px var(--edge);opacity:var(--still)}
+.glass .pt-drive .pt-trim button{border-width:3px 0}
+.glass .pt-drive :is(.pt-mid,.pt-trim) button:is(:active,.on,[aria-pressed=true]){opacity:1;background:#ffce49d9;background-clip:padding-box;color:#142038;text-shadow:none}
+.glass :is(.rs-head,.pt-head,.cp-head) button{opacity:.9;color:#fff}.glass :is(.rs-head,.pt-head,.cp-head) button:active{background:#ffce49d9;background-clip:padding-box;color:#142038;text-shadow:none}
+.glass .pt-gauge{background:none;text-shadow:var(--dark)}
+.glass :is(.rs-head,.pt-head,.cp-head) .job-guide-button.job-guide-button{border:5px solid transparent!important;background:#0d1a3340!important;background-clip:padding-box!important;box-shadow:inset 0 0 0 1.5px var(--edge)!important;outline-offset:-5px}
+/* The shared screen, sideways: what to do next goes under the top row, on the left, where nothing else is. */
+@media(max-height:460px){.glass.pit-team[data-driving=true]:not([data-crew-open=true]) .pt-top{top:calc(env(safe-area-inset-top) + 60px);left:max(10px,env(safe-area-inset-left));right:auto;width:min(380px,46vw);transform:none;justify-items:start;text-align:left}
+/* Open, the three stand where they always did, and the one button steps out of their way. */
+.pit-team.glass-folds[data-driving=true][data-crew-open=true] .pt-top{left:calc(max(10px,env(safe-area-inset-left)) + 92px + var(--guide,0px))}.pit-team.glass-folds[data-driving=true][data-crew-open=true] .glass-crew{visibility:hidden}}
+/* The narrowest phones: five things in one row. */
+@media(max-width:360px){.glass :is(.rs-head,.pt-head,.cp-head){gap:2px}.glass :is(.rs-head,.pt-head,.cp-head) button{padding-inline:3px;font-size:.72rem}}
+/* Flatbed Challenge and Main Stage have a stick and levers of their own, dressed the same. */
+.glass.glass :is(.ff-stick,.ws-stick){background:radial-gradient(circle,#0d1a3312 58%,#0d1a334d 100%);border-color:transparent;box-shadow:inset 0 0 0 2px var(--edge),0 0 0 1px #07122680}
+/* Hands on the machine: the edge steps back. */
+.glass[data-awake=false] :is(.rs-head,.pt-head,.cp-head) button:not(:focus-visible){opacity:.32}
+.glass[data-driving=true] :is(.rs-head,.pt-head,.cp-head)>div{display:none}
+/* Words: a soft plate while they are new, then one quiet line. Warnings keep theirs. */
+.glass :is(.rs-status,.pt-top,.cp-status) p{background:#0d1a3399;text-shadow:var(--dark);transition:background-color var(--fade),opacity var(--fade)}
+.glass[data-driving=true][data-words=small] :is(.rs-step,.pt-step,.cp-step):not(.bad){background:#0d1a3300;font-size:.74rem;padding-block:1px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.glass[data-driving=true][data-words=small] :is(.rs-stock,.rs-note,.pt-stock,.rs-crew-board,.cp-count,.cp-note,.cp-crew-board){opacity:0;visibility:hidden;transition:opacity var(--fade),visibility 0s var(--fade)}
+.glass :is(.rs-sign,.tr-sign):not(:empty){background:#0d1a33d9}
+/* The crew: one button until it is wanted. */
+.glass-crew{display:none}.glass[data-driving=true] .glass-crew{display:block}
+.glass[data-crew-open=true] .glass-crew{background:#ffce49d9!important;background-clip:padding-box!important;color:#142038!important;text-shadow:none!important}
+.glass-folds[data-driving=true]:not([data-crew-open=true]) .pt-crew{display:none}
+/* Open, the three lie over the yellow markers, never under them. */
+.glass[data-crew-open=true] .pt-top{z-index:6}
+.glass .pt-crew .crew-bar button{background:#0d1a3399;border-color:var(--edge);text-shadow:var(--dark)}
+/* Small phones sideways: the open row needs the Crew button's own place; a tap anywhere else folds it again. */
+@media(max-height:460px) and (max-width:760px){.glass[data-crew-open=true] .glass-crew{visibility:hidden}}
+/* Sideways the one quiet line may run on over the picture instead of being cut short. */
+@media(max-height:460px){.glass[data-driving=true][data-words=small] :is(.rs-step,.pt-step,.cp-step):not(.bad){width:max-content;max-width:48vw}}
+/* On foot: the same ring to push with, wherever it stands on the picture. */
+.glass.glass .sp-stick{background:radial-gradient(circle,#0d1a3312 58%,#0d1a334d 100%);border-color:transparent;box-shadow:inset 0 0 0 2px var(--edge),0 0 0 1px #07122680}
+.glass .sp-stick b{background:#ffce4999;box-shadow:inset 0 0 0 2px #fff2c8e6,0 0 0 1px #07122680}.glass .sp-stick:active b{background:#ffce49d9}.glass .sp-stick i{text-shadow:var(--dark)}
+.glass.nye-job :is(.bw-title,.sp-info,.nye-status span,.vt-manifest){background:#0d1a3366;border-color:#ffffff40;text-shadow:var(--dark);transition:opacity var(--fade)}
+.glass.nye-job .vt-manifest[open]{background:#0e2138f2}.glass.nye-job .bw-head button,.glass.nye-job .job-guide-button.job-guide-button{background:#0d1a3366!important;border-color:var(--edge)!important;box-shadow:none!important;text-shadow:var(--dark);transition:opacity var(--fade)}
+.glass.nye-job[data-awake=false] :is(.bw-head button,.job-guide-button,.nye-status,.vt-manifest:not([open])):not(:focus-visible){opacity:.35}.glass.nye-job[data-awake=false][data-words=small] .bw-title{opacity:.55}
+.glass.nye-job .glass-crew{display:block;position:absolute;left:50%;bottom:0;transform:translateX(-50%);min-width:60px;min-height:44px;border:1.5px solid var(--edge);border-radius:11px;background:#0d1a3366;color:#fff;font-weight:800;text-shadow:var(--dark)}
+/* The smallest phones: between the stick and the red button, not on either. */
+@media(max-width:340px){.glass.nye-job .glass-crew{left:calc(50% + 18px)}}
+.glass.nye-job:not([data-crew-open=true]) .pt-crew{display:none}.glass.nye-job[data-crew-open=true] .pt-crew{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%)}
+/* The crew have the whole job: the stick does nothing then, so it goes and the row comes down, off the people at work. */
+.glass.nye-job[data-turn=whole] .bw-foot :is(.sp-stick,.sp-spray,.glass-crew){visibility:hidden}.glass.nye-job[data-turn=whole] .bw-foot .pt-crew{bottom:0}
+@media(prefers-reduced-motion:reduce){.glass{--fade:0s}}
+/* Somebody who asked their phone for more contrast gets solid controls that stay. */
+@media(prefers-contrast:more){.glass.glass :is(.ff-stick,.ws-stick,.sp-stick),.glass.tc-job[data-mode=drive] :is(.vt-head,.rv-controls) button{background:#0d1a33d9}.glass,.glass[data-glass-new=true]{--still:1}.glass :is(.pt-stick,.pt-lift){background:#0d1a33d9}.glass :is(.pt-mid,.pt-trim,.rs-head,.pt-head,.cp-head) button,.glass .pt-drive :is(.pt-mid,.pt-trim) button,.glass :is(.rs-status,.pt-top,.cp-status) p{background-color:#0d1a33e6!important}.glass[data-awake=false] :is(.rs-head,.pt-head,.cp-head) button:not(:focus-visible){opacity:1}}
+/* Toilets and Rubbish Round: at the wheel their words and buttons lie on the picture too. */
+.glass.tc-job .glass-crew,.glass.tc-job .vt-head>.glass-crew{display:none}
+.glass.tc-job[data-mode=drive]:not([data-hands=watch],[data-crew=true]) .vt-head>.glass-crew{display:block}
+.glass.tc-job[data-mode=drive]:not([data-hands=watch],[data-crew=true],[data-crew-open=true]) .rv-controls .crew-bar{display:none}
+.glass.tc-job[data-mode=drive] :is(.vt-head,.rv-controls) button{border:5px solid transparent;background:#0d1a3366;background-clip:padding-box;box-shadow:inset 0 0 0 1.5px var(--edge);color:#fff;text-shadow:var(--dark);transition:opacity var(--fade)}
+.glass.tc-job[data-mode=drive] :is(.rv-steps,.rv-jim,.rv-message,.rv-count){background:#0d1a3373;text-shadow:var(--dark)}
+.glass.tc-job[data-mode=drive][data-awake=false] .vt-head button:not(:focus-visible){opacity:.32}
+/* Flatbed Challenge. */
+.glass :is(.ff-hold-row,.ff-drive-tools,.ff-secondary) button{background:#0d1a3340;border-color:var(--edge);text-shadow:var(--dark);backdrop-filter:none}
+.glass .ff-hold-row button.is-held{background:#ffd63dd9;text-shadow:none}
+.glass .ff-gamebar{background:none}.glass .ff-gamebar .ff-icon-btn,.glass .ff-gamebar .ff-back{background:#0d1a3359;color:#fff!important;box-shadow:inset 0 0 0 1.5px var(--edge);text-shadow:var(--dark)}
+.glass .ff-game-title{text-shadow:var(--dark)}
+.glass :is(.ff-gamebar button,.ff-secondary button,.ff-timer,.ff-objective){transition:opacity var(--fade)}
+.glass[data-driving=true][data-awake=false] :is(.ff-gamebar button,.ff-secondary button,.ff-timer):not(:focus-visible){opacity:.35}
+.glass[data-driving=true][data-awake=false] .ff-objective{opacity:.55}
+.glass .ff-crew .glass-crew{pointer-events:auto;min-width:56px;min-height:44px;border-radius:11px;border:1.5px solid var(--edge);background:#0d1a3359;color:#fff;font-weight:800;text-shadow:var(--dark)}
+/* The smallest phones: open, the one button steps out of the way, as it does sideways. */
+@media(max-width:340px){.glass[data-crew-open=true] .ff-crew .glass-crew{visibility:hidden}}
+/* Main Stage: its buttons and its news stand on the site too. What is on keeps its colour, seen through; what is off is dim. */
+.glass.ws-shift :is(.ws-head-actions,.ws-camera,.ws-actions,.bc-head) button:not(:disabled),.glass.ws-shift .ws-view .ws-camera button,.glass.ws-shift .ws-actions select{background-color:#0d1a3366;border-color:var(--edge);color:#fff;text-shadow:var(--dark);box-shadow:none;transition:opacity var(--fade)}
+.glass.ws-shift .ws-head-actions [data-ws=auto]{background-color:#ffce49b3;color:#142038;text-shadow:none}.glass.ws-shift .ws-head-actions [data-ws=auto][aria-pressed=true]{background-color:#87dfb2cc;color:#142038;text-shadow:none}
+.glass.ws-shift .ws-head-actions [data-ws=helper][aria-pressed=true],.glass.ws-shift .ws-view .ws-camera [aria-pressed=true]{background-color:#2d778499}
+.glass.ws-shift .ws-actions button:disabled{background:#1a2a4280;border-color:#ffffff33;color:#c6d3e4;text-shadow:var(--dark)}
+.glass.ws-shift .ws-actions select option{background:#142038;color:#fff;text-shadow:none}
+.glass.ws-shift :is(.ws-stats,.ws-target,.ws-floor>p:not(.ws-radio)){background:#0d1a3380;text-shadow:var(--dark);transition:opacity var(--fade)}
+.glass.ws-shift[data-awake=false] :is(.ws-head-actions,.ws-camera,.bc-head) button:not(:focus-visible),.glass.ws-shift[data-awake=false] .ws-map{opacity:.35}.glass.ws-shift[data-awake=false] .ws-stats{opacity:.7}
+@media(prefers-contrast:more){.glass.ws-shift :is(.ws-head-actions,.ws-camera,.ws-actions,.bc-head) button,.glass.ws-shift .ws-actions select,.glass.ws-shift :is(.ws-stats,.ws-target,.ws-floor>p){background-color:#0d1a33e6!important;color:#fff!important}.glass.ws-shift[data-awake=false] :is(button,.ws-map,.ws-stats){opacity:1!important}}
+/* Stadium end has no ? in its top row: the words go under the buttons there as well, never across them. */
+@media(max-width:600px) and (min-height:461px){.glass.pit-team.glass-folds[data-driving=true] .pt-top{top:calc(env(safe-area-inset-top) + 62px)}.glass.pit-team.glass-folds[data-driving=true] :is(.pt-step,.pt-voice){margin-left:0;max-width:100%}}
+/* SteelShield: while the forklift is yours the blue bar goes, and its two buttons stand on the picture, over the forklift's own row. */
+.bl-shift[data-driving=true]:has(.glass) .bc-head{position:absolute;z-index:7;inset:0 0 auto;justify-content:flex-start;gap:4px;padding:calc(env(safe-area-inset-top) + 6px) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));background:none;border:0;pointer-events:none}
+.bl-shift[data-driving=true]:has(.glass) .bc-head>div{display:none}
+.bl-shift[data-driving=true]:has(.glass) .bc-head button{order:0;flex:none;min-width:44px;min-height:44px;padding:0 8px!important;pointer-events:auto;color:#fff;border:5px solid transparent!important;border-radius:15px;background:#0d1a3340!important;background-clip:padding-box!important;box-shadow:inset 0 0 0 1.5px #ffffffa6!important;text-shadow:0 0 3px #071226,0 1px 2px #071226;transition:opacity .35s}
+.bl-shift[data-driving=true]:has(.glass[data-awake=false]) .bc-head button:not(:focus-visible){opacity:.32}
+.glass.bl-wheel .pt-head{top:calc(env(safe-area-inset-top) + 52px)}.glass.glass.bl-wheel[data-driving=true] .pt-top{top:calc(env(safe-area-inset-top) + 108px)}
+@media(max-height:460px){.glass.bl-wheel .pt-head{top:calc(env(safe-area-inset-top) + 6px);padding-left:128px}.glass.glass.bl-wheel[data-driving=true] .pt-top{top:calc(env(safe-area-inset-top) + 56px)}
+.glass.glass.bl-wheel[data-driving=true][data-crew-open=true] .pt-top{left:max(10px,env(safe-area-inset-left));right:auto;width:270px;justify-items:start;text-align:left}.glass.glass.bl-wheel[data-crew-open=true] :is(.pt-step,.pt-crew){margin-left:0;width:auto;max-width:100%}}
+
+.glass.ws-shift .ws-stick i{background:#ffce4999;border-color:#fff2c8e6}.glass.ws-shift .bc-head .job-guide-button.job-guide-button{background:#0d1a3366!important;border-color:var(--edge)!important;text-shadow:var(--dark);transition:opacity var(--fade)}
+/* Toilets and Rubbish Round: the step and Jim's line have been read after a few seconds, and give the picture back until there is a new one. */
+.glass.tc-job[data-mode=drive][data-words=small] :is(.rv-steps,.rv-jim){display:none}
+/* The smallest phone: Crew stands beside the step, so the step keeps to two lines and the row keeps its height. */
+@media(max-width:340px){.glass.tc-job[data-mode=drive] .vt-head{align-items:flex-start}.glass.tc-job[data-mode=drive] .vt-head>.rv-steps{grid-template-columns:1fr;padding:0 6px;font-size:10px;line-height:1.2;letter-spacing:0}.glass.tc-job[data-mode=drive] .rv-steps i{display:none}.glass.tc-job[data-mode=drive][data-crew-open=true] .rv-jim{display:none}}
+@media(max-height:460px){.glass.tc-job[data-mode=drive][data-crew-open=true] :is(.rv-steps,.rv-jim){display:none}}
+@media(max-height:460px) and (max-width:620px){.glass.tc-job[data-mode=drive]:not([data-lever=true]) .tc-read{left:auto;right:max(10px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 60px);transform:none}}
+.glass.ws-shift .ws-head-actions [data-ws=pace]{min-width:44px}
+@media(max-width:360px){.glass.ws-shift .ws-head-actions{gap:2px}.glass.ws-shift .ws-head-actions button{padding-inline:3px!important}.glass.ws-shift .ws-head-actions [data-ws=auto]{min-width:58px}.glass.ws-shift .ws-head-actions [data-ws=helper]{max-width:58px}}

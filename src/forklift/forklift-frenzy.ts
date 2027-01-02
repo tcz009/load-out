@@ -16,6 +16,7 @@ import type {Yaw} from '../game/types';
 import {Banksman,TALL,type Work} from './flatbed-banksman';
 import {atGate,GATE_TURN,GateMan} from './gate-man';
 import {CREW_ROW,CrewTurn} from '../plant/crew-turn';
+import {GlassControls} from '../plant/glass-controls';
 import {signWord} from '../plant/banksman';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewCast} from '../render/crew-cast';
@@ -228,6 +229,7 @@ export class ForkliftFrenzy {
   private skipper: SkipEnding | null = null;
   /** Who has the forklift: the player, or the crew for one move or all of it. */
   private readonly turn = new CrewTurn();
+  private readonly glass: GlassControls;
   private hands: Loader | null = null;
   private tries = 0;
   /** Seconds the player has had it, for a shift against the clock. */
@@ -370,6 +372,7 @@ export class ForkliftFrenzy {
     host.appendChild(this.root);
     this.canvas = this.root.querySelector<HTMLCanvasElement>('.ff-canvas')!;
     this.ui = this.root.querySelector<HTMLDivElement>('.ff-ui')!;
+    this.glass=new GlassControls(this.ui,{words:[]},this.localEvents.signal);
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });siteLit(this.renderer,'outdoors',{hour:()=>this.level?.environment==='night_floodlights'?1:0});keepPicture(this.renderer);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.shadowMap.enabled = true;
@@ -1072,7 +1075,7 @@ export class ForkliftFrenzy {
     this.buildLevelWorld();
     for (const truck of this.trucks) truck.rig.setDropsideOpen(true);
     this.root.dataset.mode = 'play';
-    this.ui.innerHTML = this.gameUiHtml();this.updateDriveUi();
+    this.ui.innerHTML = this.gameUiHtml();this.glass.place(this.ui.querySelector('.ff-crew .pt-crew')!);this.updateDriveUi();
     this.camPos.set(
       this.fork.x - Math.sin(this.fork.heading) * 7,
       5.2,
@@ -1455,7 +1458,7 @@ export class ForkliftFrenzy {
     this.ui.toggleAttribute('data-watch', this.handsOffNow);
     this.ui.dataset.phase = this.finishing ? this.sendOff?.stage ?? '' : this.mode;
     text('ff-prompt', this.promptText());
-    this.turn.draw(this.ui);
+    this.turn.draw(this.ui);this.ui.dataset.driving=String(this.mode==='play'&&!this.finishing);
     const word = signWord(this.banksman?.sign ?? null), sign = document.getElementById('ff-sign');
     if (sign && sign.dataset.said !== word) { sign.dataset.said = word; sign.innerHTML = word; }
     text('ff-primary', this.carry ? (this.carriedTargetTruck >= 0 ? 'SET DOWN' : 'PUT DOWN HERE') : 'PICK UP');

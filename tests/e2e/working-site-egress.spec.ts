@@ -19,7 +19,7 @@ test('Main Mojo guests use signed OUT and walk beyond the outer field before cle
  await expect.poll(async()=>Number(await s.getAttribute('data-show-elapsed')),{timeout:300000}).toBeGreaterThanOrEqual(FESTIVAL_ADMISSION_SECS);
  await expect(s).toHaveAttribute('data-public-count',String(FESTIVAL_GUESTS));
  await expect(s).toHaveAttribute('data-public-pit',String(FESTIVAL_PIT_GUESTS));await expect(s).toHaveAttribute('data-public-general',String(FESTIVAL_GENERAL_GUESTS));
- await action('crewcam').click();await page.waitForTimeout(900);await page.screenshot({path:info.outputPath('pit-and-outer-general-viewing.png')});
+ await pickView(s,'crewcam');await page.waitForTimeout(900);await page.screenshot({path:info.outputPath('pit-and-outer-general-viewing.png')});
  // Capture actual frame telemetry in the page, before starting egress.
  // Remote polling and screenshots can take many seconds in software-rendered
  // CI; these short-lived positions legitimately vanish after everyone leaves.

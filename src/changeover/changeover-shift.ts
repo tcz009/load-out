@@ -6,6 +6,7 @@ import {ChapterVoice} from '../game/chapter-voice';
 import {ShowFx} from '../fx/show-fx';
 import {fxQuality} from '../fx/fx-core';
 import {DriveControls,NEW_SHOT,placeSoundPanel} from '../plant/drive-controls';
+import {GlassControls,PIT_GLASS} from '../plant/glass-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {at,wrapAngle,type Solid} from '../plant/forklift-motion';
 import {StagePointer,onFoot} from './changeover-way';
@@ -70,7 +71,7 @@ export class ChangeoverShift{
   this.stock=new Stock(art);this.venue=new ChangeVenue(this.scene,this.stock);this.props=new ChangeProps(this.scene,this.stock);this.cast=new ChangeCast(this.scene,this.stock,audio,models);for(const who of ['manager','front'] as const)void loadCrewSkin(WHO[who]).then(m=>{if(this.dead)return;this.cast.join(who,m);if(m)void this.renderer.compileAsync(this.scene,this.camera);});this.fx=new ShowFx(CHANGE_SHOW,this.reduced,fxQuality());this.scene.add(this.fx.group);this.fx.lightPeople(this.venue.crowd.group);
   const glow=()=>new T.MeshBasicMaterial({color:0xffce49,transparent:true,opacity:.9,depthWrite:false,toneMapped:false});this.rings=new T.InstancedMesh(new T.RingGeometry(.84,1,40).rotateX(-Math.PI/2),glow(),12);this.arrows=new T.InstancedMesh(new T.ConeGeometry(.09,.17,4).rotateX(Math.PI),glow(),12);this.ghost=new T.Mesh(new T.RingGeometry(.9,1,40).rotateX(-Math.PI/2),glow());for(const m of [this.rings,this.arrows,this.ghost]){m.frustumCulled=false;m.renderOrder=6;this.scene.add(m);}
   host.append(this.root);const signal=this.abort.signal;this.quality=new JobQuality('band-changeover',this.renderer,this.scene,1.5,()=>this.resize());
-  this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:(k,v)=>this.press(k,v),escape:()=>this.press(this.soundOpen?'sound':this.atBox?'box':'exit',''),leaving:()=>this.keep()});
+  new GlassControls(this.root,PIT_GLASS,signal);this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:(k,v)=>this.press(k,v),escape:()=>this.press(this.soundOpen?'sound':this.atBox?'box':'exit',''),leaving:()=>this.keep()});
   // A short tap on the picture touches the real thing there; a drag still looks round, and under the left thumb still walks.
   this.root.addEventListener('pointerdown',e=>{const t=e.target as HTMLElement;if((t===this.renderer.domElement||t.classList.contains('pt-zone'))&&!(e.pointerType==='mouse'&&e.button))this.taps.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now(),still:this.taps.size===0});},{signal});
   window.addEventListener('pointermove',e=>{const t=this.taps.get(e.pointerId);if(t&&Math.hypot(e.clientX-t.x,e.clientY-t.y)>11)t.still=false;},{signal});
