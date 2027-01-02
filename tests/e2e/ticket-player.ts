@@ -7,7 +7,7 @@ import {CASES,FORK_COURSES,HOME,LIFT_COURSES,LIFT_HOME,coneSolid,forkSteps,hallS
 import {TELE_COURSES,teleShift} from '../../src/plant/tele-ticket-plan';
 import {TeleAssist} from '../../src/telehandler/tele-assist';
 import {teleHands} from './telehandler-player';
-import {driveCherry,driveHeight} from './yard-players';
+import {driveCherry,driveHeight,driveCrane} from './yard-players';
 import type {Stage} from '../../src/plant/training';
 import {ScissorAssist} from '../../src/scissor/scissor-assist';
 import {LIFT,ScissorMotion,liftRect} from '../../src/scissor/scissor-motion';
@@ -24,7 +24,7 @@ export async function startTicket(page:Page,machine:Driven,stage:Stage){
 }
 export async function driveTicket(page:Page,machine:Driven,stage:Stage,on:On='mixed',tell:Tell=quiet){
  await page.locator(RUN+' [data-tr=start]').click();await expect(page.locator(RUN)).toHaveAttribute('data-phase','run');
- await ({forklift:driveFork,scissor:driveLift,telehandler:driveTele,height:driveHeight,cherry:driveCherry}[machine](page,stage,on,tell));
+ await ({forklift:driveFork,scissor:driveLift,telehandler:driveTele,crane:driveCrane,height:driveHeight,cherry:driveCherry}[machine](page,stage,on,tell));
  await expect(page.locator(RUN)).toHaveAttribute('data-phase','done');await tell('done');await expect(page.locator(RUN)).toHaveAttribute('data-card','done',{timeout:60_000});
 }
 async function driveFork(page:Page,stage:Stage,on:On,tell:Tell){

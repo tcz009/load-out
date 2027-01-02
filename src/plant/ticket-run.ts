@@ -26,7 +26,7 @@ export type TicketHost={
  next(stage:Stage):void;leave():void;
 };
 const STAGE_NAME:Record<Stage,string>={practice:'PRACTICE',assessment:'ASSESSMENT',contract:'ADVANCED SHIFT'},WON:Record<Stage,string>={practice:'Assessment unlocked',assessment:'Ticket earned',contract:'Advanced shift done'};
-const NAMES:Record<Driven,string>={forklift:'forklift',scissor:'scissor lift',telehandler:'telehandler',cherry:'cherry picker',height:'mobile tower'};
+const NAMES:Record<Driven,string>={forklift:'forklift',scissor:'scissor lift',telehandler:'telehandler',cherry:'cherry picker',height:'mobile tower',crane:'crane'};
 const NOT_REAL='<p class="tr-warning">Not a real operator qualification.</p>';
 const clock=(s:number)=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 /** One model on its feet, middle at nought, welded so that many can be drawn. */

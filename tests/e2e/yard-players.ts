@@ -1,5 +1,6 @@
 import type {Page} from '@playwright/test';
 import {CHERRY_COURSES} from '../../src/plant/cherry-ticket-plan';
+import {craneMove,newCraneJob,type CranePart} from '../../src/plant/crane-job';
 import {HeightCrew,newHeightJob,type HeightPart} from '../../src/plant/height-job';
 import {coneSolid} from '../../src/plant/ticket-plan';
 import type {Stage} from '../../src/plant/training';
@@ -29,5 +30,13 @@ export async function driveHeight(page:Page,stage:Stage,on:On,tell:Tell){
   const same=d.tower+d.way+d.round+d.work;if(was!==same){was=same;since=Date.now();}else if(Date.now()-since>30_000)throw new Error('Stuck: '+JSON.stringify(d));
   await say(d.part);if(d.part==='climb'&&Number(d.way)>.5)await say('rungs');const now=Number(d.clock),o=brain.next(clock<0?.03:Math.max(.005,Math.min(.3,now-clock)),j,1e9);clock=now;if(o.lost)throw new Error('No way: '+JSON.stringify(d));
   await hold(o.input.hold);await hands.push(o.input.steer,o.input.throttle);await hands.lever(2,'.pt-lift:not(.pt-reach)','r','f',o.input.climb);await sleep(page);
+ }}finally{await hold(false).catch(()=>{});await hands.letGo();}
+}
+export async function driveCrane(page:Page,stage:Stage,on:On,tell:Tell){
+ const j=newCraneJob(stage),m=j.m,hands=await teleHands(page,RUN,on==='touch'),hold=await grip(page,on==='touch'),say=once(tell);let was='',since=Date.now();
+ try{for(;;){
+  const d=await read(page);if(d.phase!=='run')return;const [slew,r,h,vs,vr,vh,sx,sz]=d.crane.split(',').map(Number),[x,y,z,yaw]=d.load.split(',').map(Number);Object.assign(m.pose,{slew,r,h,vs,vr,vh,sx,sz});Object.assign(m.load,{x,y,z,yaw});m.hooked=d.hooked==='true';m.flying=d.flying==='true';j.part=d.part as CranePart;
+  const same=d.crane+d.load+d.legs+d.proof;if(was!==same){was=same;since=Date.now();}else if(Date.now()-since>30_000)throw new Error('Stuck: '+JSON.stringify(d));
+  await say(d.part);if(d.sign)await say('sign-'+d.sign);const o=craneMove(j);await hold(o.hold);await hands.push(o.input.swing,o.input.out);await hands.lever(2,'.pt-lift:not(.pt-reach)','r','f',o.input.hoist);await sleep(page);
  }}finally{await hold(false).catch(()=>{});await hands.letGo();}
 }

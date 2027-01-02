@@ -7,7 +7,7 @@ import type {Spot} from '../scissor/scissor-motion';
  * they are asked, and what counts as an error. Pure data and arithmetic. The
  * ticket ids, stages, error limits and saves all stay in training.ts.
  * Game fun, not training. */
-export const DRIVEN=['forklift','scissor','telehandler','cherry','height'] as const satisfies readonly TicketId[];
+export const DRIVEN=['forklift','scissor','telehandler','cherry','height','crane'] as const satisfies readonly TicketId[];
 export type Driven=typeof DRIVEN[number];
 export const isDriven=(id:TicketId):id is Driven=>(DRIVEN as readonly TicketId[]).includes(id);
 /** Everything here that is ours until Tommy says so. */
@@ -144,6 +144,10 @@ export class Steady{
 }
 // ---- What the player is told before they start ----------------------------------
 export const BRIEFS:Record<Driven,Record<Stage,string>>={
+ crane:{
+  practice:'Put the legs down, hook the truss up and lift it a little. Once it hangs still, swing it round and set it on the mark. Nothing here can fail you.',
+  assessment:'Over and round what is in the way, and on to a smaller mark. Three errors and you go again.',
+  contract:'Up on to a deck this time, with less room. Three errors and you go again.'},
  height:{
   practice:'Push the tower under the lamp, put all four brakes on, climb up and do the lamp up. Then down, brakes off, and push it back. Nothing here can fail you.',
   assessment:'Cones to get through and the crew walking across. Nobody is on it while it moves. Three errors and you go again.',
