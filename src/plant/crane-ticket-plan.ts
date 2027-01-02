@@ -24,7 +24,7 @@ export const CRANE_COURSES:Record<Stage,CraneCourse>={
  // The other way round, and something taller to go over.
  assessment:course([-58,6.6],[-124,5.9],0,[['cases',-90,5.4],['cases',-93,6.9]],2.7,-124),
  // Up on to a deck, past two stacks.
- contract:course([54,6.1],[126,6.4],1.1,[['cases',80,5.4],['cases',83,6.9],['barrier',99,6.2]],2.7,126),
+ contract:course([58,6.1],[126,6.4],1.1,[['cases',80,5.4],['cases',83,6.9],['barrier',99,6.2]],2.7,126),
 };
 const BARRIER={hx:1.15,hz:.12,h:1.1} as const;
 /** Everything that stands still, at the size it is drawn. The crane's own cab and deck are in it too: the load must not go through them. */
