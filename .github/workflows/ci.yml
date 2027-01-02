@@ -29,7 +29,7 @@ on:
       parts:
         description: "Tier picked: how the files are shared out, as a list"
         required: false
-        default: '["1/1"]'
+        default: ""
       units:
         description: "Tier picked: also run every unit test (yes or no)"
         required: false
@@ -219,10 +219,10 @@ jobs:
       fail-fast: false
       matrix:
         project: [iphone-chromium, iphone-webkit]
-        part: ${{ fromJSON(inputs.parts || '["1/1"]') }}
+        part: ${{ fromJSON(inputs.parts || format('["{0}"]', inputs.specs)) }}
     env:
       PLAYWRIGHT_PREBUILT: "1"
-      SPECS: ${{ inputs.specs }}
+      SPECS: ${{ matrix.part }}
       MATCH: ${{ inputs.match }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -247,7 +247,7 @@ jobs:
         shell: bash
         run: |
           files=(); for s in $SPECS; do files+=("tests/e2e/$s"); done
-          npm run test:e2e -- --project "${{ matrix.project }}" --shard "${{ matrix.part }}" -g "$MATCH" --pass-with-no-tests "${files[@]}"
+          npm run test:e2e -- --project "${{ matrix.project }}" -g "$MATCH" "${files[@]}"
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -272,11 +272,11 @@ jobs:
       fail-fast: false
       matrix:
         project: [iphone-chromium, iphone-webkit]
-        part: ${{ fromJSON(inputs.parts || '["1/1"]') }}
+        part: ${{ fromJSON(inputs.parts || format('["{0}"]', inputs.specs)) }}
     env:
       PLAYWRIGHT_PREBUILT: "1"
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
-      SPECS: ${{ inputs.specs }}
+      SPECS: ${{ matrix.part }}
       MATCH: ${{ inputs.match }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -303,7 +303,7 @@ jobs:
             npm run -s test:e2e -- --list "$file" > /dev/null || { echo "::error::$file holds no browser tests"; exit 1; }
           done
           npm run -s test:e2e -- --list -g "$MATCH" "${files[@]}" > /dev/null || { echo "::error::No browser test matches: $MATCH"; exit 1; }
-          npm run test:e2e -- --project "${{ matrix.project }}" --shard "${{ matrix.part }}" -g "$MATCH" --pass-with-no-tests "${files[@]}"
+          npm run test:e2e -- --project "${{ matrix.project }}" -g "$MATCH" "${files[@]}"
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
