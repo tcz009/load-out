@@ -44,6 +44,8 @@ export class Thumbs{
  async drag(dx:number,dy:number,cx:number,cy:number){const n=6,p=(i:number)=>({x:cx-dx/2+dx*i/n,y:cy-dy/2+dy*i/n});if(this.touch){for(let i=0;i<=n;i++)await this.finger(5,p(i));await this.finger(5,null);return;}const a=p(0);await this.page.mouse.move(a.x,a.y);await this.page.mouse.down();for(let i=1;i<=n;i++){const q=p(i);await this.moves.send(()=>this.page.mouse.move(q.x,q.y));}await this.moves.rest();await this.page.mouse.up();}
  async letGo(){for(const id of [...this.down.keys()])await this.finger(id,null);await this.moves.rest();await this.drop();for(const k of [...this.keys])await this.key(k,false);}
 }
+/** The smallest push the stick and the lever here answer to: under .02 is hands off. */
+const LEAST=.03;
 /** The cherry picker ticket: one lamp, its own box to go home to, and cones. */
 export type OneLamp={shift:ShiftPlan;home:Spot;cones:readonly Solid[]};
 /** Plays the shift that is open, start to finish, the way a person does. It
@@ -83,6 +85,8 @@ export async function playShift(page:Page,o:{touch?:boolean;on?:(beat:Beat,lamp:
   // Tired of shuffling is not the same as no way: only a fresh look from here that finds none is a fault.
   if(out.lost){brain=new BoomAssist(2.5);out=brain.next(0,m,todo);while(out.thinking)out=brain.next(0,m,todo);}if(out.lost)throw new Error('No way: '+JSON.stringify(s));
   const i=out.input,high=s.up==='true',ease=high?Math.max(.12,Math.min(1,.15/lag)):Math.max(.35,Math.min(1,.4/lag));let a=high?i.sway*ease:i.steer,f=(high?i.push:i.throttle)*ease,l=i.lift*(lamp?ease:1);
+  // But never so gently that the stick does not feel it, or the last few centimetres are never made.
+  if(high){const n=Math.hypot(i.sway,i.push),e=Math.hypot(a,f);if(n>.02&&e<LEAST){a*=LEAST/e;f*=LEAST/e;}if(Math.abs(i.lift)>.02&&Math.abs(l)<LEAST)l=Math.sign(i.lift)*LEAST;}
   // What is seen late is done gently; and one mouse does the bigger of the two moves first.
   if(high&&!o.touch&&hands.slow&&Math.abs(l)>.02&&Math.hypot(a,f)>.02){if(Math.abs(l)>=Math.hypot(a,f))a=f=0;else l=0;}// Each touch waits for a picture, so all fingers of one look go off together.
   if(o.touch)await Promise.all([hands.lift(l),hands.reach(i.reach),hands.stick(a,f)]);else{await hands.lift(l);await hands.reach(i.reach);await hands.stick(a,f);}

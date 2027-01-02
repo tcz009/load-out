@@ -47,13 +47,17 @@ test('the forklift stick means the same from start to finish, in every view, for
  test.setTimeout(300_000);await page.setViewportSize({width:390,height:844});await page.addInitScript(()=>localStorage.setItem('loadout.crew-speed.v1','3'));await open(page,{forklift:{practice:done,assessment:done}});await startTicket(page,'forklift','contract');const r=run(page);
  // The crew pick the tall load up. It is the one nobody can see past, so it is driven backwards.
  await r.locator('[data-tr=start]').click();await r.locator('[data-pt=crew-next]').click();await expect(r).toHaveAttribute('data-part','out',{timeout:90_000});await expect(r).toHaveAttribute('data-assist','false',{timeout:30_000});
- const now=()=>r.evaluate(e=>{const d=(e as HTMLElement).dataset;return {steer:Number(d.fork!.split(',')[5]),speed:Number(d.fork!.split(',')[4]),facing:Math.abs(Number(d.facing)),view:d.view};});
+ const now=()=>r.evaluate(e=>{const d=(e as HTMLElement).dataset;return {z:Number(d.fork!.split(',')[1]),steer:Number(d.fork!.split(',')[5]),speed:Number(d.fork!.split(',')[4]),facing:Math.abs(Number(d.facing)),view:d.view};});
  // On Creep, or a slow browser is across the yard and into the cones before it has looked.
  await r.locator('[data-pt=creep]').click();
+ /* as far back as it goes with room to spare */const BEHIND=-3.2,home=(await now()).z,quick={intervals:[50]};let from=home;
  for(const view of ['chase','cab','forks','top'])for(const go of ['s','w']){
-  await expect(r).toHaveAttribute('data-view',view);await page.keyboard.down(go);await expect.poll(async()=>(await now()).speed*(go==='s'?-1:1),{message:view+' '+go+' moves'}).toBeGreaterThan(.1);await expect(r).toHaveAttribute('data-phase','run');
+  if(go==='s')from=(await now()).z;
+  await expect(r).toHaveAttribute('data-view',view);await page.keyboard.down(go);await expect.poll(async()=>(await now()).speed*(go==='s'?-1:1),{message:view+' '+go+' moves',...quick}).toBeGreaterThan(.1);await expect(r).toHaveAttribute('data-phase','run');
   // Let go of the wheel and take it again, which is when it used to change over.
-  for(const [key,side] of [['d',1],['a',-1]] as const){await page.keyboard.down(key);await expect.poll(async()=>(await now()).steer*side,{message:view+' '+go+' '+key}).toBeGreaterThan(.1);await page.keyboard.up(key);await page.waitForTimeout(250);}
-  if(view==='chase')expect((await now()).facing).toBeLessThan(1);await page.keyboard.up(go);if(go==='w')await r.locator('[data-pt=view]').click();
+  for(const [key,side] of [['d',1],['a',-1]] as const){await page.keyboard.down(key);await expect.poll(async()=>(await now()).steer*side,{message:view+' '+go+' '+key,...quick}).toBeGreaterThan(.1);await page.keyboard.up(key);await page.waitForTimeout(250);}
+  if(view==='chase')expect((await now()).facing).toBeLessThan(1);
+  // Forwards is quicker than backwards and there is a fence in front, so it backs up far enough to come forward again however slow the browser is.
+  if(go==='s'){const back=Math.max(BEHIND,home-1.35*(from-(await now()).z)-.3);await expect.poll(async()=>(await now()).z,{message:view+' room to come forward',timeout:60_000,...quick}).toBeLessThan(back);}await page.keyboard.up(go);if(go==='w')await r.locator('[data-pt=view]').click();
  }
 });
