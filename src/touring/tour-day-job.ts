@@ -71,13 +71,13 @@ export class TourDayJob {
   this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{throws:true,only:s=>s===this.world,hour:()=>this.terrain?.dusk??0});keepPicture(this.renderer);this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.1;this.renderer.domElement.setAttribute('aria-label','3D festival stage and actual loading bay');this.view.prepend(this.renderer.domElement);
   this.control=new OrbitControls(this.camera,this.renderer.domElement);this.control.enableDamping=true;this.control.maxPolarAngle=Math.PI*.49;this.control.minDistance=4;this.control.maxDistance=100;this.control.addEventListener('change',()=>this.dirty=true);this.control.addEventListener('start',()=>{this.viewBefore=null;});
   const spec={...seedVenue(197993,'field'),tasks:[]};this.terrain=new VenueScene(spec,true);this.world.add(this.models.group);
-  this.observer=watchView(this.view,()=>this.resize(),()=>{frameTo(this.camera,this.view);this.dirty=true;});this.resize();this.focus('wide');
+  this.observer=watchView(this.view,()=>this.resize(),()=>{frameTo(this.camera,this.view,1);this.dirty=true;});this.resize();this.focus('wide');
   // Do not draw an empty terrain or half-built kit while startup is in flight.
   void this.initialise();
  }
  private get(name:string){return this.root.querySelector<HTMLElement>('[data-tour="'+name+'"]')!;}
  private button(name:string){return this.get(name) as HTMLButtonElement;}
- private resize(){const w=Math.max(1,this.view.clientWidth),h=Math.max(1,this.view.clientHeight);this.tea?.resize(w,h);frameTo(this.camera,this.view);this.renderer.setSize(w,h,false);this.dirty=true;}
+ private resize(){const w=Math.max(1,this.view.clientWidth),h=Math.max(1,this.view.clientHeight);this.tea?.resize(w,h);frameTo(this.camera,this.view,1);this.renderer.setSize(w,h,false);this.dirty=true;}
  private async initialise(){
   try{await this.terrain.init(this.world,this.renderer,()=>this.active);if(!this.active)return;await afterSceneShell();if(!this.active)return;await this.sync();if(!this.active)return;await afterSceneShell();if(!this.active)return;
    this.jim=new SiteJim(this.world,{...JIM,kit:this.options.crewKit,reducedMotion:this.options.reducedMotion===true||this.reduced,voice:()=>this.audio.getVoicePlaybackState()});

@@ -59,7 +59,7 @@ export class DroneScene{
       #include <colorspace_fragment>
     }`
   });this.points=new T.Points(geo,pointMaterial);this.points.frustumCulled=false;this.show.add(this.points);
-  this.ro=watchView(host,()=>this.resize(),()=>{frameTo(this.camera,host);this.dirty=true;});this.resize();this.focus('crew');this.raf=requestAnimationFrame(()=>this.loop());
+  this.ro=watchView(host,()=>this.resize(),()=>{this.aim();this.dirty=true;});this.resize();this.focus('crew');this.raf=requestAnimationFrame(()=>this.loop());
   void this.loadCases();
  }
  private buildWork(){
@@ -120,8 +120,9 @@ export class DroneScene{
   const festoon=new T.MeshBasicMaterial({color:0xffd38b});for(let i=0;i<22;i++){for(const x of [-10.3,10.3])box(this.show,festoon,.09,.10,.09,x,.95,-4+i*.63);}
   const starG=new T.BufferGeometry(),stars=new Float32Array(180*3);for(let i=0;i<180;i++){stars[i*3]=Math.sin(i*91.31)*42;stars[i*3+1]=7+(Math.sin(i*67.2)+1)*18;stars[i*3+2]=-30-(i%10);}starG.setAttribute('position',new T.BufferAttribute(stars,3));this.show.add(new T.Points(starG,new T.PointsMaterial({color:0x6782a8,size:.07,transparent:true,opacity:.55})));
  }
- private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.renderer.setSize(w,h,false);frameTo(this.camera,this.host);(this.points.material as T.ShaderMaterial).uniforms.pointSize!.value=(this.city?.55:1)*Math.max(7,Math.min(15,Math.min(w,h)*.031))*this.renderer.getPixelRatio();this.dirty=true;}
- focus(view:DroneView){this.view=view;const city=this.city;this.venue.crew.visible=city&&view==='crew';this.venue.show.visible=city&&view==='show';this.gate.visible=!city;for(const l of this.lamps)l.visible=!city;this.world.fog=city&&view==='crew'?this.fog:null;this.camera.fov=city?CITY_CAMERA[view].fov:46;this.camera.updateProjectionMatrix();
+ private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.renderer.setSize(w,h,false);this.aim();(this.points.material as T.ShaderMaterial).uniforms.pointSize!.value=(this.city?.55:1)*Math.max(7,Math.min(15,Math.min(w,h)*.031))*this.renderer.getPixelRatio();this.dirty=true;}
+ private aim(){frameTo(this.camera,this.host,this.view==='crew'?1.1:.85);}
+ focus(view:DroneView){this.view=view;this.aim();const city=this.city;this.venue.crew.visible=city&&view==='crew';this.venue.show.visible=city&&view==='show';this.gate.visible=!city;for(const l of this.lamps)l.visible=!city;this.world.fog=city&&view==='crew'?this.fog:null;this.camera.fov=city?CITY_CAMERA[view].fov:46;this.camera.updateProjectionMatrix();
   this.work.visible=view==='crew';this.show.visible=view==='show';this.host.dataset.view=view;this.world.background=view==='show'?this.night:this.day;this.sun.intensity=view==='show'?1.05:2.6;this.hemi.intensity=view==='show'?1.22:1.6;this.renderer.shadowMap.enabled=view==='crew';
   if(view==='show'){this.camera.position.set(0,8,31.5);this.orbit.target.set(0,10.5,-9);this.orbit.maxPolarAngle=Math.PI*.57;}else{this.camera.position.set(16,13,18);this.orbit.target.set(-1,0,0);this.orbit.maxPolarAngle=Math.PI*.49;}
   if(city){const c=CITY_CAMERA[view];this.camera.position.set(...c.at);this.orbit.target.set(...c.look);if(view==='crew'){this.world.background=this.sky;this.sun.intensity=1.75;this.hemi.intensity=.95;}else this.hemi.intensity=.95;}

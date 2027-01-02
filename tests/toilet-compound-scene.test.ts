@@ -17,7 +17,7 @@ import {DEEP,HALF,SHIFTS} from '../src/toilets/toilet-plan';
 import {COMPLETE,finishTask,initialToilets,setDown,startShift,type ToiletState} from '../src/toilets/toilet-state';
 import {homeFor,trip} from '../src/toilets/toilet-run';
 import {ToiletScene} from '../src/toilets/toilet-scene';
-beforeAll(()=>{const el=()=>({className:'',textContent:'',style:{},dataset:{},clientWidth:390,clientHeight:500,classList:{add(){},remove(){}},setAttribute(){},prepend(){},append(){},remove(){}});Object.assign(globalThis,{document:{hidden:false,createElement:el},window:globalThis,devicePixelRatio:1,ResizeObserver:class{observe(){}disconnect(){}},matchMedia:()=>({matches:false}),requestAnimationFrame:()=>0,cancelAnimationFrame(){}});});
+beforeAll(()=>{const el=()=>({className:'',textContent:'',style:{},dataset:{},clientWidth:390,clientHeight:500,classList:{add(){},remove(){}},setAttribute(){},prepend(){},append(){},remove(){},addEventListener(){},removeEventListener(){}});Object.assign(globalThis,{document:{hidden:false,createElement:el},window:globalThis,devicePixelRatio:1,ResizeObserver:class{observe(){}disconnect(){}},matchMedia:()=>({matches:false}),requestAnimationFrame:()=>0,cancelAnimationFrame(){}});});
 const turn=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 type Load={id:string;from:number;near:number;/** late to their place, in seconds of the last bit */late:number;hidden:number;close:number;/** sides they looked down on the last bit */sides:number[];signs:string[];halt:string;metres:number;reversed:number;down:number};
 type Seen={signs:Record<string,number>;loads:Load[]};

@@ -41,7 +41,7 @@ const faults=(s:Locator)=>s.evaluate(root=>{
  return [...new Set(out)];
 });
 export const look=(...names:string[])=>{for(const job of JOBS.filter(j=>names.includes(j.name)))test('the picture is the whole screen in '+job.name,async({page},info)=>{
- test.setTimeout(600000);const bad:string[]=[],errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});
+ test.setTimeout(600000);const bad:string[]=[],errors:string[]=[];/* Safari's engine says this when a phone is turned; it says nothing is wrong. */page.on('pageerror',e=>{if(!/ResizeObserver loop/.test(e.message))errors.push(e.message);});await page.emulateMedia({reducedMotion:'reduce'});
  for(const m of job.moments){
   await page.setViewportSize({width:390,height:844});await boot(page,{folded:true});await page.evaluate(all=>{for(const [k,v] of all)localStorage.setItem(k,JSON.stringify(v));},m.save??[]);await openWorkshopJob(page,job.open);
   const s=page.locator(job.root).first();await expect(s).toBeVisible(LONG);await expect(job.ready.startsWith('.')?page.locator(job.ready):page.locator(job.root+job.ready)).toBeVisible(LONG);await m.go?.(s,page);

@@ -12,7 +12,7 @@ export class PanelGlass{
  private readonly more=document.createElement('button');private readonly view:HTMLElement;private readonly panel:HTMLElement;private readonly head:HTMLElement;private box?:Box;private raf=0;private ease=0;
  constructor(private readonly root:HTMLElement,private readonly parts:PanelParts,signal:AbortSignal){
   const d=root.dataset,find=(s:string)=>root.querySelector<HTMLElement>(s)!;this.view=find('.vt-view');this.panel=find('.vt-panel');this.head=find('.vt-head');
-  for(const e of this.panel.children)(e as HTMLElement).dataset.glass=e.matches(parts.play)?'play':e.matches(parts.words)?'words':parts.notes&&e.matches(parts.notes)?'note':e.matches('.pt-crew')?'crew':'more';
+  for(const e of this.panel.children)(e as HTMLElement).dataset.glass=e.matches('.vt-views')?'row':e.matches(parts.play)?'play':e.matches(parts.words)?'words':parts.notes&&e.matches(parts.notes)?'note':e.matches('.pt-crew')?'crew':'more';
   root.classList.add('glass-panel');new GlassControls(root,{head:'.vt-head',solo:!parts.crew,words:parts.words.split(',').map(s=>'.vt-panel>'+s)},signal);
   Object.assign(this.more,{type:'button',className:'glass-more',textContent:'Details'});this.more.setAttribute('aria-label','Job details');(root.querySelector('.glass-crew')??this.head.firstElementChild!).after(this.more);
   this.more.addEventListener('click',()=>this.sheet(d.sheet!=='true'),{signal});this.view.addEventListener('pointerdown',()=>this.sheet(false),{signal});
@@ -20,7 +20,7 @@ export class PanelGlass{
   this.sheet(false);
   const look=()=>{const live=String(parts.live(d));if(d.live!==live){d.live=live;this.sheet(live==='true'&&!!parts.brief);this.settle(true);}},soon=()=>this.settle();
   const state=new MutationObserver(()=>{look();soon();});state.observe(root,{attributes:true,attributeFilter:['class','data-phase','data-stage','data-mode','data-hands','data-crew','data-turn','data-crew-open','data-ready','data-finished','data-running','data-show-phase','data-film-active','data-story-phase','data-tea','data-sheet']});
-  const size=new ResizeObserver(soon),inside=new MutationObserver(soon);size.observe(root);size.observe(this.head);for(const e of this.panel.querySelectorAll<HTMLElement>(':scope>[data-glass=play]')){size.observe(e);inside.observe(e,{childList:true,attributes:true,attributeFilter:['hidden','data-kind']});}
+  const size=new ResizeObserver(soon),inside=new MutationObserver(soon);size.observe(root);size.observe(this.head);for(const e of this.panel.querySelectorAll<HTMLElement>(':scope>:is([data-glass=play],[data-glass=note])')){size.observe(e);inside.observe(e,{childList:true,attributes:true,attributeFilter:['hidden','data-kind']});}
   signal.addEventListener('abort',()=>{state.disconnect();inside.disconnect();size.disconnect();cancelAnimationFrame(this.raf);cancelAnimationFrame(this.ease);});look();
  }
  private sheet(on:boolean){const d=this.root.dataset;if(d.sheet===String(on))return;d.sheet=String(on);this.more.setAttribute('aria-expanded',String(on));if(!on)this.panel.scrollTop=0;}
@@ -35,7 +35,7 @@ export class PanelGlass{
   const row=root.querySelector('.drone-views,.pontoon-views,.stadium-views,.tour-cameras,.vt-views,.ce-tools,.rv-look'),rr=row&&seen(row),top=Math.max(bottom,rr?rr.bottom:0)+4;put('--under',top);
   if(d.sheet==='true')return;
   // Upright the controls stand along the bottom; sideways down the right, with the stick on the left.
-  const wide=W>H,pads=[...this.panel.querySelectorAll(':scope>[data-glass=play],.sp-stick')].map(e=>({stick:e.matches('.sp-stick'),r:seen(e)})).filter(p=>p.r);let x=0,x1=W,y1=H;
+  const wide=W>H,pads=[...this.panel.querySelectorAll(':scope>:is([data-glass=play],[data-glass=note]),.sp-stick')].map(e=>({stick:e.matches('.sp-stick'),r:seen(e)})).filter(p=>p.r);let x=0,x1=W,y1=H;
   for(const {stick,r} of pads)if(!wide)y1=Math.min(y1,r!.y-4);else if(stick)x=Math.max(x,r!.right+4);else x1=Math.min(x1,r!.x-4);
   this.go([x,top,Math.max(120,x1-x),Math.max(90,y1-top)].map(Math.round) as Box);
  }
