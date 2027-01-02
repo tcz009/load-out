@@ -8,7 +8,7 @@ import {CARS,type CarKind} from '../src/site-service/car-park-data';import {HAND
 import {CarParkShift} from '../src/site-service/car-park-shift';import {RedCanShift} from '../src/site-service/red-can-shift';import {SignalRoundShift} from '../src/site-service/signal-round-shift';import {SortCageRoundShift} from '../src/site-service/sort-cage-round-shift';import {WaterRoundShift} from '../src/site-service/water-round-shift';import {YellowFoldingShift} from '../src/site-service/yellow-folding-shift';
 /** Stands in for a part a job only draws or sounds with: any call on it does nothing. */
 const any=():any=>new Proxy(function(){},{get:(_,k)=>k===Symbol.toPrimitive?()=>0:k==='then'?undefined:any(),apply:()=>any(),set:()=>true});
-const bare=(C:{prototype:object},o:object):any=>Object.assign(Object.create(C.prototype),{root:{dataset:{},clientWidth:390,clientHeight:844},renderer:any(),quality:any(),sound:any(),audio:any(),view:any(),scene:any(),camera:any(),cam:any(),lights:[],refresh(){},publish(){},cameraFrame(){},resize(){}},o);
+const bare=(C:{prototype:object},o:object):any=>Object.assign(Object.create(C.prototype),{root:{dataset:{},clientWidth:390,clientHeight:844},renderer:any(),quality:any(),sound:any(),audio:any(),view:any(),scene:any(),camera:any(),cam:any(),lights:[],cast:any(),hands:[],held:[],hand:any(),refresh(){},publish(){},cameraFrame(){},resize(){}},o);
 /** What app.ts really hands each job for one picture. */
 const app=fs.readFileSync('src/ui/app.ts','utf8'),loop=app.slice(app.indexOf('const rawDt ='),app.indexOf('this.rafHandle = window.requestAnimationFrame(frame);\n        return;'));
 const given=(name:string)=>{const m=loop.match(new RegExp('this\\.'+name+'\\?\\.update\\(([^)]*)\\)'));if(!m)throw Error(name+' is not in the loop');const f=new Function('dt','rawDt','real','return ['+m[1]+']');return (raw:number):number[]=>f(Math.min(.05,raw),raw,pictureTime(raw));};
@@ -39,7 +39,7 @@ const JOBS:Record<string,[string,()=>Made]>={
  'Car park, the player steering':['carParkShift',()=>{const m=JOBS['Car park'][1]();m.job.controls={read:()=>({throttle:1,steer:.4,lift:0})};return m;}],
  'Main stage, the player on the forks':['barrierShift',()=>{const m=JOBS['Barriers: main stage, crew at work'][1]();m.job.active.thumb={throttle:1,steer:.3};m.job.active.speed=3;return m;}],
  'Site access: buggy round, the player steering':['siteAccessJob',()=>{const m=JOBS['Site access: buggy round, crew loading'][1](),job=m.job.active;let t=0;job.active=null;job.complete=false;job.controls.read=()=>({throttle:1,steer:.2,lift:0});job.drive.step=(_:unknown,d:number)=>{expect(d).toBeLessThanOrEqual(PICTURE.step+1e-9);t+=d;return 0;};return {job:m.job,over:()=>t>=LONG};}],
- 'Water round':['waterRoundShift',()=>{let t=0;const job=bare(WaterRoundShift,{time:0,lastPublish:0,updateFlow(){},frame(){},task:[{tick:(d:number)=>(t+=d)>=LONG}]});return {job,over:()=>!job.task.length};}],
+ 'Water round':['waterRoundShift',primed(round(WaterRoundShift))],
  'Signal round':['signalRoundShift',primed(round(SignalRoundShift))],'Sort it out':['sortCageRoundShift',primed(round(SortCageRoundShift))],'Folding kit':['yellowFoldingShift',primed(round(YellowFoldingShift))],'Red can':['redCanShift',primed(round(RedCanShift))],
 };
 beforeAll(()=>{Object.assign(globalThis,{matchMedia:()=>({matches:false}),document:{hidden:false},localStorage:{getItem:()=>null,setItem(){},removeItem(){}}});(globalThis as any).window??=globalThis;});

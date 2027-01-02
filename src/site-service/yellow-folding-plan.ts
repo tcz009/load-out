@@ -11,7 +11,7 @@ export const TROLLEY={x:-2.4,z:0};export const DISPLAY={x:1.85,z:-.75};export co
 /** Raised two-pad game carrier attached to the native trolley's open end.
  * Shared by rendering, solid footprint and actual stock seat checks. */
 export const FOOT_TRAY={id:'yellow-folding-foot-tray',x:TROLLEY.x+.95,z:TROLLEY.z,halfX:.26,halfZ:.32,topY:.32,slotHalfX:.105} as const;
-export const FOOT_HOME:Record<typeof ID.a|typeof ID.b,P & {y:number}>={[ID.a]:{x:FOOT_TRAY.x-.12,y:FOOT_TRAY.topY,z:FOOT_TRAY.z},[ID.b]:{x:FOOT_TRAY.x+.12,y:FOOT_TRAY.topY,z:FOOT_TRAY.z}};
+export const FOOT_HOME:Record<typeof ID.a|typeof ID.b,P & {y:number}>={[ID.a]:{x:FOOT_TRAY.x+.12,y:FOOT_TRAY.topY,z:FOOT_TRAY.z},[ID.b]:{x:FOOT_TRAY.x-.12,y:FOOT_TRAY.topY,z:FOOT_TRAY.z}};
 export function footTrayApproach(id:typeof ID.a|typeof ID.b,clear=false):P{return {x:FOOT_HOME[id].x,z:FOOT_HOME[id].z+(clear?1.12:.66)};}
 export const FOOT_DISPLAY:Record<typeof ID.a|typeof ID.b,P>={[ID.a]:{x:DISPLAY.x-.45,z:DISPLAY.z},[ID.b]:{x:DISPLAY.x+.45,z:DISPLAY.z}};
 export const FRAME_SHELF_Y=.3495+3*.205;export const FRAME_CARRIER_X=-.60;export const FRAME_SHELF={x:TROLLEY.x+FRAME_CARRIER_X,y:FRAME_SHELF_Y,z:TROLLEY.z};
