@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {lookReady} from '../render/day-look/job-look';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewWalk} from '../barrier/section-carry';
 import {addBox} from '../forklift/forklift-rigs';
@@ -25,10 +26,11 @@ export class HeightTicket extends TicketRun{
  protected readonly views=['Behind the tower','From the side','From above'];
  private job:HeightJob;private readonly venue:FocusVenue;private readonly cones:Cones;private readonly walk=new CrewWalk();private readonly stroll=new CrewWalk();private readonly cast:TicketCast;private readonly climber:TowerClimber|null;private readonly trunk=new T.Group();private readonly half:T.Vector3;private readonly box=new T.Group();
  private robot=new HeightCrew();private input:TowerInput=STILL;private at:AtLamp|null=null;private house=1;private rise=0;private up=0;private jump=true;private click=0;private readonly rests=new Map<number,Aim>();private gone='';
- static async create(container:HTMLElement,host:TicketHost){const crew=makeMojoCrew('crew',2),[art,rig,cone,people]=await Promise.all([loadFocusArt(),TowerRig.create(),Cones.art(),loadTicketCrew('height')]);return new HeightTicket(container,host,art,rig,crew,cone,people);}
+ protected override middle(){return this.job.m.pose;}
+ static async create(container:HTMLElement,host:TicketHost){const crew=makeMojoCrew('crew',2),[art,rig,cone,people]=await Promise.all([loadFocusArt(),TowerRig.create(),Cones.art(),loadTicketCrew('height'),lookReady()]);return new HeightTicket(container,host,art,rig,crew,cone,people);}
  private constructor(container:HTMLElement,host:TicketHost,art:FocusArt,private readonly rig:TowerRig,private readonly crew:ReturnType<typeof makeMojoCrew>,cone:T.Group,people:TicketModels){
-  super(container,host,'height',1.4,PAD);this.job=newHeightJob(host.course.stage);this.venue=new FocusVenue(this.scene,art);this.venue.layout(this.job.c.shift);this.cones=new Cones(cone,this.scene);
-  const box=art.trunk.clone(true);box.position.y=0;box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.trunk.add(box);this.trunk.scale.set(.74,.8,.8);this.half=halfOf(this.trunk);this.scene.add(rig.root,crew.actors[0].root,crew.actors[1].root,this.trunk);
+  super(container,host,'height',1.4,PAD);this.job=newHeightJob(host.course.stage);this.venue=new FocusVenue(this.scene,art,this.indoors?.light);this.venue.layout(this.job.c.shift);this.cones=new Cones(cone,this.scene);
+  this.indoors?.dress({still:[],moving:24});const box=art.trunk.clone(true);box.position.y=0;box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.trunk.add(box);this.trunk.scale.set(.74,.8,.8);this.half=halfOf(this.trunk);this.scene.add(rig.root,crew.actors[0].root,crew.actors[1].root,this.trunk);
   this.cast=new TicketCast('height',crew.actors,people,host.audio);const skin=this.cast.skin(0);this.climber=skin?new TowerClimber(skin,this.walk):null;
   for(const [w,d,x,z] of [[1.9,.07,0,1.25],[1.9,.07,0,-1.25],[.07,2.57,.92,0],[.07,2.57,-.92,0]]){const m=addBox(this.box,[w,.008,d],[x,.008,z],'#f2c452');m.castShadow=false;m.receiveShadow=true;}this.scene.add(this.box);
   this.q('.pt-stick').setAttribute('aria-label','Push and steer the tower. Drag from where you touch. Keyboard W A S D');
@@ -68,7 +70,7 @@ export class HeightTicket extends TicketRun{
  private rest(id:number){let a=this.rests.get(id);if(!a){const l=lampById(id),q=aimAt(l);a=id===this.job.c.lamp?{pan:q.pan+.12,tilt:Math.min(1.1,q.tilt+.3)}:q;this.rests.set(id,a);}return a;}
  protected draw(dt:number){
   const j=this.job,m=j.m,p=m.pose,run=this.phase==='run',won=this.phase==='done'&&this.passed&&this.after>.9;this.rig.pose(m,dt);
-  const want=won?.12:run&&j.part==='work'?.55:1;this.house+=(want-this.house)*Math.min(1,dt*3);this.venue.house(this.worklight=this.house);
+  const want=won?.12:run&&j.part==='work'?.55:1;this.house+=(want-this.house)*Math.min(1,dt*3);this.venue.house(this.house);
   for(const l of LAMPS){const mine=l.id===j.c.lamp,rig=this.venue.lamps.get(l.id)!;rig.level=mine?won?1:j.done?.3:j.part==='work'?.35:0:0;const a=this.rest(l.id),b=aimAt(l),u=mine?smooth(j.work):0;rig.aim({pan:lerp(a.pan,b.pan,u),tilt:lerp(a.tilt,b.tilt,u)},won&&mine?1:0);}
   const tilt=this.venue.lamps.get(j.c.lamp)!.tilt;tilt.updateWorldMatrix(true,false);this.at=m.atop&&!j.done&&this.gone!=='down'?atLamp(tilt,{x:p.x,z:p.z,heading:p.heading,floor:TOWER.deck},PI-aimAt(this.lamp).pan,this.at,ROOM):null;
   this.climber?.pose(m,dt,run?this.input.throttle:0,this.at,this.jump);this.jump=false;this.cast.draw(dt,this.camera,this.renderer.domElement.height);

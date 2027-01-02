@@ -1,5 +1,6 @@
 import {AtLevers} from './at-levers';
 import * as T from 'three';
+import {lookReady} from '../render/day-look/job-look';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewWalk} from '../barrier/section-carry';
 import {addBox} from '../forklift/forklift-rigs';
@@ -25,10 +26,11 @@ export class ScissorTicket extends TicketRun{
  private readonly c:LiftCourse;private motion=new ScissorMotion(BAY.x,BAY.z,BAY.heading);private readonly fixed:Solid[];private readonly venue:FocusVenue;private readonly cones:Cones;private readonly walk=new CrewWalk();private readonly trunk=new T.Group();private readonly half:T.Vector3;private readonly cast:TicketCast;private atLamp:AtLamp|null=null;private crosser:Crosser|null=null;
  private hand:LampHand|null=null;private aim:Aim|null=null;private steady=new Steady();private assist:ScissorAssist|null=null;private levers:LiftInput=STILL;private stood=new AtLevers();private high=0;/** 0 to 1 as the picture goes up, so the box is seen and not the back of the lift */private rise=0;private house=1;private pulled=false;private clicked=0;private done=false;private readonly rests=new Map<number,Aim>();private readonly grip={at:V(0,0,0),yaw:0};
  private readonly level=document.createElement('div');private readonly bubble=document.createElement('b');private part:Part='drive';/** painted once the lamp is done, so there is only ever one yellow box to look for */private readonly box=new T.Group();
- static async create(container:HTMLElement,host:TicketHost){const crew=makeMojoCrew('crew',2),[art,rig,cone,people]=await Promise.all([loadFocusArt(),ScissorRig.create(crew.actors[0]),Cones.art(),loadTicketCrew('scissor')]);return new ScissorTicket(container,host,art,rig,crew,cone,people);}
+ protected override middle(){return this.motion.pose;}
+ static async create(container:HTMLElement,host:TicketHost){const crew=makeMojoCrew('crew',2),[art,rig,cone,people]=await Promise.all([loadFocusArt(),ScissorRig.create(crew.actors[0]),Cones.art(),loadTicketCrew('scissor'),lookReady()]);return new ScissorTicket(container,host,art,rig,crew,cone,people);}
  private constructor(container:HTMLElement,host:TicketHost,art:FocusArt,private readonly rig:ScissorRig,private readonly crew:ReturnType<typeof makeMojoCrew>,cone:T.Group,people:TicketModels){
-  super(container,host,'scissor',1.4);this.c=LIFT_COURSES[host.course.stage];this.fixed=hallSolids(this.c);this.venue=new FocusVenue(this.scene,art);this.venue.layout(this.c.shift);this.cones=new Cones(cone,this.scene);
-  const box=art.trunk.clone(true);box.position.y=0;box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.trunk.add(box);this.trunk.scale.set(.74,.8,.8);this.half=halfOf(this.trunk);this.cast=new TicketCast('scissor',crew.actors,people,host.audio);rig.skin=this.cast.skin(0);this.scene.add(rig.root,crew.actors[1].root,this.trunk);
+  super(container,host,'scissor',1.4);this.c=LIFT_COURSES[host.course.stage];this.fixed=hallSolids(this.c);this.venue=new FocusVenue(this.scene,art,this.indoors?.light);this.venue.layout(this.c.shift);this.cones=new Cones(cone,this.scene);
+  this.indoors?.dress({still:[],moving:24});const box=art.trunk.clone(true);box.position.y=0;box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.trunk.add(box);this.trunk.scale.set(.74,.8,.8);this.half=halfOf(this.trunk);this.cast=new TicketCast('scissor',crew.actors,people,host.audio);rig.skin=this.cast.skin(0);this.scene.add(rig.root,crew.actors[1].root,this.trunk);
   for(const [w,d,x,z] of [[1.7,.07,0,1.25],[1.7,.07,0,-1.25],[.07,2.57,.82,0],[.07,2.57,-.82,0]]){const m=addBox(this.box,[w,.008,d],[x,.008,z],'#f2c452');m.castShadow=false;m.receiveShadow=true;}this.box.position.set(this.c.park.x,0,this.c.park.z);this.scene.add(this.box);
   this.level.className='tr-level';this.level.hidden=true;this.level.setAttribute('aria-hidden','true');this.level.append(document.createElement('i'),this.bubble);this.root.append(this.level);
   this.q('.pt-stick').setAttribute('aria-label','Drive and steer, or nudge the lamp when you are up at it. Drag from where you touch. Keyboard W A S D');this.q('[data-pt-hold=up]')?.setAttribute('aria-label','Raise platform');this.q('[data-pt-hold=down]')?.setAttribute('aria-label','Lower platform');
@@ -95,7 +97,7 @@ export class ScissorTicket extends TicketRun{
  private rest(id:number){let a=this.rests.get(id);if(!a){a=new LampHand(lampById(id)).aim;this.rests.set(id,a);}return a;}
  protected draw(dt:number){
   const p=this.motion.pose,run=this.phase==='run',won=this.phase==='done'&&this.passed&&this.after>.9,lit=this.part==='lamp'||won;
-  const want=won?.12:this.part==='lamp'&&run?.3:run&&this.high>.5?.6:1;this.house+=(want-this.house)*Math.min(1,dt*3);this.venue.house(this.worklight=this.house);
+  const want=won?.12:this.part==='lamp'&&run?.3:run&&this.high>.5?.6:1;this.house+=(want-this.house)*Math.min(1,dt*3);this.venue.house(this.house);
   for(const l of LAMPS){const mine=l.id===this.c.lamp,rig=this.venue.lamps.get(l.id)!;rig.level=mine?lit?1:this.done?.22:0:0;rig.aim(mine?this.aim??this.hand?.aim??this.rest(l.id):this.rest(l.id),won&&mine?1:0);}
   let lamp:{at:T.Vector3;yaw:number}|null=null;if(run&&this.part==='lamp'&&this.hand){this.venue.lamps.get(this.c.lamp)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;lamp=this.grip;}
   this.rig.lampWork=this.atLamp=lamp&&!this.stood.wanted?atLamp(this.venue.lamps.get(this.c.lamp)!.tilt,p,lamp.yaw,this.atLamp):null;this.stood.see(this.rig.skin,!!this.atLamp,dt);this.rig.sync(dt,p,run?this.levers:STILL,lamp,this.time,this.reduced);this.cast.draw(dt,this.camera,this.renderer.domElement.height);if(run)this.rig.sound(this.host.audio,dt,p);
