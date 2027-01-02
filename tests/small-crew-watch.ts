@@ -27,3 +27,9 @@ export class PersonWatch{
  }
  get all(){return {turn:+this.turn.toFixed(0),head:+this.head.toFixed(2),away:+this.away.toFixed(1),slide:+this.slide.toFixed(4),sunk:+this.sunk.toFixed(3),low:+this.low.toFixed(3),wrist:+this.wrist.toFixed(2),notes:this.notes};}
 }
+
+/** The real surfaces of some kit, as triangles in the world. */
+export function surfaces(o:T.Object3D):T.Triangle[]{const out:T.Triangle[]=[];o.updateWorldMatrix(true,true);o.traverse(n=>{if(!(n instanceof T.Mesh)||!n.visible)return;const p=n.geometry.attributes.position,i=n.geometry.index,at=(k:number)=>V().fromBufferAttribute(p,i?i.getX(k):k).applyMatrix4(n.matrixWorld);for(let k=0;k<(i?i.count:p.count);k+=3)out.push(new T.Triangle(at(k),at(k+1),at(k+2)));});return out;}
+/** How far each part of somebody is inside any of it, metres: below nothing is clear. A part is a round of this radius about a joint. */
+const PARTS:[string,number,number][]=[['head',.12,.13],['chest',.12,.1],['spine',.11,0],['upper_armL',.06,0],['upper_armR',.06,0],['forearmL',.04,0],['forearmR',.04,0],['shinL',.05,0],['shinR',.05,0]];
+export function deepest(s:CrewSkin,tris:readonly T.Triangle[]){let deep=-9,what='';const q=V();for(const [n,r,up] of PARTS){const b=s.root.getObjectByName(n)!,p=b.localToWorld(V(0,up,0));for(const t of tris){t.closestPointToPoint(p,q);const d=r-q.distanceTo(p);if(d>deep){deep=d;what=n;}}}return {deep,what};}
