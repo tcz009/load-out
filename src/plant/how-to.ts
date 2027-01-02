@@ -10,6 +10,6 @@ export const HOW_TO_TICKETS:HowTo={
   'Take the test. Too many mistakes and you go again.',
   'Do the harder shift for credits.',
  ],
- controls:'You drive the forklift and scissor lift with the stick. The other four use buttons, one square at a time.',
+ controls:'Stick to drive, lever to lift. The button that lights up is the one to hold.',
  good:'The test passed with no mistakes.',
 };

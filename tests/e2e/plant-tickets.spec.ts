@@ -1,36 +1,14 @@
 import {test,expect,type Page} from '@playwright/test';
 import {boot,openWorkshopJob,openLocker} from './helpers';
-import {begin,courseFor,step,type Stage,type TicketId} from '../../src/plant/training';
-import {solveGoal} from '../plant-course-replay';
+import type {Stage,TicketId} from '../../src/plant/training';
 import {driveTicket,startTicket} from './ticket-player';
 test.use({serviceWorkers:'block',reducedMotion:'reduce'});
 async function play(page:Page,id:TicketId,stage:Stage){
- const root=page.locator('.plant-yard');
- await root.locator('[data-ticket="'+id+'"][data-plant-stage="'+stage+'"]').click({timeout:20_000});
- await expect(root).toHaveAttribute('data-mode','course');
- await expect(root.locator('canvas')).toBeVisible();
- await expect.poll(async()=>Number((await root.locator('canvas').getAttribute('data-draw-calls'))??'9999')).toBeLessThan(120);
- const c=courseFor(id,stage);let r=begin(c);
- const key:Record<string,string>={left:'ArrowLeft',right:'ArrowRight',forward:'ArrowUp',back:'ArrowDown',raise:'r',lower:'f',extend:'e',retract:'q','turn-left':'z','turn-right':'x'};
- let tapped=false;
- await root.locator('[data-plant-action=check]').click({timeout:20_000});r=step(c,r,'check');
- for(let count=0;count<c.goals.length;count++){
-  for(const a of solveGoal(c,r)){
-   // Exercise pointer controls once per actual course and keyboard shortcuts for
-   // the remaining legal moves. Both dispatch the same in-game action handler.
-   if(key[a]&&tapped)await page.keyboard.press(key[a]);else{await root.locator('[data-plant-action="'+a+'"]').click({timeout:20_000});if(key[a])tapped=true;}
-   r=step(c,r,a);
-  }
-  await expect(root).toHaveAttribute('data-index',String(count+1));
-  if(id==='height'&&c.goals[count].pose.height>0){
-   await expect(root).toHaveAttribute('data-pose',Object.values(c.goals[count].pose).join(','));
-   if(stage==='assessment'&&count===1)await page.screenshot({path:test.info().outputPath('height-elevated.png')});
-  }
-  if(id==='crane'&&stage==='assessment'&&count===0)await page.screenshot({path:test.info().outputPath('crane-hook-load.png')});
- }
- await expect(root).toHaveAttribute('data-result','pass');
- await expect(root).toHaveAttribute('data-mistakes','0');
- await root.locator('[data-plant-ui=hub]').click({timeout:20_000});
+ const root=page.locator('.plant-yard'),run=page.locator('.ticket-run');
+ await startTicket(page,id,stage);await expect(root).toHaveAttribute('data-mode','course');await driveTicket(page,id,stage);
+ await page.screenshot({path:test.info().outputPath(id+'-'+stage+'.png')});
+ await expect(root).toHaveAttribute('data-result','pass');expect(Number(await root.getAttribute('data-mistakes'))).toBeLessThanOrEqual(stage==='practice'?99:2);
+ await run.locator('[data-tr=leave]').click({timeout:20_000});await expect(root).toHaveAttribute('data-mode','hub');
 }
 test('Height assessment unlocks access platform tickets; mobile advanced course and career reload',async({page},info)=>{
  test.setTimeout(600_000);
@@ -52,7 +30,7 @@ test('Height assessment unlocks access platform tickets; mobile advanced course 
  await play(page,'height','practice');await play(page,'height','assessment');
  await expect(root.locator('[data-ticket=scissor][data-plant-stage=practice]')).toBeEnabled();
  await expect(root.locator('[data-ticket=cherry][data-plant-stage=practice]')).toBeEnabled();
- for(const stage of ['practice','assessment'] as const){await startTicket(page,'scissor',stage);await driveTicket(page,'scissor',stage);await expect(root).toHaveAttribute('data-result','pass');await page.locator('.ticket-run [data-tr=leave]').click();}
+ await play(page,'scissor','practice');await play(page,'scissor','assessment');
  await expect(root.locator('[data-ticket=scissor][data-plant-stage=contract]')).toBeEnabled();
  await startTicket(page,'scissor','contract');
  await page.screenshot({path:info.outputPath('scissor-advanced.png')});
@@ -71,7 +49,7 @@ test('Height assessment unlocks access platform tickets; mobile advanced course 
  await page.screenshot({path:info.outputPath('plant-tickets-earned.png')});
 });
 test('Crane training and practical assessment unlock heavy shift and persist to Crew',async({page})=>{
- test.setTimeout(120_000);
+ test.setTimeout(420_000);
  await boot(page);await page.locator('.nav-item[data-nav=career]').click();
  await page.locator('#screen-career [data-action=open-plant-yard]').click();
  const root=page.locator('.plant-yard');

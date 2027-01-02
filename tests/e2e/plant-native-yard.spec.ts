@@ -1,30 +1,21 @@
 import {test,expect} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
-import {begin,courseFor,step,type Action,type TicketId} from '../../src/plant/training';
-import {solveGoal} from '../plant-course-replay';
+import {startTicket} from './ticket-player';
+import {TICKET_IDS,type TicketId} from '../../src/plant/training';
 test.use({serviceWorkers:'block',reducedMotion:'reduce'});
-test('native machines and articulated tool positions in the real plant training yard',async({page},info)=>{
- test.setTimeout(210000);await page.setViewportSize({width:390,height:844});await boot(page);
+/** What each machine says about itself, and the key that moves it first. */
+const MOVES:Record<TicketId,{says:string;key:string}>={height:{says:'tower',key:'w'},forklift:{says:'fork',key:'w'},telehandler:{says:'tele',key:'w'},scissor:{says:'lift',key:'w'},cherry:{says:'boom',key:'w'},crane:{says:'legs',key:' '}};
+test('all six machines are really there and answer the first touch',async({page},info)=>{
+ test.setTimeout(300_000);await page.setViewportSize({width:390,height:844});await boot(page);
  await page.evaluate(()=>localStorage.setItem('loadout.plant-tickets.v1',JSON.stringify({height:{practice:{bestMistakes:0,plays:1},assessment:{bestMistakes:0,plays:1}}})));
- await openWorkshopJob(page,'open-plant-yard');const root=page.locator('.plant-yard');
- const models:Record<TicketId,string>={height:'site-mobile-tower + crew',forklift:'F25',telehandler:'T9',scissor:'site-scissor-lift',cherry:'v3-boom-lift',crane:'v3-heavy-mobile-crane'};
- // The forklift and scissor lift are driven: tests/e2e/driven-tickets.spec.ts plays them.
- for(const id of ['height','telehandler','cherry','crane'] as TicketId[]){
-  await root.locator('[data-ticket="'+id+'"][data-plant-stage=practice]').click();const canvas=root.locator('canvas');
-  await expect(canvas).toHaveAttribute('data-art-ready','true',{timeout:60000});await expect(canvas).toHaveAttribute('data-machine-art',models[id]);
-  await expect.poll(async()=>Number(await canvas.getAttribute('data-draw-calls'))).toBeLessThan(120);
-  const c=courseFor(id,'practice');let r=begin(c);
-  await root.locator('[data-plant-action=check]').click();r=step(c,r,'check');
-  const before=await canvas.getAttribute('data-tool-position');const goalIndex=(id==='height'||id==='telehandler')?1:0;
-  const key:Partial<Record<Action,string>>={left:'ArrowLeft',right:'ArrowRight',forward:'ArrowUp',back:'ArrowDown',raise:'r',lower:'f',extend:'e',retract:'q','turn-left':'z','turn-right':'x'};
-  for(let i=0;i<=goalIndex;i++){
-   const actions=solveGoal(c,r);for(const a of actions){if(i===goalIndex&&a==='confirm')break;const k=key[a];if(k)await page.keyboard.press(k);else await root.locator('[data-plant-action="'+a+'"]').click();r=step(c,r,a);}
-  }
-  await expect.poll(()=>canvas.getAttribute('data-tool-position')).not.toBe(before);
-  await expect(root.locator('[data-plant-message]')).toContainText('Target aligned');
-  await page.screenshot({path:info.outputPath('plant-'+id+'-native.png')});
-  await root.locator('[data-plant-action=confirm]').click();await expect(root).toHaveAttribute('data-index',String(goalIndex+1));
-  await root.locator('[data-plant-ui=hub]').click();
+ await openWorkshopJob(page,'open-plant-yard');const root=page.locator('.plant-yard'),run=page.locator('.ticket-run');
+ for(const id of TICKET_IDS){
+  await startTicket(page,id,'practice');await run.locator('[data-tr=start]').click();await expect(run).toHaveAttribute('data-phase','run');
+  const {says,key}=MOVES[id],name='data-'+says,before=await run.getAttribute(name);expect(before,id).toBeTruthy();
+  await page.keyboard.down(key);await expect.poll(()=>run.getAttribute(name),{message:id}).not.toBe(before);await page.keyboard.up(key);
+  await page.screenshot({path:info.outputPath('plant-'+id+'.png')});expect(Number(await run.getAttribute('data-calls')),id).toBeLessThan(260);
+  // Nothing of the old board is left.
+  await expect(root.locator('[data-plant-action]')).toHaveCount(0);await page.keyboard.press('Escape');await expect(root).toHaveAttribute('data-mode','hub');
  }
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

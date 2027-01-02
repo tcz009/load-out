@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {ForkliftAssist,ForkliftMotion,axle,overlaps,type Solid,type StillagePose} from '../src/plant/forklift-motion';
 import {cannotSeePast} from '../src/plant/reverse-view';
-import {STAGES,begin,courseFor,normaliseProgress,recordPlantProgress,stageAllowed} from '../src/plant/training';
+import {STAGES,TICKET_IDS,courseFor,normaliseProgress,recordPlantProgress,stageAllowed} from '../src/plant/training';
 import {CARRY,CASES,DRIVEN,FORK_COURSES,forwards,LIFT_COURSES,LIFT_HOME,Steady,coneLands,coneSolid,failed,faultLines,forkSteps,hallSolids,joinSteps,mayCross,onMark,parkedUp,yardSolids,type ForkPart} from '../src/plant/ticket-plan';
 import {banksmanSpot} from '../src/plant/ticket-mate';
 import {findWayNow} from '../src/scissor/scissor-assist';
@@ -52,14 +52,14 @@ describe('both driven tickets',()=>{
    if(walk)for(let u=0;u<=1;u+=.02){const q={x:walk.from.x+(walk.to.x-walk.from.x)*u,z:walk.from.z+(walk.to.z-walk.from.z)*u,hx:PERSON+.3,hz:PERSON+.02,yaw:0};for(const s of rects([...solids,...cones.map(coneSolid)]))expect(overlaps(q,s),stage+' walkway and '+s.id).toBe(false);}
   }});
  it('fail on one error more than the ticket has always allowed, and never in practice',()=>{
-  expect(DRIVEN).toEqual(['forklift','scissor','telehandler','cherry','height','crane']);for(const id of DRIVEN){const two=courseFor(id,'assessment');expect(failed(two,['cone','cone'])).toBe(false);expect(failed(two,['cone','cone','hit'])).toBe(true);expect(failed(courseFor(id,'practice'),Array(50).fill('cone'))).toBe(false);}
+  expect([...DRIVEN].sort()).toEqual([...TICKET_IDS].sort());for(const id of DRIVEN){const two=courseFor(id,'assessment');expect(failed(two,['cone','cone'])).toBe(false);expect(failed(two,['cone','cone','hit'])).toBe(true);expect(failed(courseFor(id,'practice'),Array(50).fill('cone'))).toBe(false);}
   expect(faultLines(['hit','cone','cone'])).toEqual([{text:'Knocked a cone over',n:2},{text:'Hit something solid',n:1}]);
  });
  it('record in the same save as before, and unlock the same things',()=>{
   const old=normaliseProgress({height:{practice:{bestMistakes:0,plays:1},assessment:{bestMistakes:1,plays:2}},forklift:{practice:{bestMistakes:0,plays:1}}});let p=old;
   expect(stageAllowed(p,'scissor','practice')).toBe(true);
-  const c=courseFor('forklift','assessment');p=recordPlantProgress(p,c,{...begin(c),index:c.goals.length,mistakes:3});expect(p.forklift?.assessment).toBeUndefined();
-  p=recordPlantProgress(p,c,{...begin(c),index:c.goals.length,mistakes:2});expect(p.forklift?.assessment).toEqual({bestMistakes:2,plays:1});expect(stageAllowed(p,'forklift','contract')).toBe(true);expect(p.height).toEqual(old.height);expect(normaliseProgress(JSON.parse(JSON.stringify(p)))).toEqual(p);
+  const c=courseFor('forklift','assessment');p=recordPlantProgress(p,c,{done:true,mistakes:3});expect(p.forklift?.assessment).toBeUndefined();
+  p=recordPlantProgress(p,c,{done:true,mistakes:2});expect(p.forklift?.assessment).toEqual({bestMistakes:2,plays:1});expect(stageAllowed(p,'forklift','contract')).toBe(true);expect(p.height).toEqual(old.height);expect(normaliseProgress(JSON.parse(JSON.stringify(p)))).toEqual(p);
  });
  it('drop a knocked cone clear of what hit it',()=>{const c=FORK_COURSES.assessment,q=coneLands(c.cones[0],{x:c.cones[0].x,z:c.cones[0].z+1},yardSolids(c));expect(Math.hypot(q.x-c.cones[0].x,q.z-c.cones[0].z)).toBeGreaterThan(.6);});
  it('wait for whoever is walking across',()=>{const path=FORK_COURSES.practice.walk??FORK_COURSES.contract.walk!,w={x:path.from.x,z:-4,dir:1 as const,wait:0,path};expect(mayCross(w,1,5,1.4)).toBe(false);expect(mayCross({...w,z:3},1,5,1.4)).toBe(true);expect(mayCross({...w,z:-1.2},-.5,3,1.4)).toBe(true);});

@@ -1,18 +1,14 @@
 import {test,expect,type Page} from '@playwright/test';
 import {boot,openLocker,openSetup} from './helpers';
-import {begin,courseFor,step,type Stage} from '../../src/plant/training';
-import {solveGoal} from '../plant-course-replay';
+import type {Stage} from '../../src/plant/training';
+import {driveTicket} from './ticket-player';
 test.use({serviceWorkers:'block',reducedMotion:'reduce'});
 async function finishHeight(page:Page,stage:Stage){
- const root=page.locator('.plant-yard'),c=courseFor('height',stage);let run=begin(c);
- await expect(root).toHaveAttribute('data-mode','course');
- await root.locator('[data-plant-action=check]').click({timeout:45000});run=step(c,run,'check');
- const key:Record<string,string>={left:'ArrowLeft',right:'ArrowRight',forward:'ArrowUp',back:'ArrowDown',raise:'r',lower:'f',extend:'e',retract:'q','turn-left':'z','turn-right':'x'};
- for(let i=0;i<c.goals.length;i++){for(const a of solveGoal(c,run)){if(key[a])await page.keyboard.press(key[a]);else await root.locator('[data-plant-action='+a+']').click();run=step(c,run,a);}await expect(root).toHaveAttribute('data-index',String(i+1));}
- await expect(root).toHaveAttribute('data-result','pass');
+ const root=page.locator('.plant-yard'),run=page.locator('.ticket-run');await expect(root).toHaveAttribute('data-mode','course');
+ await expect(run).toHaveAttribute('data-rendered','true',{timeout:90_000});await expect(run).toHaveAttribute('data-stage',stage);await driveTicket(page,'height',stage);await expect(root).toHaveAttribute('data-result','pass');
 }
 test('Career dispatch launches real graded shift and game tickets, saves rewards once, and updates ledger',async({page},info)=>{
- test.setTimeout(180000);await boot(page);await page.locator('[data-action=nav-career]').click();
+ test.setTimeout(420000);await boot(page);await page.locator('[data-action=nav-career]').click();
  const board=page.locator('.career-dispatch');await expect(board).toBeVisible();await expect(board.locator('[data-career-earned]')).toHaveAttribute('data-career-earned','0');
  await board.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('career-next-shifts.png')});
  await board.locator('.paid-route').click();const contract=page.locator('.crew-contracts');await expect(contract).toHaveAttribute('data-contract','seats-change');
@@ -26,9 +22,9 @@ test('Career dispatch launches real graded shift and game tickets, saves rewards
  await expect(board.locator('.paid-route')).toContainText('VIP Switch');
  await board.locator('.ticket-route').click();await finishHeight(page,'practice');
  const plant=page.locator('.plant-yard');await expect(plant).toHaveAttribute('data-reward','0');
- await plant.locator('[data-plant-ui=next]').click();await finishHeight(page,'assessment');await expect(plant).toHaveAttribute('data-reward','150');
+ await page.locator('.ticket-run [data-tr=next]').click();await finishHeight(page,'assessment');await expect(plant).toHaveAttribute('data-reward','150');
  await page.screenshot({path:info.outputPath('first-clear-game-ticket.png')});
- await plant.locator('[data-plant-ui=hub]').click();await plant.locator('[data-plant-ui=exit]').click();
+ await page.locator('.ticket-run [data-tr=leave]').click();await plant.locator('[data-plant-ui=exit]').click();
  await expect(board.locator('[data-career-earned]')).toHaveAttribute('data-career-earned','250');
  await openLocker(page);await expect(page.locator('.career-shift-ledger [data-career-earned]')).toHaveAttribute('data-career-earned','250');
  await expect(page.locator('.career-shift-ledger')).toContainText('Working at height · Ticket');

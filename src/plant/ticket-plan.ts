@@ -9,7 +9,6 @@ import type {Spot} from '../scissor/scissor-motion';
  * Game fun, not training. */
 export const DRIVEN=['forklift','scissor','telehandler','cherry','height','crane'] as const satisfies readonly TicketId[];
 export type Driven=typeof DRIVEN[number];
-export const isDriven=(id:TicketId):id is Driven=>(DRIVEN as readonly TicketId[]).includes(id);
 /** Everything here that is ours until Tommy says so. */
 export const GUESSES={
  /** GUESS: seconds of standing still before the platform may go up, and how far the bubble may wander while it counts. It counts by itself. */
