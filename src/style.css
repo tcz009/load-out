@@ -2710,6 +2710,7 @@ html:has(.app.is-menu) body {
 
 /* Illustrated speaker, outside the driving picture in Forklift Frenzy. */
 .boot-logo img { display: block; width: min(76vw, 390px); height: auto; }
+#start-again { min-height: 48px; padding: 12px 22px; border: 0; border-radius: 14px; background: #ffce49; color: #17224b; font-family: inherit; font-size: 1rem; font-weight: 900; }
 .audio-subtitle-layer { flex-direction: row; gap: 9px; }
 .audio-subtitle-copy { min-width: 0; }
 .audio-subtitle-portrait { flex: 0 0 40px; border-radius: 10px; object-fit: cover; background: #35558c; }

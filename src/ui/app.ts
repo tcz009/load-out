@@ -205,6 +205,8 @@ interface ModeMeta {
   description: string;
 }
 
+const CLOCK_OFF_AFTER_DROP_MS = 900;
+const CLOCK_OFF_ASK_MS = 4000;
 const MODE_ORDER: GameMode[] = ['career', 'tea', 'getout', 'tetris', 'perfect', 'festival', 'daily', 'nightmare'];
 
 const MODE_META: Record<GameMode, ModeMeta> = {
@@ -567,6 +569,8 @@ export class LoadOutApp {
   private readyAnnounced = false;
   private timeoutPending = false;
   private tetrisFinishScheduled = false;
+  /** Load of Blocks: Clock Off was tapped once and waits for the second tap. */
+  private clockOffAsked = false;
   private completionScheduled = false;
   private scheduledTimers: number[] = [];
   private tutorial: { active: boolean; selectedOnce: boolean; placedOnce: boolean; readyOnce: boolean } = {
@@ -2208,6 +2212,7 @@ export class LoadOutApp {
     this.readyAnnounced = false;
     this.timeoutPending = false;
     this.tetrisFinishScheduled = false;
+    this.clockOffAsked = false;
     this.completionScheduled = false;
     this.tutorial = { active: false, selectedOnce: false, placedOnce: false, readyOnce: false };
     this.hideBubble();
@@ -2283,6 +2288,7 @@ export class LoadOutApp {
     this.readyAnnounced = false;
     this.timeoutPending = false;
     this.tetrisFinishScheduled = false;
+    this.clockOffAsked = false;
     this.completionScheduled = false;
     this.timeWarned = false;
     this.lastTickSecond = -1;
@@ -2378,6 +2384,7 @@ export class LoadOutApp {
     this.readyAnnounced = false;
     this.timeoutPending = false;
     this.tetrisFinishScheduled = false;
+    this.clockOffAsked = false;
     this.completionScheduled = false;
     this.timeWarned = false;
     this.hudClockAccum = 0;
@@ -3326,18 +3333,11 @@ export class LoadOutApp {
     sendBtn.classList.remove('is-drop', 'is-blocked');
     sendBtn.removeAttribute('aria-label');
 
-    if (play instanceof TetrisSession) {
-      sendLabel.textContent = 'Clock Off';
-      sendSub.textContent = play.status === 'playing' ? 'Finish this run' : 'Counting the score';
-      sendBtn.classList.toggle('is-ready', play.status === 'playing');
-      sendBtn.setAttribute('aria-disabled', String(play.status !== 'playing'));
-      return;
-    }
-
-    const session = play as LevelSession;
-    if (session.selected) {
-      const def = equipmentDef(session.selected.typeId);
-      const canDrop = Boolean(session.getGhost()?.ok);
+    // With a case in hand this button puts it down, in every lorry game.
+    if (play.selected) {
+      this.clockOffAsked = false;
+      const def = equipmentDef(play.selected.typeId);
+      const canDrop = Boolean(play.getGhost()?.ok);
       sendBtn.classList.add('is-drop');
       sendLabel.textContent = canDrop ? 'DROP HERE' : 'BLOCKED HERE';
       sendSub.textContent = canDrop ? 'Tap to place' : 'Try another spot.';
@@ -3348,6 +3348,16 @@ export class LoadOutApp {
       return;
     }
 
+    if (play instanceof TetrisSession) {
+      const playing = play.status === 'playing';
+      sendLabel.textContent = playing && this.clockOffAsked ? 'Tap again' : 'Clock Off';
+      sendSub.textContent = playing ? 'Finish this run' : 'Counting the score';
+      sendBtn.classList.toggle('is-ready', playing);
+      sendBtn.setAttribute('aria-disabled', String(!playing));
+      return;
+    }
+
+    const session = play as LevelSession;
     const check = session.sendCheck(Date.now());
     const ready = check.ok;
     sendLabel.textContent = 'Strap & Send';
@@ -4275,16 +4285,28 @@ export class LoadOutApp {
   private onSend(): void {
     const play = this.play;
     if (!play || play.status !== 'playing') return;
+    if (play.selected) {
+      this.attemptPlaceSelected();
+      return;
+    }
     if (play instanceof TetrisSession) {
+      // It was the drop button a moment ago: a second tap of the same thumb must not end the run.
+      if (performance.now() - this.lastPlacementAt < CLOCK_OFF_AFTER_DROP_MS) return;
+      if (!this.clockOffAsked) {
+        this.clockOffAsked = true;
+        this.updatePrimaryAction();
+        this.later(() => {
+          if (this.play !== play || !this.clockOffAsked) return;
+          this.clockOffAsked = false;
+          this.updatePrimaryAction();
+        }, CLOCK_OFF_ASK_MS);
+        return;
+      }
       play.finishRun(Date.now());
       this.afterStateChange();
       return;
     }
     const session = play as LevelSession;
-    if (session.selected) {
-      this.attemptPlaceSelected();
-      return;
-    }
     const result = session.secureAndComplete(Date.now());
     if (!result) {
       const check = session.sendCheck(Date.now());

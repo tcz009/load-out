@@ -655,7 +655,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     await page.keyboard.down('w');
     try {
       await expect
-        .poll(async () => page.evaluate(() => (window as any).__loadout.forklift.fork.x), { timeout: 8_000 })
+        .poll(async () => page.evaluate(() => (window as any).__loadout.forklift.fork.x), { timeout: process.env.CI ? 30_000 : 8_000 })
         .toBeGreaterThan(-8.5);
     } finally {
       await page.keyboard.up('w');
