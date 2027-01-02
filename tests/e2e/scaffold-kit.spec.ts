@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openSetup} from './helpers';
 import {CREATIVE_BY_ID} from '../../src/venues/creative-plan';
 test.use({serviceWorkers:'block'});
 test('system scaffold inventory and complete scenic platform use the actual native kit',async({page},info)=>{
@@ -16,7 +16,7 @@ test('system scaffold inventory and complete scenic platform use the actual nati
  const root=page.getByTestId('creative-event');
  await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
- await root.locator('[data-ce-action=instant]').click();
+ await openSetup(page);await root.locator('[data-ce-action=instant]').click();
  await root.locator('[data-ce=search]').fill('System scaffold stage platform');
  await expect(root.locator('[data-ce-action=pick][data-id=set-scaffold-platform]')).toContainText(String(CREATIVE_BY_ID['set-scaffold-platform'].parts.length));
  await root.locator('[data-ce-action=pick][data-id=set-scaffold-platform]').click();

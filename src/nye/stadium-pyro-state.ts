@@ -40,6 +40,11 @@ export function aheadOfYours(s:StadiumPyroState,mine:readonly string[]):Task[]{
  const yours=YOURS[s.stage];if(!yours||mine.length)return [];const left=tasksNow(s).filter(t=>!s.done.includes(t.id)),k=left.findIndex(t=>yours.includes(t.id));
  return k<0?left:left.slice(0,k);
 }
+/** Where the picture moves on to when the player has stood idle: the crew's pieces before theirs done, or the very same save when their own is already being fetched. Null when there is nothing worth skipping. */
+export function skipAhead(s:StadiumPyroState,mine:readonly string[]):StadiumPyroState|null{
+ const yours=YOURS[s.stage],rest=aheadOfYours(s,mine);if(!yours||!tasksNow(s).some(t=>yours.includes(t.id)&&!s.done.includes(t.id))&&rest.length<2)return null;
+ return rest.reduce((s,t)=>finishTask(s,t.id,false),s);
+}
 /** First piece nobody has started: the one the player can take over. */
 export const freeTask=(s:StadiumPyroState,claimed:readonly string[]=[])=>tasksNow(s).find(t=>!s.done.includes(t.id)&&!claimed.includes(t.id));
 const onward=(s:StadiumPyroState):StadiumPyroState=>({...s,stage:STAGES[stageAt(s.stage)+1]?.id??COMPLETE,done:[],cue:0});

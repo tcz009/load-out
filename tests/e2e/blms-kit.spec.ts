@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openSetup} from './helpers';
 import {BLMS_KIT} from '../../src/festival/blms-kit';
 test.use({serviceWorkers:'block'});
 test('BLMS game props load through normal Own Your Event entry, place and persist',async({page},info)=>{
@@ -7,7 +7,7 @@ test('BLMS game props load through normal Own Your Event entry, place and persis
  const loaded=new Set<string>();page.on('response',r=>{if(r.ok()&&r.url().includes('/blms-kit/models/'))loaded.add(r.url().split('/').at(-1)!);});
  await boot(page);await openWorkshopJob(page,'open-own-event');const root=page.getByTestId('creative-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
- await root.locator('[data-ce-action=instant]').click();
+ await openSetup(page);await root.locator('[data-ce-action=instant]').click();
  for(const [index,kit] of BLMS_KIT.entries()){
   await root.locator('[data-ce=search]').fill('BLMS');await root.locator('[data-ce-action=pick][data-id='+kit.id+']').click();
   await root.locator('[data-ce=x]').fill(String(-3+index*2));await root.locator('[data-ce=x]').press('Tab');

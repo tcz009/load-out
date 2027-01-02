@@ -132,6 +132,10 @@ export class StadiumPyroScene{
   for(const g of [this.gate,this.crossing,this.round])g.clear();for(const c of [this.busy,this.working,this.loaded,this.matHands])c.clear();this.queue.length=0;this.stacking=null;this.leaving=undefined;this.you=null;this.easy=false;
   this.sync(s);this.busy.clear();this.posts();if(s.stage===COMPLETE)this.vanGone();this.framed=false;
  }
+ /** Time nobody is shown: the work goes on as it would, unseen. */
+ hurry(dt:number){this.time+=dt;this.advance(dt);}
+ /** The next picture goes straight to where it should look. */
+ reframe(){this.framed=false;}
  /** Nobody left out by the units: the first cue waits for this. */
  get lineClear():boolean{return this.crew.every(a=>!a.root.visible||!this.busy.has(a)||a.root.position.z<-31.5);}
  get claimed():string[]{return [...new Set([...this.queue.map(q=>q.task.id),...this.working])];}
