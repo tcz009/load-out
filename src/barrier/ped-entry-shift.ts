@@ -1,3 +1,4 @@
+import {onResize} from '../render/on-resize';
 import {siteLit} from '../render/day-look/site-lit';
 import {inSteps} from '../plant/picture-time';
 import * as T from 'three';
@@ -70,7 +71,7 @@ export class PedEntryShift{
   canvas.addEventListener('pointermove',e=>{if(this.dragPointer===e.pointerId)this.drag(e,false);},{signal:this.controller.signal});
   canvas.addEventListener('pointerup',e=>{if(this.dragPointer!==e.pointerId)return;this.dragPointer=null;this.drag(e,true);this.ghost.visible=false;},{signal:this.controller.signal});
   canvas.addEventListener('pointercancel',()=>{this.dragPointer=null;this.ghost.visible=false;},{signal:this.controller.signal});
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);this.reset();this.resize();this.audio.requestVoice(['gaffer.barrier.ped_intro'],{force:true});
+  this.observer=onResize(()=>this.resize());this.observer.observe(this.view);this.reset();this.resize();this.audio.requestVoice(['gaffer.barrier.ped_intro'],{force:true});
  }
  private buildScene(){
   addBox(this.scene,[28,.1,34],[0,-.1,-5],'#91a57a',{rough:.9});

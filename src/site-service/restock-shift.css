@@ -29,7 +29,8 @@
 /* On an upright phone at the wheel, who is on what can wait: the lorry and the load need the room. */
 @media(max-width:560px){.restock-shift[data-driving=true] .rs-crew-board{display:none}}
 /* The smallest phones: one line in the head, and the banksman's word clear of the drive pad. */
-@media(max-width:360px){.rs-head small{display:none}.rs-head button{white-space:nowrap}}
+/* One line for the name, so its plate stays off the crew buttons under it. */
+@media(max-width:430px){.rs-head small{display:none}}@media(max-width:360px){.rs-head button{white-space:nowrap}}
 @media(max-height:460px) and (max-width:620px){.rs-status .rs-sign{position:absolute;left:100%;top:0;margin-left:8px;white-space:nowrap}}
 /* Sideways the title is away, so the ? stays beside Jobs and the crew buttons keep the middle. */
 @media(max-height:460px){.rs-head .job-guide-button{margin-right:auto!important}}
