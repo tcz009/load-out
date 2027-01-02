@@ -1,3 +1,4 @@
+import {apart} from './label-room';
 import {JobLook,lookReady,shadeOf} from '../render/day-look/job-look';
 import {pictureTime} from '../plant/picture-time';
 import {setHtml} from '../ui/steady-text';
@@ -407,12 +408,16 @@ export class LogisticsShift {
   const v=this.view.getBoundingClientRect(),top=Math.max(0,this.root.querySelector('.bc-head')!.getBoundingClientRect().bottom-v.top),bottom=Math.max(0,v.bottom-this.controls.getBoundingClientRect().top);
   return top<1||h-top-bottom<80?{shift:0,clear:h}:{shift:(bottom-top)/2,clear:h-top-bottom};
  }
+ private nameSize=new WeakMap<HTMLElement,{for:string;w:number;h:number}>();
  private align(){
+  const wide=this.view.clientWidth,high=this.view.clientHeight,names:{b:HTMLElement;x:number;y:number;w:number;h:number}[]=[];if(this.plan.hidden||!wide||!high)return;
   for(const b of this.plan.querySelectorAll<HTMLElement>('[data-slot]')){
    const s=this.job.slots.find(t=>t.id===b.dataset.slot);if(!s)continue;
-   const p=target(s).add(new T.Vector3(0,.11,.62)).project(this.camera);
-   b.style.left=(p.x*.5+.5)*100+'%';const index=this.job.slots.indexOf(s);b.style.top=this.job.mode?'calc('+((.5-p.y*.5)*100)+'% + '+((index%2?10:-9))+'px)':(.5-p.y*.5)*100+'%';
+   const p=target(s).add(new T.Vector3(0,.11,.62)).project(this.camera),index=this.job.slots.indexOf(s),key=b.textContent+'@'+innerWidth;
+   let size=this.nameSize.get(b);if(size?.for!==key||!size.w)this.nameSize.set(b,size={for:key,w:b.offsetWidth,h:b.offsetHeight});
+   names.push({b,x:(p.x*.5+.5)*wide,y:(.5-p.y*.5)*high+(this.job.mode?index%2?10:-9:0),w:size.w,h:size.h});
   }
+  for(const [i,n] of apart(names,wide,high).entries()){const b=names[i].b;b.style.left=n.x/wide*100+'%';b.style.top=n.y/high*100+'%';}
  }
  private sync(){
   const s=this.state,total=this.job.slots.length;

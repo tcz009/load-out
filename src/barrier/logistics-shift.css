@@ -141,3 +141,5 @@
 .bl-shift[data-dialogue-docked=true] .bl-wheel .pt-mid div{flex-direction:column}.bl-shift[data-dialogue-docked=true] .bl-wheel .pt-mid div button{flex:none;width:100%;min-height:44px}
 .bl-shift[data-dialogue-docked=true] .bl-wheel .pt-mid .pt-gauge{top:auto;bottom:0;right:calc(100% + 8px);max-width:min(166px,calc(100vw - 460px))}
 }
+/* The way back to the shifts keeps its words clear of its edge; the title gives up the room. */
+.bl-shift .bc-head>button{flex:none}
