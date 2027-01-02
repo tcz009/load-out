@@ -10,5 +10,5 @@ it('nobody on foot puts a shoulder into the lorry, from any side',()=>{
   const w=who==='me'?j.me:j.pairs[1].who[0],h=k*Math.PI/24,at={x:20.5+Math.sin(h)*6.2,z:LORRY.z+Math.cos(h)*4.6},to={x:DRAWN.x0+(k%8+.5)/8*(DRAWN.x1-DRAWN.x0),z:LORRY.z},n=Math.hypot(to.x-at.x,to.z-at.z);Object.assign(w,at);w.stop();
   let near=9;for(let t=0;t<14;t+=DT){w.step(DT,{x:(to.x-at.x)/n,z:(to.z-at.z)/n},j.around(w));near=Math.min(near,apart(w));}if(near<SHOULDER)bad.push(who+' from '+at.x.toFixed(1)+','+at.z.toFixed(1)+' '+near.toFixed(2));if(near<.5)met++;}
  expect(bad).toEqual([]);expect(met,'up against it').toBeGreaterThan(60);
-},60000);
+});
 it('the forklifts keep the outline they load to',()=>{const j=new EndJob({...freshSave(),phase:'work'});expect(j.lorry()).toEqual(lorrySolids(0));expect(j.nearby().filter(s=>s.id==='the lorry')).toEqual(lorrySolids(0));expect(j.hard(j.machines[0]).filter(s=>s.id==='the lorry').every(s=>lorrySolids(0).some(q=>q.hz===s.hz))).toBe(true);});

@@ -58,7 +58,7 @@ export class EndShift{
   q('.pt-stick').setAttribute('aria-label','Drive and steer, or walk. Drag from where you touch. Keyboard W A S D');
   const act=document.createElement('button');act.type='button';act.className='co-act';act.dataset.pt='act';act.hidden=true;act.innerHTML='<i aria-hidden="true"></i><b></b><small></small>';q('.pt-levers').append(act);
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'stadium');this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.2;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D stadium floor covered in matting: a temporary stand being taken down, stillages in rows, forklifts at work and a lorry');this.view.append(this.renderer.domElement);
-  this.stock=new Stock(loaded.art);this.lorry=loaded.lorry;this.venue=new EndVenue(this.scene,this.stock,loaded.lorry);this.cast=new EndCast(this.scene,this.stock,this.venue,fork,this.job.pairs.length*2+1,audio,crew);this.scene.add(fork.root);
+  this.stock=new Stock(loaded.art);this.lorry=loaded.lorry;this.venue=new EndVenue(this.scene,this.stock,loaded.lorry);this.cast=new EndCast(this.scene,this.stock,this.venue,fork,this.job.pairs.length*2,audio,crew);this.scene.add(fork.root);
   // The outline a piece or a stillage goes into: four thin bars, stretched to fit.
   this.paint=new T.MeshBasicMaterial({color:0x5df08a,transparent:true,opacity:.92,depthWrite:false,depthTest:false,toneMapped:false});this.frameMark=new T.Group();for(const [w,d,x,z] of [[1,.05,0,-.475],[1,.05,0,.475],[.05,1,-.475,0],[.05,1,.475,0]]){const m=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),this.paint);m.position.set(x,0,z);m.renderOrder=6;this.frameMark.add(m);}
   this.arrow=new T.Mesh(new T.ConeGeometry(.2,.38,4).rotateX(Math.PI),new T.MeshBasicMaterial({color:0xffce49,transparent:true,opacity:.95,depthWrite:false,toneMapped:false}));this.arrow.renderOrder=6;this.scene.add(this.frameMark,this.arrow);
@@ -120,13 +120,18 @@ export class EndShift{
   let input:JobInput;const raw=this.controls.read(),m=j.motion;
   if(this.assistOn){this.assist??=new EndAssist();const a=this.assist.next(dt,j);input=a.input;if(a.lost){this.turn.off();this.letGo();this.say('The crew cannot find a clear way from here. Move a little and ask again.',5);this.hud();}else if(a.press)j.press();}
   else{const y=this.yaw+this.controls.look.yaw,c=Math.cos(y),n=Math.sin(y),turned=(this.viewMode==='chase'||this.viewMode==='cab')&&this.back.sense<0;input={drive:turned?{...raw,steer:-raw.steer}:raw,want:{x:raw.throttle*n-raw.steer*c,z:raw.throttle*c+raw.steer*n}};}
-  this.input=input.drive??{throttle:0,steer:0,lift:0};j.step(dt,input);if(j.s.aboard){this.fork.sound(dt,m.pose,this.input);this.watch(dt,raw.steer);}this.hear();if((this.taskIn-=dt)<=0){this.taskIn=.25;this.task=nextTask(j);}
+  this.input=input.drive??{throttle:0,steer:0,lift:0};j.step(dt,input);if(j.s.aboard){this.fork.sound(dt,m.pose,this.input);this.watch(dt,raw.steer);}else this.sign=this.wave();this.hear();if((this.taskIn-=dt)<=0){this.taskIn=.25;this.task=nextTask(j);}
   if((this.keepIn-=dt)<=0){this.keepIn=1;this.keep();}
+ }
+ /** Over the bed, or to our other forklift while the player only watches: in, and stop. */
+ private wave():Sign|null{
+  const j=this.job,b=j.banks,m=j.seeing;if(!b||!m||Math.hypot(j.mate.x-b.at.x,j.mate.z-b.at.z)>.35||Math.abs(wrapAngle(m.pose.heading-b.mark.h))>.6)return null;const load=m.carried(),far=load.z-(b.lorry?LORRY.z+.3:b.mark.z);
+  return !m.carrying||far>6||Math.abs(load.x-b.mark.x)>(b.lorry?6:1)?null:far<.25||b.lorry&&Math.abs(m.pose.speed)<.05&&m.pose.fork<1?'stop':'come';
  }
  /** Where the driver looks with a load they cannot see past, and what the banksman makes of it. */
  private watch(dt:number,steer:number){
   const j=this.job,m=j.motion,p=m.pose,l=j.held,tall=j.blind(l),b=j.banks;
-  this.need=l&&b?approach(p,{x:l.x,y:l.y,z:l.z,yaw:l.yaw},b.mark,b.mark.h):null;const there=!!b&&Math.hypot(j.mate.x-b.at.x,j.mate.z-b.at.z)<.35;this.sign=this.need?.near&&there?nextSign(this.need,this.sign):null;
+  this.need=l&&b&&!b.lorry?approach(p,{x:l.x,y:l.y,z:l.z,yaw:l.yaw},b.mark,b.mark.h):null;const there=!!b&&Math.hypot(j.mate.x-b.at.x,j.mate.z-b.at.z)<.35;this.sign=b?.lorry?this.wave():this.need?.near&&there?nextSign(this.need,this.sign):null;
   this.back.drive(dt,p.speed,tall&&(this.viewMode==='chase'||this.viewMode==='cab'),this.assistOn?0:steer,!!this.need&&Math.abs(this.need.turn)<1.2&&this.need.left<BANKSMAN.from);
   const near=!!this.need?.near&&Math.abs(this.need.turn)<1.2,ahead=tall&&!this.back.on&&p.speed>-.05;if(!l||this.back.on){this.lean.rest();this.lastBit=0;}
   else if(tall){const gaps=()=>sideGaps(p,m.cargo,AHEAD,j.nearby());if(!this.assistOn)this.lean.offer(near?2:1,gaps());else if(!near)this.lastBit=0;else{if(!this.lastBit)this.lean.offer(1,gaps());const was=this.lastBit;this.lastBit+=dt;if(checkBoth(was,1)!==checkBoth(this.lastBit,1))this.lean.side=-this.lean.side as 1|-1;}}

@@ -25,13 +25,16 @@ KNOWN means the owner said so. **GUESS** must be confirmed before it is fixed in
 - When that end is clear, the player's mate rolls up with the wheelie bin and has a word, then the points (rule 62).
 
 ## Who is in it
-Seven of the approved 3D crew, nobody twice (`CREW` in `src/stadium/end-cast.ts`): the player and their mate, two more pairs, and one at the lorry. **GUESS**: who does what. All seven are in work clothes; the caterer and the DJ who made up a third pair have gone. The people sat in the forklifts are still the plain shared driver.
+Six of the approved 3D crew, nobody twice (`CREW` in `src/stadium/end-cast.ts`): the player and their mate, and two more pairs. Nobody is there only to stand: the one who stood at the lorry all shift has gone, and the mate goes ahead of the forklift and sees each load into its row and on to the bed. **GUESS**: who does what. All six are in work clothes; the caterer and the DJ who made up a third pair have gone. The people sat in the forklifts are still the plain shared driver.
 
 ## Still a GUESS, all in `src/stadium/end-plan.ts`
 - The order in `STRIP`, and that each bay keeps to it on its own.
 - A scaffold stand of three rows in two bays, with banks of three seats, 2 m by 1 m decks and folding frame. Front row decks lie on the matting.
 - The front row is already off when the player starts: its seats strapped and in their row, its decks on a stillage.
-- Two people to a piece, three pairs: the player's and two more. With a third pair of crew the stand came down no sooner, they only waited for each other. Six banks, nine decks or twelve frames to a stillage, then strapped.
+- Two people to a piece, three pairs: the player's and two more. With a third pair of crew the stand came down no sooner, they only waited for each other. Each pair takes a piece no other lift is in the way of, and if it is shut in there for two seconds goes to another one. Six banks, nine decks or twelve frames to a stillage, then strapped.
+- When the last piece is down the two crew pairs walk off up the floor to the end with the crane (`WAY_OFF`): there is nothing more for them here.
+- A lift goes up with both feet still, then they look behind them (`LIFTED`, `LOOK`) and let whoever is passing get by before they back out. Walking while crouched put knees in the floor.
+- A pair gives back the ground it has walked off, and one that only creeps against somebody counts as held up and asks them to move. One of ours is out of a load by distance too, whichever way it has turned (`CLEAR_OF`).
 - Empty stillages wait in front of the stand, and one spare is brought up by forklift.
 - Lane A in front of the stand; behind the rows one lane out and one back, one way. Tape and arrows on the matting.
 - One machine at a time at the lorry. Two lorries of three stillages, side on inside the stadium.

@@ -10,7 +10,7 @@ import {pedestrianClear} from '../src/render/pedestrian-nav';
  * own run and on an ordinary player's, so it has to hold whoever is playing. */
 const DEEP={seats:.3,decks:.48,frame:.12} as const,BODY=.2;
 export type Seen={/** the closest two people have been, middle to middle */near:number};
-export function solid(j:EndJob,seen:Seen,/** back to back at two stillages side by side is as near as anybody gets */apart=.4){
+export function solid(j:EndJob,seen:Seen,/** two grown-ups shoulder to shoulder; any nearer and their vests are in each other */apart=.5){
  const t=' t='+j.s.time.toFixed(1),bad=(a:string,b:string)=>{throw Error(a+' in '+b+t);};
  const forks=[...j.machines.filter(m=>m.job!=='away').map(m=>({who:m.who,load:m.load,b:boxes(standing(m.motion.pose,m.motion.carrying),SHAPE,-.01)})),{who:'you',load:j.held?j.s.stillages.indexOf(j.held):-1,b:boxes(standing(j.motion.pose,j.motion.carrying),SHAPE,-.01)}];
  forks.forEach((a,i)=>{for(const b of forks.slice(i+1))if(a.b.some(p=>b.b.some(q=>overlaps(p,q))))bad(a.who,b.who);});

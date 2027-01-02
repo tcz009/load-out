@@ -69,4 +69,4 @@ it.each([[138,10,'one of ours, just done backing out, once shut them in for good
  const j=new EndJob({...freshSave(),phase:'work'}),g=player(j,rnd,[],false,start===171?null:new EndPointer()),k=Math.ceil(40/fps);for(let t=rnd()*2;t>0;t-=DT)j.step(DT,{});
  let was='',since=0;while(j.s.phase==='work'&&j.s.time-since<80){const now=[j.left,j.out,j.s.mine,j.s.aboard,j.s.stillages.map(l=>l.at+l.pieces.length+Number(l.sorted))].join();if(now!==was){was=now;since=j.s.time;}const o=g.next();if(o.done)break;if(o.value.press)j.press();for(let i=0;i<k;i++)j.step(pic.dt/k,{drive:o.value.drive,want:o.value.want});j.events=[];}
  expect(j.s.phase,'at '+j.s.time.toFixed(0)+' s').toBe('result');
-},120000);
+});
