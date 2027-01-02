@@ -5,7 +5,7 @@ import {PIECES,UNITS,REEL} from './utilities-data';
  * than choosing a decorative hose path after the tanks have been placed. */
 export const INITIAL_BOWSER=1200, WATER_ROUND_GOALS={tank:UNITS['water-bowser'].max!,barrier:UNITS['water-barrier'].max!} as const;
 export type Target='tank'|'barrier';
-export const SOURCE_POSE:Pose={x:0,z:0,heading:0},REEL_HOME={x:2.9,z:-.40,heading:0},REEL_WORK={x:2.25,z:.73,heading:0},STEP_HOME={x:2.8,z:4.45,heading:-Math.PI/2},CART_HOME={x:4.9,z:2.75,heading:Math.PI},CREW_HOME=[{x:2.55,z:-1.45},{x:2.0,z:4.8}] as const;
+export const SOURCE_POSE:Pose={x:0,z:0,heading:0},REEL_HOME={x:2.9,z:-.40,heading:0},REEL_WORK={x:2.25,z:.73,heading:0},STEP_HOME={x:2.8,z:4.45,heading:-Math.PI/2},CART_HOME={x:4.9,z:2.75,heading:Math.PI},CREW_HOME=[{x:2.55,z:-1.45},{x:1.45,z:5.1}] as const;
 export const FILL_SOURCES={tank:'point/out2',barrier:'point/out1'} as const;
 export const TARGET_KIND={tank:'water-bowser',barrier:'water-barrier'} as const;
 export const FILL_STEPS={tank:[['drop-source',false],['rise-hatch',false]],barrier:[['drop-source',false],['bend',true],['hose',false],['rise-cap',false]]} as const;

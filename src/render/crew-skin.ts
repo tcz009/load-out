@@ -258,7 +258,7 @@ export class CrewSkin {
   /** 0 to 1: how far their weight hangs from a harness, so the legs go with the body and no boot looks for the ground. */
   aloft = 0;
   /** Over a barrier: where each sole is in the world, how far the body rolls on to the arm that holds, and how much of each hand is on the rail. */
-  over: { L: THREE.Vector3; R: THREE.Vector3; roll: number; freeL: number; freeR: number } | null = null;
+  over: { L: THREE.Vector3; R: THREE.Vector3; roll: number; freeL: number; freeR: number; /** radians each boot is turned from the way they face */ twist?: { L: number; R: number } } | null = null;
   /** Carried along by a machine they stand on: their boots go with it instead of walking. */
   riding = false;
   /** Sat in a cab with nothing below the window on show: the legs are folded away, or stout ones would come out through the door. */
@@ -476,6 +476,10 @@ export class CrewSkin {
   private stand(s: Side, p: THREE.Vector3, yaw: number): void {
     const h = this.spot(s, p, yaw), f = this.feet[s]; f.x = f.fromX = h.x; f.z = f.fromZ = h.z; f.yaw = f.fromYaw = yaw; f.down = true; f.t = 0;
   }
+  /** Where a sole is on the ground now, in the world. */
+  sole(s: Side): THREE.Vector3 { const f = this.feet[s]; return new THREE.Vector3(f.x, this.actor.root.position.y, f.z); }
+  /** And how far it is turned from the way they face now. */
+  twist(s: Side): number { return near(this.actor.root.rotation.y, this.feet[s].yaw); }
   /** Where a boot belongs under a body standing at p. */
   private spot(s: Side, p: { x: number; z: number }, yaw: number, narrow = 1): { x: number; z: number } {
     const h = this.home[s], c = Math.cos(yaw), n = Math.sin(yaw); return { x: p.x + h.x * narrow * c + h.z * n, z: p.z - h.x * narrow * n + h.z * c };
@@ -548,7 +552,7 @@ export class CrewSkin {
     const clear = Math.max(0, -soleBottom(this.boot.sole[s], out.turn, Q) - lerp(TRODDEN, GIVE, this.whole) - low - lift);
     out.at.set(x + Math.sin(turn) * along * size, ground + low + lift + clear, z + Math.cos(turn) * along * size);
     out.turn.premultiply(Q.setFromAxisAngle(UP, turn));
-    if (this.over) { const o = this.over[s]; out.at.set(o.x, o.y + low, o.z); out.planted = false; }
+    if (this.over) { const o = this.over[s], t = this.over.twist?.[s]; out.at.set(o.x, o.y + low, o.z); out.planted = false; if (t) out.turn.premultiply(Q.setFromAxisAngle(UP, t)); }
     if (this.aloft > 0) {
       const w = ease(this.aloft), h = HUNG[s], root = this.actor.root; root.updateWorldMatrix(true, false);
       out.at.lerp(root.localToWorld(V1.set(this.home[s].x, low + h.up, this.home[s].z + h.ahead)), w); out.planted = false;
