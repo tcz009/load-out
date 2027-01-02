@@ -11,6 +11,7 @@ import {COMPLETE,skipAhead,canSneak,finishTask,freeTask,initialStadiumPyro,loadS
 import '../venues/venue-job.css';
 import './riverside.css';
 import './stadium-pyro.css';
+import {PanelGlass} from '../venues/panel-glass';
 /** The stadium shift's screen: the riverside shift's comms and made-up show desk
  * over a full football ground, with the crew's kit in the player's own hands.
  * Anybody who would sooner watch gets the riverside way of working: tap the
@@ -36,7 +37,7 @@ export class StadiumPyroJob{
  constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root.className='vt-job rv-job sp-job';this.root.dataset.testid='stadium-pyro-job';
   this.root.innerHTML='<header class="vt-head"><div><small>MATCH NIGHT · FOOTBALL STADIUM</small><h2>Stadium Pyro Crew</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><div class="rv-marks"></div><button class="rv-look" data-rv="overview" aria-pressed="false">Whole ground</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="pt-crew"></div><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up show. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main>';
-  host.append(this.root);document.body.classList.add('has-vt-job');
+  host.append(this.root);document.body.classList.add('has-vt-job');new PanelGlass(this.root,{live:d=>!!d.stage&&d.stage!=='complete',play:'.rv-controls',words:'.rv-steps,h3,p[data-rv-text=brief],.rv-jim',notes:'.rv-message',crew:true},this.ac.signal);
   this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});void audio.preloadYard([NYE_CROWD,LOOP.rolling,LOOP.hiss]).catch(()=>{});
   this.black.className='sp-cut';this.black.setAttribute('role','status');this.view().append(this.black);
   const on={signal:this.ac.signal};this.stick=new HandStick(this.root,this.ac.signal,/* from the moment it is theirs, even while the light is still coming back */()=>!!this.scene?.you);

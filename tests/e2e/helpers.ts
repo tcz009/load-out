@@ -1,10 +1,17 @@
 import {groupForAction} from '../../src/ui/workshop-menu';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
-/** In the see-through jobs the three crew buttons fold into one. A test about something else plays with them open, as a
+/** In the see-through jobs the three crew buttons fold into one, and the festival's own controls behind Details. A test about something else plays with them open, as a
  * player may; glass-controls.spec.ts looks at the folding itself, in every job. */
 export async function crewButtonsOut(page: Page): Promise<void> {
-  await page.addInitScript(() => { const out = () => { for (const e of document.querySelectorAll<HTMLElement>('.glass[data-crew-open=false]')) e.dataset.crewOpen = 'true'; }; new MutationObserver(out).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-crew-open'] }); });
+  await page.addInitScript(() => { const out = () => { for (const e of document.querySelectorAll<HTMLElement>('.glass[data-crew-open=false]')) e.dataset.crewOpen = 'true'; for (const e of document.querySelectorAll<HTMLElement>('.ce-job[data-live=true][data-sheet=false]:not([data-lights=true])')) e.dataset.sheet = 'true'; }; new MutationObserver(out).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-crew-open', 'data-sheet', 'data-live'] }); });
+}
+/** While you work, the lists, counts and choices of a panel job wait behind Details. */
+export async function details(job: Locator): Promise<void> {
+  await expect(job).toBeVisible();
+  if (!await job.locator('.glass-more').count()) return; // the big wheel keeps its list on the picture
+  await expect(job).toHaveAttribute('data-live', /true|false/);
+  if (await job.getAttribute('data-live') === 'true' && await job.getAttribute('data-sheet') === 'false') await job.locator('.glass-more').click();
 }
 export async function boot(page: Page, { folded = false } = {}): Promise<void> {
   if (!folded) await crewButtonsOut(page);

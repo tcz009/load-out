@@ -4,7 +4,7 @@ import './glass-controls.css';
  * A job switches it on with one line; nothing it draws itself is changed. Only looks: every button keeps its full size
  * for a thumb, and a warning never fades. */
 export const GLASS={/** ms bright for somebody who has just started driving */fresh:6000,/** ms of driving before the edge steps back */quiet:900,/** ms after letting go before it is back */back:700,/** ms it stays after a tap on the picture */tap:3000,/** ms words stay big */read:4500,/** ms the crew buttons stay open untouched */crew:6000} as const;
-const HANDS='.pt-stick,.pt-zone,[data-pt-hold],.ff-stick,.ff-drive-zone,[data-ff-hold],.ws-stick,.sp-stick,.sp-spray';
+const HANDS='.pt-stick,.pt-zone,[data-pt-hold],.ff-stick,.ff-drive-zone,[data-ff-hold],.ws-stick,.sp-stick,.sp-spray,.vt-dpad button';
 /** The row with Back and VIEW in it, which also gets the Crew button, and the lines that say what to do now. A job whose
  * words and crew buttons stand beside the picture, not on it, leaves them out: only what is on the picture turns to glass. */
 export type GlassParts={head?:string;/** the job has no crew buttons to fold */solo?:boolean;words?:readonly string[];/** who has the job is written here, when the pad is a part of a bigger screen */who?:HTMLElement};

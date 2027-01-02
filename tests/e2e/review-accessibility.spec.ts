@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { boot, openWorkshopJob } from './helpers';
+import { boot, openWorkshopJob, details } from './helpers';
 
 test.use({serviceWorkers:'block'});
 
@@ -31,6 +31,7 @@ for (const chapter of chapters) {
     await openWorkshopJob(page,chapter.action);
     const root = page.getByTestId(chapter.id);
     const summary = root.locator('.vt-manifest > summary');
+    await details(root);
     await expect(summary).toBeVisible();
     for (const size of [{width:390,height:844},{width:320,height:568}]) {
       await page.setViewportSize(size);
@@ -62,7 +63,7 @@ test('Full Shift shell still opens after three other chapter scenes in one sessi
     await page.setViewportSize({width:390,height:844});
     await openWorkshopJob(page,chapter.action);
     const root=page.getByTestId(chapter.id),summary=root.locator('.vt-manifest > summary');
-    await expect(summary).toBeVisible();
+    await details(root);await expect(summary).toBeVisible();
     for(const size of [{width:390,height:844},{width:320,height:568}]){
       await page.setViewportSize(size);
       await summary.scrollIntoViewIfNeeded();

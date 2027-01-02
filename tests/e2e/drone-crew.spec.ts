@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,details} from './helpers';
 test('Drone Show Crew: six 3D cases, labelled bays, three live visual cues and dispatch',async({page},info)=>{
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-drone-crew');
  const root=page.getByTestId('drone-job'),view=root.locator('.drone-view'),action=(a:string)=>root.locator('[data-drone-action="'+a+'"]');
@@ -19,11 +19,11 @@ test('alternate virtual entertainment contracts preserve original progress and s
  const root=page.getByTestId('drone-job'),view=root.locator('.drone-view'),action=(a:string)=>root.locator('[data-drone-action="'+a+'"]');
  await expect(view).toHaveAttribute('data-kit','glb',{timeout:30000});
  await action('select').first().click();await action('place').click();
- const choose=async(id:number)=>{await root.locator('.drone-contracts summary').click();await action('contract').filter({hasText:id===1?'Riverside Festival':id===2?'City Celebration':'Original night show'}).click();};
- await root.locator('.drone-contracts summary').click();await page.screenshot({path:info.outputPath('entertainment-contracts.png')});await action('contract').nth(1).click();
+ const choose=async(id:number)=>{await details(root);await root.locator('.drone-contracts summary').click();await action('contract').filter({hasText:id===1?'Riverside Festival':id===2?'City Celebration':'Original night show'}).click();};
+ await details(root);await root.locator('.drone-contracts summary').click();await page.screenshot({path:info.outputPath('entertainment-contracts.png')});await action('contract').nth(1).click();
  await expect(root).toHaveAttribute('data-variant','festival');
  for(let i=0;i<6;i++){await action('select').first().click();await action('place').click();}
- await expect(root).toHaveAttribute('data-phase','sort');await root.locator('.vt-manifest summary').click();
+ await expect(root).toHaveAttribute('data-phase','sort');await details(root);await root.locator('.vt-manifest summary').click();
  await expect(root.locator('[data-drone="manifest"]')).toContainText('Show lights A · staged · Bay C');await page.screenshot({path:info.outputPath('festival-allocation.png')});
  for(const [i,bay] of [2,0,1,4,5,3].entries()){await action('select').first().click();if(i===0){await action('place').nth(0).click();await expect(root.locator('[data-drone="message"]')).toContainText('Wrong bay');}await action('place').nth(bay).click();}
  await action('start').click();
@@ -47,7 +47,7 @@ test('City Celebration: Terry and Maya stand by while the cases roll, upright an
  test.setTimeout(300000);await boot(page);await openWorkshopJob(page,'open-drone-crew');
  const root=page.getByTestId('drone-job'),view=root.locator('.drone-view'),action=(a:string)=>root.locator('[data-drone-action="'+a+'"]');
  await expect(view).toHaveAttribute('data-kit','glb',{timeout:60000});await expect(view).not.toHaveAttribute('data-crew3d');// nobody is fetched for the other shows
- await root.locator('.drone-contracts summary').click();await action('contract').filter({hasText:'City Celebration'}).click();await expect(root).toHaveAttribute('data-variant','celebration');
+ await details(root);await root.locator('.drone-contracts summary').click();await action('contract').filter({hasText:'City Celebration'}).click();await expect(root).toHaveAttribute('data-variant','celebration');
  await expect(view).toHaveAttribute('data-crew3d','terry,maya',{timeout:60000});
  const pictures=async(name:string)=>{for(const [w,h] of [[390,844],[844,390]] as const){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(600);await info.attach('drone-'+name+'-'+w+'x'+h,{body:await page.screenshot(),contentType:'image/png'});}await page.setViewportSize({width:390,height:844});};
  await pictures('stand-by');await action('select').first().click();await action('place').click();await page.waitForTimeout(2500);await pictures('case-rolling');

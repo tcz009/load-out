@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 3d9401ecd67d87aaaa02b5423b47d43a6201bdb7",
+  "baseCommit": "working-tree based on 0a36236556f10c4c53eed3035d6431a4156ac8fc",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2533,7 +2533,7 @@
     ],
     "truck.door": [
       "src/barrier/working-site-shift.ts:249",
-      "src/nye/stadium-pyro-job.ts:177",
+      "src/nye/stadium-pyro-job.ts:178",
       "src/ui/app.ts:3467",
       "src/ui/audio-mapping.ts:567"
     ],
@@ -2870,31 +2870,31 @@
       "src/festival/field-to-festival.ts:289"
     ],
     "gaffer.festival.ground": [
-      "src/venues/venue-job.ts:22",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.perimeter": [
       "src/toilets/toilet-plan.ts:87",
-      "src/venues/venue-job.ts:22"
+      "src/venues/venue-job.ts:25"
     ],
     "gaffer.festival.unload": [
-      "src/venues/venue-job.ts:22",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.stage": [
-      "src/venues/venue-job.ts:22",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.lounge": [
-      "src/venues/venue-job.ts:22",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.production": [
-      "src/venues/venue-job.ts:22",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.backline": [
-      "src/venues/venue-job.ts:22",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.festoon": [
@@ -2913,7 +2913,7 @@
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.mojo": [
-      "src/venues/venue-job.ts:22",
+      "src/venues/venue-job.ts:25",
       "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
     ],
     "gaffer.festival.mojo_complete": [],
@@ -2940,7 +2940,7 @@
       "src/seating/seating-crew.ts · job start and finish"
     ],
     "gaffer.seating.grandstand_complete": [
-      "src/nye/stadium-pyro-job.ts:65",
+      "src/nye/stadium-pyro-job.ts:66",
       "src/seating/seating-crew.ts · job start and finish"
     ],
     "gaffer.seating.vip_start": [
@@ -2975,12 +2975,12 @@
     ],
     "gaffer.power.routes": [
       "src/power/power-crew.ts:70",
-      "src/venues/venue-job.ts:22"
+      "src/venues/venue-job.ts:25"
     ],
     "gaffer.power.check": [
       "src/power/power-crew.ts:77",
       "src/soundcheck/soundcheck.ts:81",
-      "src/venues/venue-job.ts:22"
+      "src/venues/venue-job.ts:25"
     ],
     "gaffer.power.complete": [
       "src/power/power-crew.ts:95"
@@ -2991,7 +2991,7 @@
     ],
     "gaffer.v3.shift.early": [
       "src/barrier/working-site-shift.ts:246",
-      "src/touring/tour-day-job.ts:173",
+      "src/touring/tour-day-job.ts:176",
       "src/touring/tour-day-voice.ts · requestShiftForecast",
       "src/touring/tour-day-job.ts · shift forecast"
     ],
@@ -3026,44 +3026,44 @@
       "src/toilets/toilet-job.ts:100"
     ],
     "gaffer.v3.blueprint.intro": [
-      "src/venues/creative-event.ts:157",
-      "src/venues/creative-event.ts:408"
+      "src/venues/creative-event.ts:161",
+      "src/venues/creative-event.ts:412"
     ],
     "gaffer.v3.blueprint.order": [
-      "src/venues/creative-event.ts:367"
+      "src/venues/creative-event.ts:371"
     ],
     "gaffer.v3.blueprint.delivery": [
       "src/barrier/pit-team-shift.ts:117",
       "src/site-service/plant-drop-shift.ts:165",
-      "src/venues/creative-event.ts:525"
+      "src/venues/creative-event.ts:529"
     ],
     "gaffer.v3.blueprint.go": [
-      "src/venues/creative-event.ts:375"
+      "src/venues/creative-event.ts:379"
     ],
     "gaffer.v3.event.screen_fault": [
-      "src/venues/creative-event.ts:295"
+      "src/venues/creative-event.ts:299"
     ],
     "gaffer.v3.event.pa_fault": [
-      "src/venues/creative-event.ts:295"
+      "src/venues/creative-event.ts:299"
     ],
     "gaffer.v3.event.stand_fault": [
-      "src/venues/creative-event.ts:295"
+      "src/venues/creative-event.ts:299"
     ],
     "gaffer.v3.event.changeover": [
       "src/changeover/changeover-shift.ts:105",
-      "src/venues/creative-event.ts:392"
+      "src/venues/creative-event.ts:396"
     ],
     "gaffer.v3.event.final_cue": [
-      "src/venues/creative-event.ts:393"
+      "src/venues/creative-event.ts:397"
     ],
     "gaffer.v3.event.strike_done": [
-      "src/venues/creative-event.ts:297"
+      "src/venues/creative-event.ts:301"
     ],
     "gaffer.v3.event.payout_profit": [
-      "src/venues/creative-event.ts:297"
+      "src/venues/creative-event.ts:301"
     ],
     "gaffer.v3.quote.loss": [
-      "src/venues/creative-event.ts:297"
+      "src/venues/creative-event.ts:301"
     ],
     "gaffer.v3.room.conference": [
       "src/truss/truss-master.ts:3189"
@@ -3091,48 +3091,48 @@
     ],
     "gaffer.v3.director.saved": [
       "src/truss/truss-master.ts:3161",
-      "src/venues/creative-event.ts:290"
+      "src/venues/creative-event.ts:294"
     ],
     "gaffer.v3.blueprint.drag": [
-      "src/venues/creative-event.ts:112"
+      "src/venues/creative-event.ts:116"
     ],
     "gaffer.v3.blueprint.blocked": [
-      "src/venues/creative-event.ts:367"
+      "src/venues/creative-event.ts:371"
     ],
     "gaffer.v3.event.budget": [
-      "src/venues/creative-event.ts:355",
-      "src/venues/creative-event.ts:367"
+      "src/venues/creative-event.ts:359",
+      "src/venues/creative-event.ts:371"
     ],
     "gaffer.v3.blueprint.build": [
-      "src/venues/creative-event.ts:525"
+      "src/venues/creative-event.ts:529"
     ],
     "gaffer.v3.blueprint.crew": [
-      "src/venues/creative-event.ts:351"
+      "src/venues/creative-event.ts:355"
     ],
     "gaffer.v3.event.orders_done": [
-      "src/venues/creative-event.ts:350",
-      "src/venues/creative-event.ts:525"
+      "src/venues/creative-event.ts:354",
+      "src/venues/creative-event.ts:529"
     ],
     "gaffer.v3.event.pending_go": [
-      "src/venues/creative-event.ts:370"
+      "src/venues/creative-event.ts:374"
     ],
     "gaffer.v3.blueprint.power_missing": [
-      "src/venues/creative-event.ts:371"
+      "src/venues/creative-event.ts:375"
     ],
     "gaffer.v3.blueprint.pit_missing": [
-      "src/venues/creative-event.ts:371"
+      "src/venues/creative-event.ts:375"
     ],
     "gaffer.v3.event.strike_production": [
-      "src/venues/creative-event.ts:222"
+      "src/venues/creative-event.ts:226"
     ],
     "gaffer.v3.event.strike_structure": [
-      "src/venues/creative-event.ts:222"
+      "src/venues/creative-event.ts:226"
     ],
     "gaffer.v3.event.strike_ground": [
-      "src/venues/creative-event.ts:222"
+      "src/venues/creative-event.ts:226"
     ],
     "gaffer.v3.event.strike_no_staff": [
-      "src/venues/creative-event.ts:397"
+      "src/venues/creative-event.ts:401"
     ],
     "gaffer.v3.contract.rave_reveal": [
       "src/truss/truss-master.ts:3046"
@@ -3141,17 +3141,17 @@
       "src/truss/truss-master.ts:3046"
     ],
     "gaffer.v3.event.cancel_order": [
-      "src/venues/creative-event.ts:358"
+      "src/venues/creative-event.ts:362"
     ],
     "gaffer.v3.event.payout_even": [
-      "src/venues/creative-event.ts:297"
+      "src/venues/creative-event.ts:301"
     ],
     "gaffer.v3.director.ready": [
-      "src/venues/creative-event.ts:86"
+      "src/venues/creative-event.ts:90"
     ],
     "gaffer.v3.director.cancel": [
       "src/truss/truss-master.ts:3155",
-      "src/venues/creative-event.ts:290"
+      "src/venues/creative-event.ts:294"
     ],
     "gaffer.v3.ops.banter.phone": [
       "src/barrier/working-site-shift.ts:246",
@@ -3229,11 +3229,11 @@
       "src/touring/tour-day-job.ts · phase/fault transitions"
     ],
     "gaffer.v3.ops.hire.short": [
-      "src/venues/creative-event.ts:371"
+      "src/venues/creative-event.ts:375"
     ],
     "gaffer.v3.ops.hire.rush": [
-      "src/venues/creative-event.ts:356",
-      "src/venues/creative-event.ts:367"
+      "src/venues/creative-event.ts:360",
+      "src/venues/creative-event.ts:371"
     ],
     "gaffer.v3.ops.foh.brief": [
       "src/ui/app.ts:2621"
@@ -3243,7 +3243,7 @@
     ],
     "gaffer.v3.ops.event.build_it": [
       "src/barrier/working-site-shift.ts:246",
-      "src/venues/creative-event.ts:375"
+      "src/venues/creative-event.ts:379"
     ],
     "gaffer.reaction.sort_it": [
       "src/game/jim-reactions.ts:9"
@@ -3344,7 +3344,7 @@
       "src/nye/stadium-pyro-job.ts · stadium desk calls"
     ],
     "gaffer.pyro.wrong": [
-      "src/nye/stadium-pyro-job.ts:154",
+      "src/nye/stadium-pyro-job.ts:155",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
     "gaffer.pyro.newyear": [
@@ -3391,7 +3391,7 @@
       "src/barrier/pit-team-shift.ts:166",
       "src/barrier/steelshield-scene.ts:256",
       "src/barrier/working-site-shift.ts:221",
-      "src/drone/drone-job.ts:38",
+      "src/drone/drone-job.ts:39",
       "src/flooring/flooring-crew.ts:113",
       "src/forklift/forklift-frenzy.ts:2178",
       "src/forklift/forklift-frenzy.ts:2438",
@@ -3400,12 +3400,12 @@
       "src/plant/forklift-ticket.ts:70",
       "src/plant/plant-yard.ts:32",
       "src/plant/plant-yard.ts:35",
-      "src/pontoon/pontoon-job.ts:40",
+      "src/pontoon/pontoon-job.ts:41",
       "src/site-service/car-park-shift.ts:138",
       "src/site-service/car-park-shift.ts:605",
       "src/site-service/plant-drop-shift.ts:92",
       "src/site-service/restock-shift.ts:139",
-      "src/stadium/stadium-changeover-job.ts:64",
+      "src/stadium/stadium-changeover-job.ts:65",
       "src/stadium-exterior/station-visuals.ts:48",
       "src/stadium-exterior/station-visuals.ts:63",
       "src/telehandler/side-job.ts:119",
@@ -3511,7 +3511,7 @@
     "machine.tail_lift": [
       "src/barrier/pit-team-shift.ts:166",
       "src/barrier/pit-team-shift.ts:307",
-      "src/drone/drone-job.ts:35",
+      "src/drone/drone-job.ts:36",
       "src/game/audio.ts:119",
       "src/game/job-sound.ts:67",
       "src/game/job-sound.ts:68",
@@ -3547,7 +3547,7 @@
       "src/forklift/forklift-frenzy.ts:2177",
       "src/nye/nye-job.ts:35",
       "src/nye/nye-job.ts:133",
-      "src/nye/stadium-pyro-job.ts:32",
+      "src/nye/stadium-pyro-job.ts:33",
       "src/refuse/refuse-job.ts:28",
       "src/refuse/refuse-job.ts:100",
       "src/site-service/plant-drop-shift.ts:92",
@@ -3555,7 +3555,7 @@
       "src/site-service/restock-shift.ts:246",
       "src/stadium/end-shift.ts:40",
       "src/stadium/end-shift.ts:73",
-      "src/touring/tour-day-job.ts:318",
+      "src/touring/tour-day-job.ts:321",
       "src/ui/app.ts:1199",
       "src/ui/audio-mapping.ts:428",
       "src/venues/creative-delivery-sound.ts:34"
@@ -3659,13 +3659,13 @@
       "src/site-service/restock-shift.ts:347",
       "src/stadium/end-shift.ts:40",
       "src/stadium/end-shift.ts:73",
-      "src/stadium/stadium-changeover-job.ts:64",
+      "src/stadium/stadium-changeover-job.ts:65",
       "src/telehandler/side-job.ts:119",
       "src/telehandler/side-job.ts:176",
       "src/toilets/toilet-job.ts:30",
       "src/toilets/toilet-job.ts:104",
       "src/ui/audio-mapping.ts:425",
-      "src/venues/venue-job.ts:81"
+      "src/venues/venue-job.ts:84"
     ],
     "machine.forks_out": [
       "src/barrier/ped-direct-stock-scene.ts:111",
@@ -3680,13 +3680,13 @@
       "src/site-service/restock-shift.ts:139",
       "src/site-service/restock-shift.ts:350",
       "src/stadium/end-shift.ts:73",
-      "src/stadium/stadium-changeover-job.ts:64",
+      "src/stadium/stadium-changeover-job.ts:65",
       "src/telehandler/side-job.ts:119",
       "src/telehandler/side-job.ts:177",
       "src/toilets/toilet-job.ts:30",
       "src/toilets/toilet-job.ts:113",
       "src/ui/audio-mapping.ts:426",
-      "src/venues/venue-job.ts:89"
+      "src/venues/venue-job.ts:92"
     ],
     "machine.stabiliser": [
       "src/power/power-crew.ts:70"
@@ -3734,13 +3734,13 @@
       "src/chairs/chair-clear-up-shift.ts:78",
       "src/chairs/chair-clear-up-shift.ts:263",
       "src/dispatch/receiving.ts:63",
-      "src/drone/drone-job.ts:41",
+      "src/drone/drone-job.ts:42",
       "src/game/audio.ts:120",
       "src/hoists/truss-shift.ts:79",
       "src/hoists/truss-shift.ts:307",
       "src/nye/nye-job.ts:35",
       "src/nye/nye-job.ts:82",
-      "src/nye/stadium-pyro-job.ts:32",
+      "src/nye/stadium-pyro-job.ts:33",
       "src/ui/app.ts:1137",
       "src/ui/app.ts:1142",
       "src/ui/audio-mapping.ts:439"
@@ -3753,7 +3753,7 @@
       "src/cable/cable-shift.ts:145",
       "src/changeover/changeover-shift.ts:82",
       "src/changeover/changeover-shift.ts:175",
-      "src/drone/drone-job.ts:35",
+      "src/drone/drone-job.ts:36",
       "src/nye/nye-job.ts:35",
       "src/nye/nye-job.ts:83",
       "src/power/power-crew.ts:86",
@@ -3761,7 +3761,7 @@
       "src/refuse/refuse-job.ts:62",
       "src/site-service/sort-cage-round-shift.ts:41",
       "src/site-service/sort-cage-round-shift.ts:63",
-      "src/stadium/stadium-changeover-job.ts:60"
+      "src/stadium/stadium-changeover-job.ts:61"
     ],
     "kit.roller_shutter": [
       "src/nye/nye-job.ts:35",
@@ -3785,7 +3785,7 @@
     "kit.pallet_jack": [
       "src/site-service/restock-shift.ts:139",
       "src/site-service/restock-shift.ts:439",
-      "src/stadium/stadium-changeover-job.ts:60",
+      "src/stadium/stadium-changeover-job.ts:61",
       "src/telehandler/side-job.ts:460"
     ],
     "kit.chain_run": [
@@ -3814,7 +3814,7 @@
       "src/hoists/truss-shift.ts:170",
       "src/nye/nye-job.ts:35",
       "src/nye/nye-job.ts:117",
-      "src/nye/stadium-pyro-job.ts:125",
+      "src/nye/stadium-pyro-job.ts:126",
       "src/plant/forklift-ticket.ts:70",
       "src/plant/forklift-ticket.ts:130",
       "src/plant/scissor-ticket.ts:33",
@@ -3827,7 +3827,7 @@
       "src/site-service/signal-round-shift.ts:91",
       "src/toilets/toilet-job.ts:30",
       "src/toilets/toilet-job.ts:109",
-      "src/touring/tour-day-job.ts:240",
+      "src/touring/tour-day-job.ts:243",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.flight_case_2": [
@@ -4115,7 +4115,7 @@
       "src/game/job-sound.ts:32",
       "src/refuse/refuse-job.ts:28",
       "src/refuse/refuse-job.ts:98",
-      "src/stadium/stadium-changeover-job.ts:65",
+      "src/stadium/stadium-changeover-job.ts:66",
       "src/truss/truss-master.ts:759",
       "src/truss/truss-master.ts:789",
       "src/ui/audio-mapping.ts:174",
@@ -4136,18 +4136,18 @@
       "src/barrier/pit-team-shift.ts:166",
       "src/barrier/pit-team-shift.ts:328",
       "src/barrier/working-site-shift.ts:226",
-      "src/drone/drone-job.ts:37",
-      "src/drone/drone-job.ts:62",
+      "src/drone/drone-job.ts:38",
+      "src/drone/drone-job.ts:63",
       "src/game/audio.ts:118",
-      "src/pontoon/pontoon-job.ts:40",
+      "src/pontoon/pontoon-job.ts:41",
       "src/site-service/car-park-shift.ts:138",
       "src/site-service/car-park-shift.ts:303",
       "src/site-service/restock-shift.ts:139",
       "src/site-service/restock-shift.ts:257",
       "src/site-service/sort-cage-round-shift.ts:41",
       "src/site-service/sort-cage-round-shift.ts:70",
-      "src/touring/tour-day-job.ts:307",
-      "src/touring/tour-day-job.ts:318",
+      "src/touring/tour-day-job.ts:310",
+      "src/touring/tour-day-job.ts:321",
       "src/ui/audio-mapping.ts:386",
       "src/ui/audio-mapping.ts:435"
     ],
@@ -4195,40 +4195,40 @@
       "src/site-service/water-round-shift.ts:54",
       "src/site-service/yellow-folding-shift.ts:87",
       "src/telehandler/side-job.ts:30",
-      "src/touring/tour-day-job.ts:204",
+      "src/touring/tour-day-job.ts:207",
       "src/ui/audio-mapping.ts:63",
       "src/ui/audio-mapping.ts:90",
-      "src/venues/creative-event.ts:56",
-      "src/venues/venue-job.ts:59"
+      "src/venues/creative-event.ts:58",
+      "src/venues/venue-job.ts:62"
     ],
     "venue.arena": [
       "src/telehandler/side-job.ts:30",
       "src/ui/audio-mapping.ts:64",
       "src/ui/audio-mapping.ts:65",
-      "src/venues/creative-event.ts:56",
-      "src/venues/venue-job.ts:59"
+      "src/venues/creative-event.ts:58",
+      "src/venues/venue-job.ts:62"
     ],
     "venue.festival": [
       "src/barrier/pit-team-shift.ts:489",
       "src/boom/roof-lamps-shift.ts:192",
       "src/cable/cable-shift.ts:85",
       "src/changeover/changeover-shift.ts:82",
-      "src/drone/drone-job.ts:32",
+      "src/drone/drone-job.ts:33",
       "src/festival/field-to-festival.ts:207",
       "src/flooring/mat-shift.ts:70",
-      "src/pontoon/pontoon-job.ts:35",
+      "src/pontoon/pontoon-job.ts:36",
       "src/power/power-crew.ts:95",
       "src/refuse/refuse-job.ts:61",
       "src/toilets/toilet-job.ts:37",
-      "src/touring/tour-day-job.ts:204",
+      "src/touring/tour-day-job.ts:207",
       "src/ui/audio-mapping.ts:66",
       "src/ui/audio-mapping.ts:69",
-      "src/venues/creative-event.ts:56",
-      "src/venues/venue-job.ts:59"
+      "src/venues/creative-event.ts:58",
+      "src/venues/venue-job.ts:62"
     ],
     "venue.london_street": [
-      "src/drone/drone-job.ts:32",
-      "src/pontoon/pontoon-job.ts:35",
+      "src/drone/drone-job.ts:33",
+      "src/pontoon/pontoon-job.ts:36",
       "src/ui/audio-mapping.ts:62",
       "src/ui/audio-mapping.ts:133"
     ],
@@ -4240,7 +4240,7 @@
       "src/ui/app.ts:1114"
     ],
     "venue.night_yard": [
-      "src/drone/drone-job.ts:32",
+      "src/drone/drone-job.ts:33",
       "src/refuse/refuse-job.ts:61",
       "src/telehandler/side-job.ts:30",
       "src/ui/audio-mapping.ts:68",
