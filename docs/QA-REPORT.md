@@ -1,5 +1,11 @@
 # QA report — LOAD OUT
 
+## Plant Training Yard — all six machines driven by hand (2 January 2027, branch feature/yard-driving)
+
+- Every ticket is driven by stick and lever from start to finish, in all three stages. The old board with one square at a time is gone. Ticket ids, unlock order, error limits, rewards and saved progress are unchanged.
+- Each ticket has a test that finishes it through the real screen, and one where the crew finish it. Chrome on a Mac only; not played by a person on a physical iPhone.
+- Everything that is not confirmed about the real work is marked GUESS beside its setting in `src/plant`, `src/tower` and `src/crane`. Game fun only, not operator training.
+
 ## Plant Training Yard — forklift and scissor lift driven by hand (28 December 2026, branch feature/plant-yard-hands-on)
 
 - The forklift and scissor lift tickets are real driving, start to finish, in all three stages; the other four tickets still go one step at a time. Ticket ids, unlock order, rewards and saved progress are unchanged, and a unit test and a browser test keep an old save.
