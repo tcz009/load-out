@@ -52,7 +52,7 @@ type Part='collect'|'carry'|'retract'|'park';
 export class TeleTicket extends TicketRun{
  protected readonly views=['From behind','From the cab','By the forks','From the side','From above'];
  private readonly c:TeleCourse;private shift:TeleShift;private readonly cones:Cones;private readonly copies:Copies[]=[];private readonly pallet:T.Group;private readonly landing=new LandingGuide();private readonly engine:MachineSound;
- private readonly crew=makeMojoCrew('crew',1);private readonly walk=new CrewWalk();private readonly cast:TicketCast;private robot:TeleAssist|null=null;private levers:TeleInput=IDLE;private readonly close={reach:0,near:0};
+ private readonly crew=makeMojoCrew('crew',1);private readonly walk=new CrewWalk();private readonly cast:TicketCast;private robot:TeleAssist|null=null;private levers:TeleInput=IDLE;private readonly close={reach:0,near:0};/** the picture only comes round for the forks once it is nearly there */private nearer=1;
  private took={x:0,z:0};private hitAt=-9;private sign:Sign|null=null;private signWas='';private shown:Sign|null=null;private arms=0;private readonly hands=[V(0,0,0),V(0,0,0)];private inside=false;
  static async create(container:HTMLElement,host:TicketHost){
   // Approved models only. If one is missing the ticket does not open; nothing is faked.
@@ -106,7 +106,7 @@ export class TeleTicket extends TicketRun{
   if(id.startsWith('cone')){const s=this.shift,p=s.motion.pose;this.cones.knock(id,p,s.solids);const i=s.solids.findIndex(q=>q.id===id);if(i>=0)s.solids.splice(i,1);void this.host.audio.playYard('machine.lift_stop',{volume:.4,rate:1.3});this.fault('cone');return;}
   void this.host.audio.playYard(id==='load'?'kit.pallet_1':id==='fence'||id==='barrier'?'kit.barrier_1':'machine.lift_stop',{volume:clamp(.35+hit*.35,.35,.9)});
   // The pallet and the corner guides are there to be felt for. Anything else only counts when it is more than a nudge.
-  if(id==='load'||id==='guide'||hit<(driving?GUESSES.knock:GUESSES.boomKnock)||this.time-this.hitAt<1)return;this.hitAt=this.time;
+  if(id==='load'||id==='guide'||id==='platform'&&this.shift.phase==='retract'||hit<(driving?GUESSES.knock:GUESSES.boomKnock)||this.time-this.hitAt<1)return;this.hitAt=this.time;
   if(id==='person')this.fault('cut','Stop and let them by.');else this.fault('hit','Come away from it and line up again.');
  }
  /** What the banksman shows on the way up to the line. */
@@ -129,7 +129,7 @@ export class TeleTicket extends TicketRun{
  }
  protected draw(dt:number){
   const s=this.shift,m=s.motion,p=m.pose;const cab=this.phase==='run'&&this.kind==='cab';if(cab!==this.inside){this.inside=cab;this.rig.inside(cab);}
-  this.rig.pose(p,dt,this.reduced);this.rig.place(this.pallet,s.loads[0],m.load?p:null);this.landing.show(s,this.phase==='run');this.sound(dt);this.cast.draw(dt,this.camera,this.renderer.domElement.height);teleEase(this.close,s,dt,this.reduced,false);
+  this.rig.pose(p,dt,this.reduced);this.rig.place(this.pallet,s.loads[0],m.load?p:null);this.landing.show(s,this.phase==='run');this.sound(dt);this.cast.draw(dt,this.camera,this.renderer.domElement.height);teleEase(this.close,s,dt,this.reduced,false);{const to=s.phase==='carry'&&this.c.shift.stop-p.z>3?0:1;this.nearer=this.reduced?to:clamp(this.nearer+clamp(to-this.nearer,-.8*dt,.8*dt),0,1);}
   const word=this.phase==='run'?signWord(this.sign):'';if(word!==this.signWas){this.signWas=word;const e=this.q('.tr-sign');e.innerHTML=word;e.hidden=!word;}
   const n=(...a:number[])=>a.map(v=>v.toFixed(3)).join(','),l=s.loads[0];Object.assign(this.root.dataset,{tele:n(p.x,p.z,p.heading,p.lift,p.reach,p.speed,p.steer,p.liftRate,p.reachRate),load:n(l.x,l.z,l.yaw,l.y),carrying:String(!!m.load),part:this.part,sign:this.sign??''});
  }
@@ -147,7 +147,7 @@ export class TeleTicket extends TicketRun{
   const p=this.shift.motion.pose,tall=this.tall,c=this.c.shift;
   if(this.phase==='brief'){const a=this.reduced?0:Math.sin(this.time*.2)*.8,o=at(p,tall?4.4:4.9,5.6),t=at(p,0,tall?.6:1.4);return {eye:V(o.x+a,tall?3.4:2.9,o.z),target:V(t.x,tall?.2:1,t.z),fov:tall?60:50};}
   if(this.phase==='done'&&this.passed){const b=this.crew.actors[0].root.position,x=p.x-b.x,z=p.z-b.z,d=Math.hypot(x,z)||1,s=Math.sign(-b.x);return {eye:V(b.x+x/d*3.1,1.75,b.z+z/d*3.1),target:V(b.x+s*(tall?.2:.9),tall?.75:1.15,b.z),fov:tall?58:46};}
-  const v=teleShot(this.kind,p,c,this.controls.look,tall,this.close);
+  const v=teleShot(this.kind,p,c,this.controls.look,tall,{...this.close,near:this.close.near*this.nearer});
   // Upright the machine has to be in the middle, and a bit smaller, or it stands in front of what it is going to.
   if(tall&&this.kind==='chase'){const k=1-this.close.reach,x=Math.sin(p.heading),z=Math.cos(p.heading),on=V(-x*.9+z*.55,1,-z*.9-x*.55).multiplyScalar(k);v.eye.add(on);v.target.add(V(z*.55*k,.1*k,-x*.55*k));}
   return v;

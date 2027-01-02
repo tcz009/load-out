@@ -38,14 +38,21 @@ export class TeleAssist{
    if(!s.motion.stopped)return false;const near=(g:Place)=>solids.filter(o=>(o.y0??0)<T9.top&&overlaps(teleRect(g,.02),{...o,yaw:o.yaw??0})).length;
    if(!this.think&&near(q)&&this.tries<5){this.tries++;this.slack=near(rollBy(q,-.8,0,TELE_ROLLER))<=near(rollBy(q,.8,0,TELE_ROLLER))?-.5:.5;this.clear=1.5;return false;}
    out.thinking=true;this.think??=findWay(TELE_ROLLER,q,to,solids,[.2,.1,.04][Math.min(2,this.tries)]);const until=performance.now()+this.budget;let r=this.think.next();while(!r.done&&performance.now()<until)r=this.think.next();if(!r.done)return false;
-   this.think=null;if(!r.value){if(++this.tries>6)this.lost=true;return false;}this.way=new WayDriver(TELE_ROLLER,r.value);this.slack=0;
+   this.think=null;if(!r.value){if(++this.tries>10)this.lost=true;return false;}this.way=new WayDriver(TELE_ROLLER,r.value);this.slack=0;
   }
   const w=this.way.input(q);out.input={...STILL,throttle:w.throttle,steer:w.steer};
-  if(this.way.done){this.way=null;if(++this.tries>6)this.lost=true;return false;}
-  this.slack=w.throttle&&Math.abs(p.speed)<.02?this.slack+dt:0;if(this.slack>2.5){this.way=null;this.tries++;this.slack=0;}
+  if(this.way.done){this.way=null;if(++this.tries>10)this.lost=true;return false;}
+  this.slack=w.throttle&&Math.abs(p.speed)<.02?this.slack+dt:0;if(this.slack>2){/* nose or tail against something: come off it the other way first */this.way=null;if(++this.tries>10)this.lost=true;this.slack=w.throttle>0?-.5:.5;this.clear=1.3;}
   return false;
  }
  next(dt:number,s:TeleShift,t:{park:Spot;solids:readonly Solid[]}):TeleOut{
+  const out=this.plan(dt,s,t),p=s.motion.pose;
+  // The boom is caught on a pallet or the deck: ease the forks up, or down if that is no good, and try again.
+  if(this.free>0){this.free-=dt;out.input={...STILL,lift:this.up?.5:-.5};return out;}
+  this.caught=out.input.reach&&Math.abs(p.reachRate)<.004?this.caught+dt:0;if(this.caught>.7){this.caught=0;this.up=!this.up;this.free=this.up?.6:1;}
+  return out;
+ }
+ private plan(dt:number,s:TeleShift,t:{park:Spot;solids:readonly Solid[]}):TeleOut{
   const m=s.motion,p=m.pose,c=s.c,out:TeleOut={doing:s.phase==='collect'?'collect':s.phase==='carry'?m.stowed&&p.reach<.02&&!this.closer?'carry':'reach':s.phase==='retract'?'back':'park',input:STILL,thinking:false,lost:this.lost};if(this.lost)return out;
   const box=(l:{x:number;z:number;yaw:number})=>({id:'load',x:l.x,z:l.z,hx:PALLET.hx,hz:PALLET.hz,yaw:l.yaw}),waiting=s.loads.filter(l=>l!==m.load).map(box),floor=[...t.solids.filter(o=>(o.y0??0)<T9.top),...waiting];
   // Pushing and going nowhere: back a little and take another look.
@@ -91,11 +98,7 @@ export class TeleAssist{
    out.input=forkPoint(p,0,T9.tip).z+p.z>c.barrier-.3&&p.lift<s.clearance(false)-.2?{...STILL,lift:.8}:{...STILL,reach:-1};return out;
   }
   // Home: back from the barrier first, then boom right down, then to the box.
-  if(p.reach>.02){
-   // Caught on the pallet or the deck on the way in: ease the forks up, or down if that is no good, and try again.
-   if(this.free>0){this.free-=dt;out.input={...STILL,lift:this.up?.5:-.5};return out;}
-   this.caught=Math.abs(p.reachRate)<.004?this.caught+dt:0;if(this.caught>.7){this.caught=0;this.up=!this.up;this.free=this.up?.6:1;}
-   out.input={...STILL,reach:-1};return out;}
+  if(p.reach>.02){out.input={...STILL,reach:-1};return out;}
   if(p.lift>.6){const on=forkPoint(p,0,T9.tip).z+p.z>c.barrier-.6&&Math.abs(p.x)<3;out.input=on&&m.stowed?{...STILL,throttle:-.5}:{...STILL,lift:-1};return out;}
   this.go(dt,s,'park',t.park,floor,out,{across:.3,along:.3,yaw:.14});out.lost=this.lost;return out;
  }
