@@ -139,11 +139,12 @@ for(let part=0;part<3;part++)test('the ? has its own room in every barrier shift
  for(const f of found)console.log('OVERLAP '+f);expect(found,'what the ? lies on').toEqual([]);
 });
 /** A list of shifts: the first one shows itself at the first look, scrolls whole into view, and opens when it is pressed. */
-test('the first shift of every list shows at once, scrolls into view and opens',async({page})=>{
- const found:string[]=[];test.setTimeout(LISTS.length*WAYS.length*60000);
+/* A fresh browser page for each list: twenty loads in one page stopped GitHub's WebKit dead after eleven. */
+for(const job of LISTS)test('the first shift of every list shows at once, scrolls into view and opens: '+job,async({page})=>{
+ const found:string[]=[];test.setTimeout(WAYS.length*60000);
  // A new player every time: a shift begun at the last size would open again where it was left, without its list.
  await page.addInitScript(()=>localStorage.clear());
- for(const job of LISTS)for(const [width,height] of WAYS)await test.step(job+' '+width+'x'+height,async()=>{
+ for(const [width,height] of WAYS)await test.step(job+' '+width+'x'+height,async()=>{
   const where=job+' · '+width+'x'+height+' · ';await page.setViewportSize({width,height});await boot(page);await openWorkshopJob(page,job);const b=page.locator(FIRST_SHIFT[job]).first();await expect(b).toBeAttached({timeout:50000});await page.waitForTimeout(1500);
   /** How much of it is on the screen and not cut off by a panel, and whether a finger in the middle of that lands on it. */
   const look=()=>b.evaluate(e=>{const r=e.getBoundingClientRect();let top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);for(let p=e.parentElement;p;p=p.parentElement)if(getComputedStyle(p).overflowY!=='visible'){const c=p.getBoundingClientRect();top=Math.max(top,c.top);bottom=Math.min(bottom,c.bottom);}const at=document.elementFromPoint(r.x+r.width/2,(top+bottom)/2);return {shows:Math.round(bottom-top),tall:Math.round(r.height),y:Math.round(r.top),hit:Boolean(at&&e.contains(at))};});

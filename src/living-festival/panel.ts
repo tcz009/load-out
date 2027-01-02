@@ -2,7 +2,8 @@ import {entranceArticulates,entrancePoseAt,type EntrancePoseEntry} from '../fest
 import {guestMood} from './guest-experience';
 import {experienceSummary,createLiving,restoreLiving,stepLiving,STEP_SECONDS,MAX_TICKS,livingSignature,assignLiving,admissionCounts,ENTRANCE_CLOSE_TICK,type LivingState,type LivingSave} from './simulation';
 import {LivingScene} from './scene';
-import {managerResult} from './manager';
+import {managerResult,PLAYED_CALL} from './manager';
+import {WELFARE_NIA} from './crew-roster';
 import {litterCounts} from './litter';
 import {rideState} from './vip-rides';
 import {monitoringStatus} from './monitoring';
@@ -27,14 +28,15 @@ export class LivingPanel {
  private managerMessage='';
  private monitoringItems:CreativeDraft['items']=[];
  private monitoringAcknowledged=-1;
- constructor(private parent:T.Group,private scenic:(visible:boolean)=>void,private focus:(target:T.Vector3,heading?:number,person?:string)=>void,private gates:(poses:readonly EntrancePoseEntry[])=>void=()=>{},private chat:(moment:CrewMoment<'festival'>)=>void=()=>{},private audio?:Pick<AudioEngine,'getCrewPlaybackState'|'readCrewClip'>,private redraw:()=>void=()=>{}){
+ constructor(private parent:T.Group,private scenic:(visible:boolean)=>void,private focus:(target:T.Vector3,heading?:number,person?:string)=>void,private gates:(poses:readonly EntrancePoseEntry[])=>void=()=>{},private chat:(moment:CrewMoment<'festival'>)=>void=()=>{},private audio?:Pick<AudioEngine,'getCrewPlaybackState'|'readCrewClip'>,private redraw:()=>void=()=>{},private medic:()=>void=()=>{}){
   this.element.className='ce-living';this.element.hidden=true;
-  this.element.innerHTML='<div class="lf-heading"><div><small>PRACTICE</small><strong>Living festival</strong></div><button type="button" data-lf="toggle">Let people in</button></div><p data-lf="intro">Watch the crew and guests at your stage. Five minutes, no cost and no pay.</p><button type="button" data-lf="manager-start">Start manager shift</button><div data-lf="controls" hidden><p data-lf="stats"></p><details class="lf-manager" data-lf="experience-panel" hidden><summary data-lf="experience-score">Visitor experience</summary><p data-lf="experience-stats"></p><small data-lf="experience-kit"></small><small data-lf="experience-visits"></small></details><p data-lf="admission" hidden aria-live="polite"></p><button data-lf="gate-view" type="button" hidden>Find gate in 3D</button><p data-lf="cleaning" hidden aria-live="polite"></p><p data-lf="vip" hidden aria-live="polite"></p><section data-lf="monitoring-panel" class="lf-manager" hidden><strong>Barrier sensors</strong><p data-lf="monitoring" aria-live="polite"></p><button data-lf="monitoring-ack" type="button" hidden>Check the link</button><small>Not real pressure or safety monitoring.</small></section><div class="lf-speeds" aria-label="Festival time"><button type="button" data-lf-speed="0">Pause</button><button type="button" data-lf-speed="1">1×</button><button type="button" data-lf-speed="2">2×</button><button type="button" data-lf-speed="4">4×</button></div><section class="lf-manager" data-lf="manager" hidden><div class="lf-manager-head"><strong>Show control</strong><span data-lf="score"></span></div><p data-lf="manager-summary"></p><label>Radio call<select data-lf="call" aria-label="Open radio call"></select></label><p data-lf="call-detail"></p><label>Assign crew<select data-lf="assign-person" aria-label="Assign crew"></select></label><button type="button" data-lf="dispatch">Dispatch crew</button><p data-lf="manager-msg" role="status"></p><details class="lf-job-log"><summary>All radio calls</summary><ul data-lf="job-log"></ul></details></section><label>Inspect a person<select data-lf="person" aria-label="Festival person"></select></label><p data-lf="task"></p><button type="button" data-lf="focus">Find person in 3D</button><small>Not real event safety guidance.</small></div>';
+  this.element.innerHTML='<div class="lf-heading"><div><small>PRACTICE</small><strong>Living festival</strong></div><button type="button" data-lf="toggle">Let people in</button></div><p data-lf="intro">Watch the crew and guests at your stage. Five minutes, no cost and no pay.</p><button type="button" data-lf="manager-start">Start manager shift</button><section class="lf-manager lf-medic" data-lf="medic"><strong data-lf="medic-title"></strong><p data-lf="medic-text"></p><button type="button" data-lf="medic-play">Go and help</button></section><div data-lf="controls" hidden><p data-lf="stats"></p><details class="lf-manager" data-lf="experience-panel" hidden><summary data-lf="experience-score">Visitor experience</summary><p data-lf="experience-stats"></p><small data-lf="experience-kit"></small><small data-lf="experience-visits"></small></details><p data-lf="admission" hidden aria-live="polite"></p><button data-lf="gate-view" type="button" hidden>Find gate in 3D</button><p data-lf="cleaning" hidden aria-live="polite"></p><p data-lf="vip" hidden aria-live="polite"></p><section data-lf="monitoring-panel" class="lf-manager" hidden><strong>Barrier sensors</strong><p data-lf="monitoring" aria-live="polite"></p><button data-lf="monitoring-ack" type="button" hidden>Check the link</button><small>Not real pressure or safety monitoring.</small></section><div class="lf-speeds" aria-label="Festival time"><button type="button" data-lf-speed="0">Pause</button><button type="button" data-lf-speed="1">1×</button><button type="button" data-lf-speed="2">2×</button><button type="button" data-lf-speed="4">4×</button></div><section class="lf-manager" data-lf="manager" hidden><div class="lf-manager-head"><strong>Show control</strong><span data-lf="score"></span></div><p data-lf="manager-summary"></p><label>Radio call<select data-lf="call" aria-label="Open radio call"></select></label><p data-lf="call-detail"></p><label>Assign crew<select data-lf="assign-person" aria-label="Assign crew"></select></label><button type="button" data-lf="dispatch">Dispatch crew</button><p data-lf="manager-msg" role="status"></p><details class="lf-job-log"><summary>All radio calls</summary><ul data-lf="job-log"></ul></details></section><label>Inspect a person<select data-lf="person" aria-label="Festival person"></select></label><p data-lf="task"></p><button type="button" data-lf="focus">Find person in 3D</button><small>Not real event safety guidance.</small></div>';
   this.element.querySelector('[data-lf=call]')!.addEventListener('change',()=>this.renderManager());
   this.element.querySelector('[data-lf=person]')!.addEventListener('change',e=>{this.selected=(e.target as HTMLSelectElement).value;this.render();});
   this.element.addEventListener('click',e=>{
    const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!b)return;
    if(b.dataset.lfSpeed!==undefined){this.speed=Number(b.dataset.lfSpeed) as LivingSave['speed'];if(this.speed===0){this.accumulator=0;this.scene?.update((this.state?.ticks??0)*STEP_SECONDS,true);this.updateGates(0,true);this.scenic(false);}this.save();this.render();}
+   if(b.dataset.lf==='medic-play'){this.save();this.medic();return;}
    if(b.dataset.lf==='dispatch'&&this.state?.manager){
     const call=this.element.querySelector<HTMLSelectElement>('[data-lf=call]')!.value,person=this.element.querySelector<HTMLSelectElement>('[data-lf=assign-person]')!.value;
     const issue=assignLiving(this.state,call,person);this.managerMessage=issue||'Crew dispatched. Watch them go to the job.';
@@ -71,6 +73,13 @@ export class LivingPanel {
   if(this.state)this.scenic(this.suspended);
   this.render();
  }
+ /** You have been Nia and it went well: the call on the board is done. */
+ medicHelped(){const m=this.state?.manager;if(!m||assignLiving(this.state!,PLAYED_CALL,WELFARE_NIA.id,true))return;this.managerMessage='You got them back on their feet.';this.save();this.render();}
+ private renderMedic(){
+  const call=this.state?.manager?.jobs.find(j=>j.id===PLAYED_CALL),now=call?.status==='open',el=this.element.querySelector<HTMLElement>('[data-lf=medic]')!;el.dataset.call=call?.status??'practice';
+  setText(el.querySelector('[data-lf=medic-title]')!,call?.status==='complete'?'Back on their feet':'Somebody’s gone dizzy at the front');setText(el.querySelector('[data-lf=medic-text]')!,call?.status==='complete'?'They’re dancing again. You can play it once more if you like.':now?'The call is for you. You are Nia, the medic: walk out to them and help.':'You are Nia, the medic. Walk through the crowd, sit them down and get them some water.');
+  setText(el.querySelector('[data-lf=medic-play]')!,call?.status==='complete'?'Play it again':'Go and help');
+ }
  setFilmMode(active:boolean){this.suspended=active;this.element.inert=active;if(this.scene){this.scene.group.visible=!active;this.scenic(active);}}
  /** Letting people in is about the people: a high, still view over everybody and the stage they walk to. Walking along with one of them ends behind a van. */
  private seePeople(state:LivingState){
@@ -82,7 +91,7 @@ export class LivingPanel {
  private render(){
   const state=this.state;this.element.querySelector<HTMLElement>('[data-lf=controls]')!.hidden=!state;
   this.element.querySelector<HTMLElement>('[data-lf=manager-start]')!.hidden=!!state;
-  setText(this.element.querySelector('[data-lf=toggle]')!,state?'Send them home':'Let people in');
+  setText(this.element.querySelector('[data-lf=toggle]')!,state?'Send them home':'Let people in');this.renderMedic();
   if(!state)return;
   const admission=this.element.querySelector<HTMLElement>('[data-lf=admission]')!,gateView=this.element.querySelector<HTMLElement>('[data-lf=gate-view]')!;
   const gates=state.admission;admission.hidden=gateView.hidden=!gates;
@@ -124,7 +133,7 @@ export class LivingPanel {
   section.dataset.completed=String(result.complete);section.dataset.missed=String(result.missed);
   section.querySelector('[data-lf=score]')!.textContent=result.score+'/100';
   section.querySelector('[data-lf=manager-summary]')!.textContent=result.finished?'Shift complete · '+result.complete+'/'+result.total+' resolved · '+result.missed+' missed · Practice only':result.complete+'/'+result.total+' done · '+m.jobs.filter(j=>j.status==='assigned'||j.status==='on-site').length+' crew working · '+result.missed+' missed';
-  const call=section.querySelector<HTMLSelectElement>('[data-lf=call]')!,open=m.jobs.filter(j=>j.status==='open'),signature=open.map(j=>j.id).join('|');
+  const call=section.querySelector<HTMLSelectElement>('[data-lf=call]')!,open=m.jobs.filter(j=>j.status==='open'&&j.id!==PLAYED_CALL),signature=open.map(j=>j.id).join('|');
   if(call.dataset.ids!==signature){const previous=call.value;call.replaceChildren(...(open.length?open.map(j=>new Option(j.title,j.id)):[new Option(result.finished?'Shift finished':'No open calls','')]));if(open.some(j=>j.id===previous))call.value=previous;call.dataset.ids=signature;}
   const selected=open.find(j=>j.id===call.value);
   section.querySelector('[data-lf=call-detail]')!.textContent=selected?selected.detail+' · '+Math.ceil((selected.deadline-ticks)*STEP_SECONDS)+'s left':result.finished?'Finish your show when ready.':'Assigned crew are travelling or waiting for another call.';
@@ -135,10 +144,10 @@ export class LivingPanel {
   if(log.dataset.last!==summary){log.replaceChildren(...m.jobs.map(j=>{const li=document.createElement('li');li.textContent=j.title+' · '+j.status+(j.personId?' · '+this.state!.people.find(p=>p.id===j.personId)?.name:'');li.dataset.status=j.status;return li;}));log.dataset.last=summary;}
  }
  private updateGates(fraction:number,reduced:boolean){const state=this.state;this.gates(state?.admission?.gates.map(g=>({id:g.id,...entrancePoseAt(g,state.ticks+fraction,reduced)}))??[]);}
- /** What Maya, Lee, Sam and the medic have really finished so far; only a fresh one is worth a word. */
+ /** What Maya, Lee and Sam have really finished so far; only a fresh one is worth a word. */
  private milestones():CrewMoment<'festival'>[]{
   const s=this.state;if(!s)return [];const done=(id:string)=>!!s.manager?.jobs.some(j=>j.id===id&&j.status==='complete');
-  return ([['gates',!!s.admission?.enabled],['stage-done',done('stage')],['site-done',done('site')],['first-aid',done('welfare')&&s.destinations.some(d=>d.kind==='welfare')],['end',s.ticks>=MAX_TICKS]] as const).filter(([,yes])=>yes).map(([m])=>m);
+  return ([['gates',!!s.admission?.enabled],['stage-done',done('stage')],['site-done',done('site')],['end',s.ticks>=MAX_TICKS]] as const).filter(([,yes])=>yes).map(([m])=>m);
  }
  tick(dt:number,time:number,reduced:boolean,camera?:T.PerspectiveCamera,dots=0){
   if(!this.suspended&&camera)this.scene?.view(camera);

@@ -18,4 +18,4 @@ it.each(PHONES)('Jake and Maya do the whole round: the hose from hand to hand, a
  const only=process.env.UPTO?STEPS.slice(0,STEPS.indexOf(process.env.UPTO)+1):STEPS,tank=surfaces(units.tank);
  const r=playRound({name:'water',phone,job,scene,cast,people:[0,1].map(i=>({hand:job.hands[i],skin:cast.skin((['jake','maya'] as const)[i])!,solids:()=>job.solids(i).filter((s:any)=>!/door/.test(s.id))})),steps:only,scenery:surfaces(art.cart),things:()=>[steps,reel,job.require(units.point,'Door'),job.require(units.tank,'Lid_Fill')],kit:()=>[...surfaces(units.point),...tank,...surfaces(units.barrier),...surfaces(steps),...surfaces(reel)].filter(t=>Math.max(t.a.y,t.b.y,t.c.y)>.06),blocks:()=>job.blocks().filter((b:any)=>!b.thin),lead:()=>job.lead,least:.25});
  if(only!==STEPS)return;r.check();expect(job.act[0]).toBe('complete');expect(job.climbHeights).toEqual([.227,.453,.68,.453,.227,0]);expect(job.flowLitres).toBe(1000);expect(job.placedCount+','+job.woundCount).toBe('6,6');expect(job.fitError).toBeLessThan(.006);
-},240000);
+/* a whole round measured at every step: on a busy machine that alone takes minutes, and a stuck round stops itself */},600000);

@@ -116,7 +116,8 @@ try {
   // A registration failure must never affect the game or its saved shift.
   installBuildUpdate(appRoot, () => app.isSafeForBuildUpdate(), window.__loadoutBuild);
 
-  try { sessionStorage.removeItem(GL_START_RETRY); } catch { /* storage unavailable */ }
+  // `loadout.start-again`: public/start-again.js counts there how often a lost file had the page opened again.
+  try { sessionStorage.removeItem(GL_START_RETRY); sessionStorage.removeItem('loadout.start-again'); } catch { /* storage unavailable */ }
   document.documentElement.classList.add('loadout-ready');
 
   const openPreviewJob = (): void => {

@@ -80,7 +80,20 @@ test.describe('modes and progression through the UI', () => {
     expect(state.play.itemsPlaced).toBeGreaterThanOrEqual(4);
     expect(state.play.queue).toHaveLength(3);
     expect(state.play.score).toBeGreaterThan(0);
-    await page.locator('#send-btn').click();
+    const button = page.locator('#send-btn'), loaded = state.play.itemsPlaced;
+    await page.keyboard.press('h');
+    await expect(button, 'with a case in hand the big button drops it').toContainText('DROP HERE');
+    // Two quick taps of the same thumb: one case goes down and the run goes on (Tommy, 2 January: it ended the game).
+    await page.evaluate(() => { const b = document.querySelector<HTMLButtonElement>('#send-btn')!; b.click(); b.click(); });
+    state = await debugState(page);
+    expect(state.play.itemsPlaced).toBe(loaded + 1);
+    expect(state.play.status).toBe('playing');
+    await page.waitForTimeout(1100);
+    await button.click();
+    await expect(button, 'the first tap only asks').toContainText('Tap again');
+    expect((await debugState(page)).play.status).toBe('playing');
+    await expect(button, 'and forgets it was asked').toContainText('Clock Off', { timeout: 15_000 });
+    await page.evaluate(() => { const b = document.querySelector<HTMLButtonElement>('#send-btn')!; b.click(); b.click(); });
     await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 45_000 });
     await expect(page.locator('#modal-root')).toContainText('Load of Blocks — shift over!');
     await expect(page.locator('#modal-root')).toContainText('ITEMS LOADED');

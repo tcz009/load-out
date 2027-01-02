@@ -37,7 +37,7 @@ const clear=async(page:Page,s:Locator,w:number,h:number,open=false)=>{
  await page.setViewportSize({width:w,height:h});/* it settles over the next few pictures */await expect(async()=>{await page.waitForTimeout(300);/* all in one go: a slow machine takes seconds over twenty separate questions */const at=await s.evaluate((root,qs)=>qs.flatMap(q=>{const e=[...root.querySelectorAll(q.replace(':visible',''))].find(e=>e.getClientRects().length&&e.checkVisibility({checkVisibilityCSS:true}));if(!e)return [];const r=e.getBoundingClientRect();return [{q,x:r.x,y:r.y,width:r.width,height:r.height}];}),[...BAR,...NEAR,...open?['.pt-sound']:[]]);
  for(const q of open?['.pt-sound',...BAR]:BAR){const a=at.find(b=>b.q===q)!;if(open&&!a&&q!=='.pt-sound')continue;expect(a,q+' shows at '+w+'x'+h).toBeTruthy();expect(Math.min(a.width,a.height),q+' size').toBeGreaterThanOrEqual(43.5);expect(a.x>=0&&a.y>=0&&a.x+a.width<=w&&a.y+a.height<=h,q+' on screen').toBe(true);
   for(const c of at)if(c!==a)expect(a.x+a.width<=c.x+.5||c.x+c.width<=a.x+.5||a.y+a.height<=c.y+.5||c.y+c.height<=a.y+.5,q+' lies on '+c.q+' at '+w+'x'+h).toBe(true);}
- }).toPass({timeout:8000});
+ }).toPass({timeout:/* one picture took eight seconds on GitHub */process.env.CI?30000:8000});
 };
 test.use({trace:{mode:'retain-on-failure',snapshots:false,screenshots:true,sources:true}});
 for(const job of JOBS)test(job.name+': next move, whole job and crew speed',async({page},info)=>{

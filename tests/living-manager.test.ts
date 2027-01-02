@@ -1,6 +1,6 @@
 import {expect,test} from 'vitest';
 import {createLiving,restoreLiving,stepLiving,assignLiving,MAX_TICKS} from '../src/living-festival/simulation';
-import {managerResult} from '../src/living-festival/manager';
+import {PLAYED_CALL,managerResult} from '../src/living-festival/manager';
 import {newDraft,type CreativeDraft} from '../src/venues/creative-plan';
 const draft=():CreativeDraft=>({...newDraft('park',42,true),projectId:'manager-test',items:[
  {key:1,assetId:'set-lounge',x:0,z:-12,angle:0,height:0},
@@ -19,14 +19,23 @@ test('all six game calls require actual matching crew movement and arrival',()=>
  expect(assignLiving(s,'sound','person-4')).toMatch(/no longer open/);
  const initial=JSON.stringify(d);let snapshot;
  for(let t=0;t<MAX_TICKS;t++){
-  for(const j of m.jobs.filter(j=>j.status==='open')){const p=s.people.find(p=>p.role===j.role)!;expect(assignLiving(s,j.id,p.id)).toBe('');expect(j.status).toBe('assigned');expect(assignLiving(s,j.id,p.id)).not.toBe('');}
+  for(const j of m.jobs.filter(j=>j.status==='open')){const p=s.people.find(p=>p.role===j.role)!;const played=j.id===PLAYED_CALL;expect(assignLiving(s,j.id,p.id,played)).toBe('');expect(j.status).toBe(played?'complete':'assigned');expect(assignLiving(s,j.id,p.id)).not.toBe('');}
   if(t===100)snapshot={version:2,signature:s.signature,ticks:s.ticks,speed:2,commands:structuredClone(m.commands)};
   stepLiving(s);
   expect(new Set(s.people.map(p=>p.cell.x+','+p.cell.z)).size).toBe(s.people.length);
  }
  expect(managerResult(m)).toMatchObject({complete:6,missed:0,score:100,finished:true});expect(m.jobs.every(j=>Number.isInteger(j.completedAt))).toBe(true);expect(JSON.stringify(d)).toBe(initial);
- const saved=restoreLiving(d,snapshot)!;for(let t=saved.state.ticks;t<MAX_TICKS;t++){for(const j of saved.state.manager!.jobs.filter(j=>j.status==='open'))assignLiving(saved.state,j.id,saved.state.people.find(p=>p.role===j.role)!.id);stepLiving(saved.state);}
+ const saved=restoreLiving(d,snapshot)!;for(let t=saved.state.ticks;t<MAX_TICKS;t++){for(const j of saved.state.manager!.jobs.filter(j=>j.status==='open'))assignLiving(saved.state,j.id,saved.state.people.find(p=>p.role===j.role)!.id,j.id===PLAYED_CALL);stepLiving(saved.state);}
  expect(saved.state.manager).toEqual(m);expect(saved.state.people).toEqual(s.people);
+});
+test('the medic call is done the moment you have played it, and a festival saved before that still opens as it was',()=>{
+ const d=draft(),s=createLiving(d,true)!,to=(n:number)=>{while(s.ticks<n)stepLiving(s);},call=()=>s.manager!.jobs.find(j=>j.id===PLAYED_CALL)!;
+ expect(assignLiving(s,PLAYED_CALL,'person-5',true)).not.toBe('');expect(s.manager!.commands).toEqual([]);
+ to(100);expect(assignLiving(s,PLAYED_CALL,'person-3',true)).toMatch(/Wrong department/);expect(assignLiving(s,PLAYED_CALL,'person-5',true)).toBe('');
+ expect(call()).toMatchObject({status:'complete',completedAt:100});expect(s.manager!.commands).toEqual([{tick:100,jobId:PLAYED_CALL,personId:'person-5',played:true}]);expect(assignLiving(s,PLAYED_CALL,'person-5',true)).not.toBe('');
+ to(160);const mine=restoreLiving(d,{version:2,signature:s.signature,ticks:160,speed:1,commands:structuredClone(s.manager!.commands)})!;expect(mine.state.manager).toEqual(s.manager);expect(mine.state.people).toEqual(s.people);
+ const old=restoreLiving(d,{version:2,signature:s.signature,ticks:101,speed:1,commands:[{tick:100,jobId:PLAYED_CALL,personId:'person-5'}]})!,was=old.state.manager!.jobs.find(j=>j.id===PLAYED_CALL)!;expect(was.status).toBe('assigned');
+ for(let i=0;i<400;i++)stepLiving(old.state);expect(was.status).toBe('complete');
 });
 test('ignored calls expire and score is derived; malformed commands rejected',()=>{
  const d=draft(),s=createLiving(d,true)!;
