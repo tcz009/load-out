@@ -1,6 +1,6 @@
 import {overlaps,wrapAngle,type Solid} from '../plant/forklift-motion';
 import {aimAt,type LampHand} from '../plant/lamp-focus';
-import {WayDriver,findWay as wayFor,findWayNow as wayNow,rollBy,type Place,type Roller} from '../plant/way-finder';
+import {WayDriver,findWay as wayFor,findWayNow as wayNow,rollBy,type Leg,type Place,type Roller} from '../plant/way-finder';
 import {giveWay} from '../plant/give-way';
 import {BOOM,CLEAR,FOLDED,HOMING,basketOf,boomRect,lineUp,solve,type BoomInput,type BoomMotion,type BoomPose,type Spot} from './boom-motion';
 import type {Crosser} from '../scissor/scissor-plan';
@@ -8,7 +8,15 @@ import {REACH,BAY,PERSON,lampSpot,seat,turned,type Act,type Lamp,type Park,type 
 /** "Crew does it": finds a way across the real field, then takes the boom in
  * easy stages - in, up, round, out - with the same controls the player has. */
 const THINK=4,clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
-export const ROLLER:Roller={maxSteer:BOOM.maxSteer,wheelbase:BOOM.wheelbase,axle:BOOM.axle,turns:[0,-.24,.24,-.46,.46,-.66,.66],step:.6,cell:.5,tall:FOLDED.height+.1,span:3.1,shape:boomRect,reach:1.15,ease:2,run:6,line:2.2};
+export const ROLLER:Roller={maxSteer:BOOM.maxSteer,wheelbase:BOOM.wheelbase,axle:BOOM.axle,turns:[0,-.24,.24,-.46,.46,-.66,.66],step:.6,cell:.5,tall:FOLDED.height+.1,span:3.1,shape:boomRect,reach:1.15,ease:2,run:6,line:2.2,change:7,back:1.2,sweep:[3.6,5]};
+/** Seconds a way takes: every change of direction is a stop, a look round and a slow start. */
+export const timeOf=(legs:readonly Leg[])=>legs.reduce((n,l)=>n+l.points.slice(1).reduce((d,q,i)=>d+Math.hypot(q.x-l.points[i].x,q.z-l.points[i].z),0)/(l.gear>0?BOOM.forward:BOOM.reverse),0)+(legs.length-1)*3;
+/** The quickest of a few looks: either way round where it may stand both ways, and with a little more or less room. One run in and one correction
+ * is good enough to stop looking. In between it hands over the best so far, for a machine that is down and ready to go. */
+function* quicker(k:Roller,from:Place,spots:readonly Spot[],solids:readonly Solid[],gap:number):Generator<Leg[]|null,Leg[]|null,void>{
+ let best:Leg[]|null=null;for(const room of [gap,gap*.6,gap+.1])for(const to of spots){const g=wayFor(k,from,to,solids,room);let r=g.next();while(!r.done){yield best;r=g.next();}if(r.value&&(!best||timeOf(r.value)<timeOf(best)))best=r.value;if(best&&best.length<3)return best;}
+ return best;
+}
 export const findWayNow=(from:Place,to:Spot,solids:readonly Solid[],gap?:number)=>wayNow(ROLLER,from,to,solids,gap);
 const onWalk=(p:Place,c:Crosser,gap=.3)=>{const a=c.path.from,b=c.path.to,r=boomRect(p,gap);for(let u=0;u<=c.length;u+=.33)if(overlaps(r,{x:a.x+(b.x-a.x)*u/c.length,z:a.z+(b.z-a.z)*u/c.length,hx:PERSON,hz:PERSON,yaw:0}))return true;return false;};
 export type Aim3={slew:number;r:number;floor:number;raise:number;reach:number};
@@ -30,7 +38,7 @@ const touching=(p:Place,solids:readonly Solid[])=>{const k=boomRect(p);let n=0;f
 const WALKED={shape:boomRect,forward:BOOM.forward,reverse:BOOM.reverse,person:PERSON,line:1.8};
 type Stage='in'|'height'|'swing'|'out'|'up';
 export class BoomAssist{
- private think:ReturnType<typeof wayFor>|null=null;/** rolling clear of somebody it has boxed in */private back={go:0,time:0};private rolls=0;private way:WayDriver|null=null;private tries=0;private slack=0;private lost=false;private landed=false;private stage:Stage='in';private for='';
+ private think:ReturnType<typeof quicker>|null=null;/** rolling clear of somebody it has boxed in */private back={go:0,time:0};private rolls=0;private way:WayDriver|null=null;private tries=0;private slack=0;private lost=false;private landed=false;private stage:Stage='in';private for='';
  /** `rough` above 1 settles for less exact places: for hands that see a little late, and read where it is to the millimetre: they go a centimetre inside the edge, not on to it */constructor(private rough=1){}
  private parkedOk(p:Place,m:Spot,home:boolean){const e=lineUp(p,m),k=home?.42:.3;return Math.abs(e.across)<=k&&Math.abs(e.along)<=k&&Math.abs(e.yaw)<=(home?.3:.2);}
  next(dt:number,m:BoomMotion,t:AssistTask):AssistOut{
@@ -53,7 +61,7 @@ export class BoomAssist{
   if(this.back.time>0){this.back.time-=dt;const o=t.crosser,far=rollBy(p,Math.sign(this.back.go)*.8,0,ROLLER);/* never on to whoever is walking behind it */if(!o||!overlaps(boomRect(far,.3),{x:o.x,z:o.z,hx:PERSON,hz:PERSON,yaw:0}))out.input={...zero,throttle:this.back.go};return out;}
   // Nose up against something: the way is planned with one plain box round machine and basket, a little bigger than it is, so roll clear first.
   if(!this.way&&!this.think&&this.rolls<4){const on=(q:Place)=>touching(q,t.solids);if(on(p)){this.rolls++;const back=[.5,1].reduce((n,d)=>n+on(rollBy(p,-d,0,ROLLER)),0),front=[.5,1].reduce((n,d)=>n+on(rollBy(p,d,0,ROLLER)),0);this.back={go:back<=front?-.6:.6,time:1.4};return out;}}
-  if(!this.way){out.thinking=true;out.stay=this.hold(p,spot,t.crosser);this.plan(p,spot,t);out.lost=this.lost;if(!this.way)return out;}
+  if(!this.way){out.thinking=true;out.stay=this.hold(p,spot,t.crosser);this.plan(p,spot,t,m.folded);out.lost=this.lost;if(!this.way)return out;}
   const w=this.way.input(p);out.input={...zero,throttle:w.throttle,steer:w.steer};if(this.way.done){if(++this.tries>6)this.lost=out.lost=true;this.way=null;return out;}
   // The people on foot go first. Whoever has not set off yet holds on until it is over.
   const c=t.crosser;if(c){const g=giveWay(p,this.way.rest,c,WALKED);out.stay=g.stay;if(w.throttle)out.input={...out.input,throttle:w.throttle*g.go};}
@@ -62,9 +70,9 @@ export class BoomAssist{
   this.slack=out.input.throttle&&Math.abs(p.speed)<.02?this.slack+dt:0;if(this.slack>2.5){this.slack=0;this.tries++;this.way=null;if(this.rolls++<4)this.back={go:out.input.throttle>0?-.6:.6,time:1.4};}
   return out;
  }
- /** Looks for the way a little at a time, so the picture never stutters. */
- private plan(p:BoomPose,spot:Spot,t:AssistTask){
-  const c=t.crosser;this.think??=wayFor(c?{...ROLLER,wary:q=>onWalk(q,c)?1:0}:ROLLER,{x:p.x,z:p.z,heading:p.heading},spot,t.solids,[.22,.12,.05][Math.min(2,this.tries)]);const until=performance.now()+THINK;let r=this.think.next();while(!r.done&&performance.now()<until)r=this.think.next();if(!r.done)return;this.think=null;
+ /** Looks for the way a little at a time, so the picture never stutters. It keeps clear of both ends of a walkway: somebody waits there, and it would have to wait for them. */
+ private plan(p:BoomPose,spot:Spot,t:AssistTask,/** down and ready: the best way so far will do */folded=false){
+  const c=t.crosser;this.think??=quicker(c?{...ROLLER,wary:q=>onWalk(q,c)?1:0}:ROLLER,{x:p.x,z:p.z,heading:p.heading},!t.park||t.park.both?[spot,turned(spot)]:[spot],[...t.solids,...c?[c.path.from,c.path.to].map(q=>({x:q.x,z:q.z,hx:PERSON+.3,hz:PERSON+.3})):[]],[.22,.12,.05][Math.min(2,this.tries)]);const until=performance.now()+THINK;let r=this.think.next();while(!r.done&&performance.now()<until)r=this.think.next();if(!r.done&&!(r.value&&folded))return;this.think=null;
   if(!r.value){if(++this.tries>3)this.lost=true;return;}this.way=new WayDriver(ROLLER,r.value);this.slack=0;
  }
  /** Over the front and on the way in: away in a few seconds. */

@@ -94,6 +94,15 @@ for(const s of SHIFTS)it('the crew never stand about in shift '+s.id+', whenever
   if(most>STAND||cuts)long.push(f+': '+most.toFixed(1)+' s '+where+', '+cuts+' cut up');}
  expect(long).toEqual([]);
 });
+/** The crew once shuffled in and out of the bay for twelve seconds: five runs to get home, a metre at a time. */
+it('the crew put the machine away, and on every mark, in one run with one correction at the most',()=>{
+ const bad:string[]=[];for(const s of SHIFTS)for(const f of s.walk?[0,.25,.5,.75]:[0]){const c=s.walk?midway(s.walk,f):null,m=new BoomMotion(BAY);
+  for(let n=0;n<=s.lamps.length;n++){const lamp=n<s.lamps.length?lampById(s.lamps[n]):null,park=lamp?s.parks[s.from[n]]:null,solids=[...solidsOf(s),guideSolid((park??s.parks[s.parks.length-1]).guide)],a=new BoomAssist();let done=false,way=0,turns=0,driven=0,time=0;
+   for(let i=0;i<40*120&&!done;i++){const dt=1/40,t={park,lamp,hand:null,act:null,shift:s,solids,crosser:c};let o=a.next(dt,m,t);for(let k=0;k<4000&&o.thinking;k++)o=a.next(0,m,t);if(o.stay)c?.stay(o.stay);m.step(dt,o.input,[...solids,...c?[c.solid()]:[]]);m.events=[];c?.step(dt,()=>false);
+    const v=m.pose.speed;if(Math.abs(v)>.03){if(way&&Math.sign(v)!==way)turns++;way=Math.sign(v);}if(m.folded&&!lamp){time+=dt;driven+=Math.abs(v)*dt;}done=lamp?o.doing==='lamp':m.folded&&m.stopped&&inBay(m.pose);}
+   if(!done||turns>1||!lamp&&time>driven/1.3*1.35+10)bad.push('shift '+s.id+' from '+f+', '+(lamp?'to lamp '+lamp.id:'home')+': '+turns+' changes of direction, '+driven.toFixed(0)+' m in '+time.toFixed(0)+' s'+(done?'':', never there'));}}
+ expect(bad).toEqual([]);
+});
 /** The browser player reads the machine off the page, to the millimetre. It once stopped 29.9 mm short, took that for in reach, and waited while the job waited for it. */
 it('hands that read a rounded position never let go before the job itself says it is in reach',()=>{
  const stuck:string[]=[];for(const s of SHIFTS)for(const [n,id] of s.lamps.entries())for(const lag of [.1,.3]){const l=lampById(id),park=s.parks[s.from[n]],solids=[...solidsOf(s),guideSolid(park.guide)],m=new BoomMotion(park),seen=new BoomMotion(park),a=new BoomAssist(2.5);let free=0;
