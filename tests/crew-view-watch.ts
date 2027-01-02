@@ -15,5 +15,11 @@ export class ViewWatch{
  }
  get all(){const f=(n:number)=>+n.toFixed(3);return {least:f(this.least),most:f(this.most),boots:this.boots.map(f),out:f(this.out),clear:f(this.clear/this.n),face:f(this.face/this.n),swing:f(this.swing),cuts:this.cuts,notes:this.notes,lost:this.lost.filter((_,i,a)=>!(i%Math.ceil(a.length/10)))};}
 }
+/** How much of the picture is filled by something within arm's reach of the lens, 0 to 1. */
+export function covered(camera:T.PerspectiveCamera,kit:readonly T.Triangle[],near=2){
+ camera.updateMatrixWorld(true);const eye=camera.position,c=V(),hit=V(),close=kit.filter(t=>{t.getMidpoint(c);return c.distanceTo(eye)-c.distanceTo(t.a)<near;}),ray=new T.Ray(eye.clone(),V());if(!close.length)return 0;let n=0;
+ for(let x=-.8;x<.9;x+=.4)for(let y=-.9;y<1;y+=.3){ray.direction.set(x,y,.5).unproject(camera).sub(eye).normalize();if(close.some(t=>ray.intersectTriangle(t.a,t.b,t.c,false,hit)&&hit.distanceTo(eye)<near))n++;}
+ return n/35;
+}
 /** Close enough to see who it is, all of them and the work in the picture, no empty ground under them, and nothing in front of their head. */
 export function goodView(v:ViewWatch,face=.25,/** two of them, or something tall, need a step back */least=.33){const a=v.all,say=JSON.stringify(a);expect(a.least,say).toBeGreaterThan(least);expect(a.most,say).toBeLessThan(.41);expect(a.boots[0],say).toBeGreaterThan(-.86);expect(a.boots[1],say).toBeLessThan(-.54);expect(a.out,say).toBeLessThan(-.03);expect(a.clear,say).toBeGreaterThan(.97);expect(a.face,say).toBeGreaterThan(face);expect(a.swing,say).toBeLessThan(65);}
