@@ -70,6 +70,9 @@ export function nightSky(seed:number,extent:number){
 }
 export type AudiencePosition={position:T.Vector3;seated:boolean;yaw?:number};
 /** Drawn 1.55 to 1.84 m tall. `sizes` is only for the riverside show, whose approved picture has the older, mixed crowd. */
+/** For a crowd that fills up as the show opens: it is measured with everybody in it. Without this, a picture drawn while nobody is in yet
+ * counts the whole crowd as empty, and it stays out of sight for the rest of the show. */
+export function seenWhole<C extends {group:T.Group;reveal:(fraction:number)=>void}>(crowd:C):C{crowd.reveal(1);crowd.group.traverse(o=>{if(o instanceof T.InstancedMesh)o.computeBoundingSphere();});crowd.reveal(0);return crowd;}
 export function audienceMesh(people:AudiencePosition[],seed:number,style:'default'|'field'='default',sizes:readonly[from:number,spread:number]=[.96,.18]){
  if(style==='field')return raverCrowd(people,seed);
  const r=rng(seed),group=new T.Group(),owned:Own[]=[],dummy=new T.Object3D();group.name='crowd';

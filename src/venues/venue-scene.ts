@@ -4,7 +4,7 @@ import * as T from 'three';
 import {batchStaticMeshes} from '../render/scene-performance';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {grassTexture,woodland,nightSky,audienceMesh,easeReveal} from '../render/event-scenery';
+import {grassTexture,woodland,nightSky,audienceMesh,seenWhole,easeReveal} from '../render/event-scenery';
 import {showCue,SHOW_COLORS,DAYLIGHT,NIGHTLIGHT,makeBeamTexture,makeGlowTexture,showBeamMaterial,makeLightPool} from '../render/show-presentation';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {fitRigArt,kitModel} from '../truss/kit-models';
@@ -196,7 +196,7 @@ export class VenueScene{
  private openVenue(){const {width:w,length:d}=this.spec;const lane=d/2+2.2,trees=woodland(w,d,this.spec.seed,this.spec.serviceStart,false,this.creative?(_x,z)=>Math.abs(Math.abs(z)-lane)<3.4:undefined);this.group.add(trees.group);trees.owned.forEach(o=>this.owned.add(o));for(const side of [-1,1])this.box(this.group,[w+(this.creative?60:10),.025,2.5],[0,.006,side*(d/2+2.2)],'#92967c');}
  private createExpoSigns(){const bays=expoBays(this.spec.seed);for(const [i,t] of this.spec.tasks.entries()){if(!t.id.endsWith('-fascia'))continue;const bay=bays.find(b=>b.id===Number(t.id.split('-')[1]));if(!bay)continue;const mesh=this.sign('STAND '+String(bay.id).padStart(2,'0'),3.6,.31,[bay.x,2.76,bay.z+2.07],0);mesh.visible=false;this.expoSigns.push({mesh,step:i+1});}}
  private createFoh(){const [x,,z]=this.spec.foh,yaw=this.spec.stageYaw;this.box(this.fohPlatform,[5.0,.18,3.1],[x,.1,z],'#23374c',yaw);this.box(this.fohPlatform,[4.9,.11,.75],[x,.7,z],'#2f455b',yaw);for(const side of [-1,1])this.box(this.fohPlatform,[.10,.50,.10],[x+Math.cos(yaw)*side*2,.39,z-Math.sin(yaw)*side*2],'#6d8797');this.fohPlatform.visible=false;this.group.add(this.fohPlatform);}
- private createCrowd(){this.audience=audienceMesh(this.spec.audience.map(p=>({position:V(...p),seated:false,yaw:this.spec.stageYaw+Math.PI})),this.spec.seed);this.crowd.add(this.audience.group);this.audience.owned.forEach(o=>this.owned.add(o));this.crowd.visible=false;}
+ private createCrowd(){this.audience=seenWhole(audienceMesh(this.spec.audience.map(p=>({position:V(...p),seated:false,yaw:this.spec.stageYaw+Math.PI})),this.spec.seed));this.crowd.add(this.audience.group);this.audience.owned.forEach(o=>this.owned.add(o));this.crowd.visible=false;}
  private createNightShow(){
   if(this.spec.family==='expo'){
    const logo=new T.TextureLoader().load(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');logo.colorSpace=T.SRGBColorSpace;this.owned.add(logo);
