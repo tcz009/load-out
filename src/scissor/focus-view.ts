@@ -12,14 +12,16 @@ export const FREE={tall:{x0:.03,x1:.97,y0:.2,y1:.68},wide:{x0:.18,x1:.72,y0:.25,
 /** The mark on the stage only has to be seen: it may come nearer the edge. */
 const MARK={tall:{x0:.05,x1:.95,y0:.2,y1:.66},wide:{x0:.05,x1:.9,y0:.27,y1:.9}} as const;
 /** A little inside that, because the camera follows a moment late. */
-const SPARE={tall:{x:.06,y:.055},wide:{x:.03,y:.055}} as const,WIDEST=84;
+const SPARE={tall:{x:.075,y:.055},wide:{x:.03,y:.055}} as const,WIDEST=84;
+/** Half a hard hat across, metres: the first of `people` is the head, and the whole hat stays in. */
+export const HAT=.17;
 /** Turns a shot, and opens it up if that is not enough, until all of these are in the free part of the picture. */
 export function keepIn(s:Shot,people:readonly T.Vector3[],mark:T.Vector3|null,aspect:number,much=1):Shot{
  if(!people.length||much<=0)return s;const tall=aspect<.8,k=tall?'tall':'wide',a=FREE[k],m=MARK[k],e=SPARE[k],d=s.target.clone().sub(s.eye),far=d.length();let yaw=Math.atan2(d.x,d.z),pitch=Math.asin(d.y/far),fov=s.fov;const q=V(0,0,0),yaw0=yaw,pitch0=pitch;
  for(let i=0;i<14;i++){
   const t=Math.tan(fov*Math.PI/360),sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);let left=0,right=0,up=0,down=0;
-  const see=(o:T.Vector3,b:{x0:number;x1:number;y0:number;y1:number})=>{q.copy(o).sub(s.eye);const f=q.x*sy+q.z*cy,z=Math.max(.15,f*cp+q.y*sp),x=.5-(q.x*cy-q.z*sy)/z/(t*aspect)/2,y=.5-(q.y*cp-f*sp)/z/t/2;left=Math.max(left,b.x0-x);right=Math.max(right,x-b.x1);up=Math.max(up,b.y0-y);down=Math.max(down,y-b.y1);};
-  for(const o of people)see(o,{x0:a.x0+e.x,x1:a.x1-e.x,y0:a.y0+e.y,y1:a.y1-e.y});if(mark)see(mark,m);
+  const see=(o:T.Vector3,b:{x0:number;x1:number;y0:number;y1:number},r=0)=>{q.copy(o).sub(s.eye);const f=q.x*sy+q.z*cy,z=Math.max(.15,f*cp+q.y*sp),x=.5-(q.x*cy-q.z*sy)/z/(t*aspect)/2,y=.5-(q.y*cp-f*sp)/z/t/2,w=r/z/(t*aspect)/2;left=Math.max(left,b.x0-x+w);right=Math.max(right,x+w-b.x1);up=Math.max(up,b.y0-y);down=Math.max(down,y-b.y1);};
+  for(const [i,o] of people.entries())see(o,{x0:a.x0+e.x,x1:a.x1-e.x,y0:a.y0+e.y,y1:a.y1-e.y},i?0:HAT);if(mark)see(mark,m);
   if(Math.max(left,right,up,down)<.002)break;
   if((Math.min(left,right)>0||Math.min(up,down)>0||i>7)&&fov<WIDEST)fov=Math.min(WIDEST,fov+1.5+40*Math.max(Math.min(left,right),Math.min(up,down)));
   yaw+=Math.atan((left-right)*2*t*aspect)*.9;pitch+=Math.atan((up-down)*2*t)*.9;

@@ -10,7 +10,7 @@ import {CREW_SKINS,CrewSkin,readCrewTemplate,type CrewSkinId,type CrewTemplate} 
 import {handsOf} from '../src/hoists/truss-cast';
 import {overlaps,type Solid} from '../src/plant/forklift-motion';
 import {LampHand,aimAt,found} from '../src/plant/lamp-focus';
-import {TicketCast,halfOf} from '../src/plant/ticket-cast';
+import {TicketCast,atLamp as standAt,halfOf} from '../src/plant/ticket-cast';
 import {LampRig} from '../src/scissor/focus-venue';
 import {Crosser,LAMPS as FOCUS_LAMPS,SHIFTS as FOCUS_SHIFTS,STAGE as FOCUS_STAGE,lampSpot as focusSpot,solidsOf as focusSolids} from '../src/scissor/scissor-plan';
 import {BoomAssist,boomFor} from '../src/boom/boom-assist';
@@ -20,8 +20,7 @@ import {BAY,LAMPS,PERSON,REACH,SHIFTS,STAGE,guideSolid,lampById,lampSpot,plugAt,
 import {ScissorRig} from '../src/scissor/scissor-rig';
 import {ScissorMotion} from '../src/scissor/scissor-motion';
 import {ScissorAssist} from '../src/scissor/scissor-assist';
-import {atLamp as standAt} from '../src/scissor/../plant/ticket-cast';
-import {FREE,FocusCamera,focusShot} from '../src/scissor/focus-view';
+import {FREE,FocusCamera,HAT,focusShot} from '../src/scissor/focus-view';
 import {overShoulder} from '../src/plant/platform-view';
 import {BanksmanWalk} from '../src/boom/banksman-walk';
 import {AtLevers} from '../src/plant/at-levers';
@@ -180,7 +179,7 @@ describe('the picture on the lift at Lamp Focus',()=>{
     const near=!done&&o?.doing==='lamp';if(near){high=true;if(on>.3)hand.swing(o!.swing.pan,o!.swing.tilt);if(hand.step(DT,o!.clamp&&on>.3,s,t))done=true;}lit.aim(hand.aim);lit.pan.updateMatrixWorld(true);
     rig.lampWork=at=near&&!stood.wanted?standAt(lit.tilt,p,Math.PI-hand.aim.pan,at):null;stood.see(skin,!!at,DT);rig.sync(DT,p,input,null,t+=DT,true);skin.update(DT);scene.updateMatrixWorld(true);on=at?.ok&&skin.grips.L.weight>=1&&skin.grips.R.weight>=1?on+DT:0;down=done&&m.lowered;
     const who=['head','handL','handR'].map((b,i)=>{const w=skin.root.getObjectByName(b)!.getWorldPosition(V());if(!i)w.y+=.16;return w;});
-    for(const {k,c,f} of cams){f.follow(c,focusShot(p,l,'chase',c.aspect,look,who).shot,DT,'chase',false,false);c.updateMatrixWorld(true);if(t<1)continue;const r=FREE[k];for(const [i,w] of who.entries()){/* a hand that holds nothing may swing where it likes */if(i&&skin.grips[i===1?'L':'R'].weight<.5)continue;q.copy(w).project(c);const x=.5+q.x/2,y=.5-q.y/2,room=Math.min(x-r.x0,r.x1-x,y-r.y0,/* upright, the button is on the right; the stick on the left starts lower */(k==='tall'&&x<.7?.78:r.y1)-y);worst[k]=Math.min(worst[k],room);if(room<0)out.push(['shift',s.id,'lamp',id,k,t.toFixed(1)+' s',p.floor.toFixed(1)+' m',['head','left hand','right hand'][i],x.toFixed(2),y.toFixed(2)].join(' '));}
+    for(const {k,c,f} of cams){f.follow(c,focusShot(p,l,'chase',c.aspect,look,who).shot,DT,'chase',false,false);c.updateMatrixWorld(true);if(t<1)continue;const r=FREE[k];for(const [i,w] of who.entries()){/* a hand that holds nothing may swing where it likes */if(i&&skin.grips[i===1?'L':'R'].weight<.5)continue;q.copy(w).project(c);const x=.5+q.x/2,y=.5-q.y/2,wide=i?0:HAT/w.clone().applyMatrix4(c.matrixWorldInverse).z/-Math.tan(c.fov*Math.PI/360)/c.aspect/2,room=Math.min(x-wide-r.x0,r.x1-x-wide,y-r.y0,/* upright, the button is on the right; the stick on the left starts lower */(k==='tall'&&x<.7?.78:r.y1)-y);worst[k]=Math.min(worst[k],room);if(room<0)out.push(['shift',s.id,'lamp',id,k,t.toFixed(1)+' s',p.floor.toFixed(1)+' m',['head','left hand','right hand'][i],x.toFixed(2),y.toFixed(2)].join(' '));}
      // While they point it, the mark is in the picture too.
      if(on>1){q.set(l.mark.x,FOCUS_STAGE.y,l.mark.z).project(c);if(Math.abs(q.x)>.95||Math.abs(q.y)>.9)out.push(['shift',s.id,'lamp',id,k,'mark',q.x.toFixed(2),q.y.toFixed(2)].join(' '));
       const b=overShoulder(p,{x:l.mark.x,y:FOCUS_STAGE.y,z:l.mark.z},true,k==='tall'),g=new T.PerspectiveCamera(b.fov,c.aspect,.08,90);g.position.copy(b.eye);g.lookAt(b.target);g.updateMatrixWorld(true);for(const w of who)old=Math.min(old,.5+q.copy(w).project(g).x/2);}}}
