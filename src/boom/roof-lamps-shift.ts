@@ -7,6 +7,7 @@ import {ChapterVoice} from '../game/chapter-voice';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewWalk} from '../barrier/section-carry';
 import {DriveControls,placeSoundPanel} from '../plant/drive-controls';
+import {GlassControls,PIT_GLASS} from '../plant/glass-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {PICTURE} from '../plant/picture-time';
 import {at,overlaps,type Solid} from '../plant/forklift-motion';
@@ -70,7 +71,7 @@ export class RoofLampsShift{
   // The joined-up plain body is a new piece, so the one who wears a real one has to be told about it.
   ([...crew.actors,...others.actors]).forEach((a,i)=>{if(this.cast.skin(i as 0|1|2))a.root.children[0].visible=false;});
   host.append(this.root);const signal=this.abort.signal;
-  this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:k=>this.press(k),escape:()=>this.press(this.soundOpen?'sound':'exit'),leaving:()=>{this.letGo();this.keep();}});
+  new GlassControls(this.root,PIT_GLASS,signal);this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:k=>this.press(k),escape:()=>this.press(this.soundOpen?'sound':'exit'),leaving:()=>{this.letGo();this.keep();}});
   // Hand jobs are held, not pressed: finger, mouse, or the space bar.
   const grip=q<HTMLButtonElement>('.sl-clamp');grip.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;e.preventDefault();e.stopPropagation();this.pointers.add(e.pointerId);try{grip.setPointerCapture(e.pointerId);}catch{/* optional */}this.manual();},{signal});
   const off=(e:PointerEvent)=>{this.pointers.delete(e.pointerId);};for(const k of ['pointerup','pointercancel'] as const)window.addEventListener(k,off,{signal});grip.addEventListener('lostpointercapture',off,{signal});

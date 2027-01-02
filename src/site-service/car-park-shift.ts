@@ -18,6 +18,7 @@ import {JobQuality} from '../render/job-quality';
 import {JobLook,lookReady,shadeOf} from '../render/day-look/job-look';
 import {CREW_ROW,CrewTurn} from '../plant/crew-turn';
 import {DriveControls,FOOT_PAD} from '../plant/drive-controls';
+import {GlassControls} from '../plant/glass-controls';
 import {WayMarker} from '../plant/platform-view';
 import {FootPointer} from './car-park-way';
 import {armsFor,type Sign} from '../plant/banksman';
@@ -512,6 +513,7 @@ export class CarParkShift{
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLElement>('[data-cp],[data-cp-action]');if(b?.dataset.cp==='exit')this.exit();else if(b?.dataset.cp==='view')this.cycle();else if(b?.dataset.cpAction){this.turn.off();this.act(b.dataset.cpAction);}},{signal});
   // Space does what the button says, unless it is already pressing one.
   window.addEventListener('keydown',e=>{if(e.key===' '&&!(e.target as HTMLElement).closest?.('button')){e.preventDefault();if(!e.repeat)this.useHand();}},{signal});
+  new GlassControls(this.root,{head:'.cp-head',words:['.cp-step']},signal);
   return new DriveControls(this.root,this.q('.cp-scene'),this.renderer.domElement,signal,{driving:()=>this.phase!=='complete',manual:()=>{if(this.turn.on){this.turn.off();this.note='You have it.';this.publish();}},press:k=>this.press(k),escape:()=>this.exit(),leaving:()=>{}});
  }
  private resize(){const v=this.q('.cp-scene'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;

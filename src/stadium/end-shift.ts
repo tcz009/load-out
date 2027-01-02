@@ -4,6 +4,7 @@ import type {AudioEngine} from '../game/audio';
 import {ChapterVoice} from '../game/chapter-voice';
 import {BANKSMAN,approach,nextSign,signWord,type Approach,type Sign} from '../plant/banksman';
 import {DriveControls,NEW_SHOT,driveGauge,placeSoundPanel} from '../plant/drive-controls';
+import {GlassControls,PIT_GLASS} from '../plant/glass-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {PICTURE} from '../plant/picture-time';
 import {wrapAngle,type ForkInput} from '../plant/forklift-motion';
@@ -63,7 +64,7 @@ export class EndShift{
   this.paint=new T.MeshBasicMaterial({color:0x5df08a,transparent:true,opacity:.92,depthWrite:false,depthTest:false,toneMapped:false});this.frameMark=new T.Group();for(const [w,d,x,z] of [[1,.05,0,-.475],[1,.05,0,.475],[.05,1,-.475,0],[.05,1,.475,0]]){const m=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),this.paint);m.position.set(x,0,z);m.renderOrder=6;this.frameMark.add(m);}
   this.arrow=new T.Mesh(new T.ConeGeometry(.2,.38,4).rotateX(Math.PI),new T.MeshBasicMaterial({color:0xffce49,transparent:true,opacity:.95,depthWrite:false,toneMapped:false}));this.arrow.renderOrder=6;this.scene.add(this.frameMark,this.arrow);
   host.append(this.root);const signal=this.abort.signal;this.quality=new JobQuality('stadium-end',this.renderer,this.scene,1.5,()=>this.resize());
-  this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:(k,v,byKey)=>this.press(k,v,byKey),escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>{this.keep();this.fork.stop(false);}});
+  new GlassControls(this.root,PIT_GLASS,signal);this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:(k,v,byKey)=>this.press(k,v,byKey),escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>{this.keep();this.fork.stop(false);}});
   act.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;e.preventDefault();act.classList.add('on');this.act();},{signal});for(const k of ['pointerup','pointercancel','pointerleave'] as const)act.addEventListener(k,()=>act.classList.remove('on'),{signal});
   window.addEventListener('keydown',e=>{if(e.key!==' '||!this.active||e.metaKey||e.ctrlKey||e.altKey||(e.target as HTMLElement).tagName==='INPUT'||(e.target as HTMLElement).closest?.('button:not(.co-act)'))return;e.preventDefault();if(!e.repeat)this.act();},{signal});
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-sl]');if(b&&!b.disabled)this.choose(b.dataset.sl!);},{signal});

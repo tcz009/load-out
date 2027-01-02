@@ -5,6 +5,7 @@ import {ALL_GAFFER_CUES,type AudioEngine} from '../game/audio';
 import {afterSceneShell,sceneLoading} from '../render/scene-performance';
 import {HAND_PAD,HandStick} from '../nye/hand-drive';
 import {DRIVE_PAD,DriveControls,driveGauge} from '../plant/drive-controls';
+import {GlassControls} from '../plant/glass-controls';
 import type {ForkInput} from '../plant/forklift-motion';
 import type {ForkView} from '../plant/manual-forklift';
 import {crewBar,crewSpeed,nextCrewSpeed} from '../ui/crew-bar';
@@ -35,7 +36,7 @@ export class ToiletJob{
   this.root.innerHTML='<header class="vt-head"><div><small>FESTIVAL SITE · WELFARE</small><h2>Toilet Compound</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><button class="rv-look" data-rv="overview" aria-pressed="false">See it all</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game job. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main><div class="tc-read" hidden><span class="tc-sign" role="status"></span><b></b><small></small></div>'+DRIVE_PAD;
   host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});void audio.preloadYard([...YARD]).catch(()=>{});audio.setAmbience('venue.festival',{fade:1.2});
   const on={signal:this.ac.signal},view=this.view();this.stick=new HandStick(this.root,this.ac.signal,()=>!!this.scene?.you);
-  this.pad=new DriveControls(this.root,view,view,this.ac.signal,{driving:()=>!!this.scene?.driving&&!this.scene.isOverview,manual:()=>{if(this.scene?.crewDriving&&!this.state.hands)this.swap(true);this.scene?.takeOver();},press:(act)=>this.lever(act),escape:()=>options.onExit(),leaving:()=>saveToilets(this.state)});
+  new GlassControls(this.root,{head:'.vt-head',words:['[data-rv-text=step]','[data-rv-text=caption]']},this.ac.signal);this.pad=new DriveControls(this.root,view,view,this.ac.signal,{driving:()=>!!this.scene?.driving&&!this.scene.isOverview,manual:()=>{if(this.scene?.crewDriving&&!this.state.hands)this.swap(true);this.scene?.takeOver();},press:(act)=>this.lever(act),escape:()=>options.onExit(),leaving:()=>saveToilets(this.state)});
   this.root.querySelector('[data-pt=assist]')!.remove();
   // Q and E put the head out of the left and the right, the same as a drag.
   window.addEventListener('keydown',e=>{if(!this.scene?.driving||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();if(k==='q'||k==='e')this.scene.leanTo(k==='q'?1:-1);},on);

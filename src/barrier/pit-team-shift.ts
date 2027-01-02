@@ -15,6 +15,7 @@ import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {compactPlantProp,loadPlantArt,disposePlantTree} from '../plant/native-plant';
 import {NativeRigid} from '../plant/native-rigid';
 import {DriveControls,NEW_SHOT,driveGauge,placeSoundPanel} from '../plant/drive-controls';
+import {GlassControls,PIT_GLASS} from '../plant/glass-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {PICTURE} from '../plant/picture-time';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
@@ -161,7 +162,7 @@ export class PitTeamShift{
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;this.caller.actors[0].root.visible=false;this.cast=new CrewCast(audio,true);(['terry','jake'] as const).forEach((who,i)=>this.cast.add(who,this.crew.actors[i],pair[i]));this.skipper=new SkipEnding(this.root,()=>this.call?.skip());
   let meshes=0;this.scene.traverse(o=>{if(o instanceof T.Mesh)meshes++;});this.root.dataset.venueArt=String(meshes);
   // Shown only once it is complete, so a missing model never leaves a blank page.
-  host.append(this.root);this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,this.abort.signal,{driving:()=>this.driving,manual:()=>this.manual(),press:(k,v,byKey)=>{this.byKey=byKey;this.press(k,v);},escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>this.keep()});this.controls.resetLook();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);
+  host.append(this.root);new GlassControls(this.root,PIT_GLASS,this.abort.signal);this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,this.abort.signal,{driving:()=>this.driving,manual:()=>this.manual(),press:(k,v,byKey)=>{this.byKey=byKey;this.press(k,v);},escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>this.keep()});this.controls.resetLook();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);
   audio.setMusicCue('loading');audio.setAmbience('venue.loading_bay',{fade:.6});void audio.preloadYard(['machine.diesel_idle','machine.diesel_pull','machine.reverse_beep','machine.mast_up','machine.air_brake','machine.tail_lift','machine.lift_stop','machine.forks_in','machine.forks_out','machine.artic_idle','machine.artic_pull','kit.barn_doors','kit.barrier_1','kit.barrier_2','kit.ratchet','kit.truss_pin','kit.castors_rough','kit.steeldeck_2','kit.butterfly_latch','kit.chain_run']);
   this.resize();this.enter();
  }

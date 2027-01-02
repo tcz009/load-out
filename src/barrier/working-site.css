@@ -92,3 +92,20 @@ body:has(.ws-shift[data-working-site=full-festival]) #gaffer-subtitle{background
 @media(max-width:360px) and (orientation:portrait){body:has(.ws-shift) #gaffer-subtitle{padding:3px 9px;border-radius:9px}body:has(.ws-shift) #gaffer-subtitle .audio-subtitle-speaker{font-size:9px}body:has(.ws-shift) #gaffer-subtitle .audio-subtitle-text{font-size:12px;line-height:1.2}.ws-shift .ws-stats{font-size:.62rem}}
 /* Nothing to map in this part of the job: no empty frame on the picture. */
 .ws-shift .ws-map:empty{display:none}
+
+/* Sideways, 2 January: the picture goes to every edge there as well. No title bar: the buttons stand on the site, the news
+   between them, and the six views wait behind the one button, as they do upright. */
+@media(orientation:landscape) and (max-height:600px){
+ .ws-shift .bc-head{position:relative;z-index:3;padding:6px max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));background:none;border:0;pointer-events:none}.ws-shift .bc-head>div:first-child{display:none}.ws-shift .bc-head button{pointer-events:auto}
+ .ws-shift .ws-head-actions{flex:1;justify-content:flex-end}.ws-shift .ws-head-actions button{min-height:44px;min-width:44px}.ws-shift .ws-head-actions [data-ws=exit]{order:-1;margin-right:auto}
+ .ws-shift .ws-view{position:absolute;inset:0;z-index:0}
+ .ws-shift .ws-stats{position:absolute;z-index:1;top:8px;left:calc(max(10px,env(safe-area-inset-left)) + 122px);display:flex;flex-wrap:wrap;gap:0 10px;width:fit-content;max-width:calc(100vw - 370px);padding:3px 9px;border-radius:8px;background:#142541d9;line-height:1.25;pointer-events:none}
+ .ws-shift .ws-view .ws-camera{top:56px;left:auto;right:max(10px,env(safe-area-inset-right));display:grid;grid-template-columns:repeat(3,76px) 66px;gap:5px;z-index:2}
+ .ws-shift .ws-view .ws-camera [data-ws=views]{display:block;grid-column:4;grid-row:1}.ws-shift .ws-camera [data-ws=views][aria-expanded=false]~button{display:none}.ws-shift .ws-view .ws-camera button{min-height:44px!important}.ws-shift .ws-view .ws-camera:has([aria-expanded=false]){pointer-events:none}.ws-shift .ws-view .ws-camera button{pointer-events:auto}
+ .ws-shift .ws-view .ws-map{top:56px;right:calc(max(10px,env(safe-area-inset-right)) + 72px);width:88px;opacity:.94}.ws-shift[data-auto=true] .ws-map,.ws-shift .ws-view:has([data-ws=views][aria-expanded=true]) .ws-map,.ws-shift:is([data-phase=show],[data-phase=complete]) .ws-map{display:none}
+ .ws-shift .ws-view .ws-target,.ws-shift[data-fly][data-auto] .ws-view .ws-target{top:58px;left:max(10px,env(safe-area-inset-left));transform:none;max-width:calc(100vw - 260px);overflow:hidden;text-overflow:ellipsis}
+ .ws-shift .ws-view .ws-fly-hint,.ws-shift[data-fly][data-auto] .ws-view .ws-fly-hint{top:92px;left:max(10px,env(safe-area-inset-left));transform:none}
+ .ws-shift .ws-drawing{z-index:5}
+ .ws-shift .ws-floor{z-index:1;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+ .ws-shift .ws-actions button{min-height:44px}
+}

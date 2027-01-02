@@ -8,6 +8,7 @@ import {loadCrewSkin} from '../render/crew-skin';
 import {WALKERS,handsOf,loadTrussCrew,type TrussModels} from './truss-cast';
 import {RiggerDown,SET_OFF} from './rigger-down';
 import {DriveControls,NEW_SHOT,placeSoundPanel,showLever} from '../plant/drive-controls';
+import {GlassControls,PIT_GLASS} from '../plant/glass-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';import {PICTURE} from '../plant/picture-time';
 import {at} from '../plant/forklift-motion';
 import {WayMarker,blendShot,type Shot} from '../plant/platform-view';
@@ -60,7 +61,7 @@ export class TrussHoistsShift{
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'hall',{house:()=>this.hall.lit});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.3;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.info.autoReset=false;this.renderer.domElement.setAttribute('aria-label','3D hall with a lighting truss on chain hoists');this.view.append(this.renderer.domElement);
   this.hall=new TrussHall(this.scene,art,lift,models,audio);this.quality=new JobQuality('truss-hoists',this.renderer,this.scene,1.5,()=>this.resize());host.append(this.root);const signal=this.abort.signal;
   this.levers=new HoistLevers(()=>this.manual(),signal);q('.pt-drive').append(this.levers.root);all.addEventListener('pointerdown',()=>this.levers.pick(0),{signal});
-  this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:(k,v)=>this.press(k,v),escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>{this.letGo();this.keep();}});
+  new GlassControls(this.root,PIT_GLASS,signal);this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:(k,v)=>this.press(k,v),escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>{this.letGo();this.keep();}});
   // Hands: held to tighten, tapped to hammer or clip. Finger, mouse or key.
   for(const b of this.root.querySelectorAll<HTMLButtonElement>('[data-hand]')){
    b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;e.preventDefault();e.stopPropagation();this.manual();const k=b.dataset.hand;if(k==='hit')this.tap=true;else if(k==='clip')this.clip=true;else{this.pointers.add(e.pointerId);try{b.setPointerCapture(e.pointerId);}catch{/* optional */}}},{signal});

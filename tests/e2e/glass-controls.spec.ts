@@ -5,7 +5,7 @@ const SIZES=[[390,844],[844,390],[320,568],[667,375],[568,320]] as const;
 const see=(l:Locator)=>l.evaluate(e=>Number(getComputedStyle(e).opacity));
 const box=(l:Locator)=>l.evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};});
 const open=async(page:Page)=>{
- await boot(page);await openWorkshopJob(page,'open-fizzy-pop-run');const s=page.locator('.restock-shift');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});
+ await boot(page,{folded:true});await openWorkshopJob(page,'open-fizzy-pop-run');const s=page.locator('.restock-shift');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});
  await s.locator('[data-rs=action]').click();await expect(s).toHaveAttribute('data-phase','ready',{timeout:120000});await s.locator('[data-rs=action]').click();await expect(s).toHaveAttribute('data-driving','true',{timeout:30000});return s;
 };
 test('see-through controls: fade, come back, and every size keeps a full thumb',async({page},info)=>{
