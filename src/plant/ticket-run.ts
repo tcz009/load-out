@@ -8,6 +8,7 @@ import {JobQuality} from '../render/job-quality';
 import {CAR_PARK_ASSETS} from '../site-service/car-park-assets';
 import {Copies} from '../nye/crew-instancing';
 import {compactPlantProp,loadPlantArt} from './native-plant';
+import {onResize} from '../render/on-resize';
 import {CREW_ROW,CrewTurn,crewPad} from './crew-turn';
 import {DRIVE_PAD,DriveControls,NEW_SHOT,placeSoundPanel} from './drive-controls';
 import type {Pt,Solid} from './forklift-motion';
@@ -72,7 +73,7 @@ export abstract class TicketRun{
   window.addEventListener('keydown',e=>{if(e.key!==' '||this.phase!=='run'||(e.target as HTMLElement).tagName==='INPUT')return;const b=(e.target as HTMLElement).closest?.('button');if(b&&b!==grip&&b.checkVisibility())return;e.preventDefault();if(!e.repeat||!this.holding){this.holding=true;this.manual();}},{signal});
   window.addEventListener('keyup',e=>{if(e.key===' ')this.holding=false;},{signal});window.addEventListener('blur',()=>this.letGo(),{signal});document.addEventListener('visibilitychange',()=>this.letGo(),{signal});
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-tr]');if(b)this.choose(b.dataset.tr!);},{signal});
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);
+  this.observer=onResize(()=>this.resize());this.observer.observe(this.view);
  }
  // ---- What each machine brings --------------------------------------------------
  /** Everything back where it starts. */

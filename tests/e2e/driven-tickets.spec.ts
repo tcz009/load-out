@@ -30,10 +30,11 @@ test('the crew can do the whole of it, but that never earns the ticket',async({p
  }
 });
 /** The rest of the yard: one thumb on the stick and one on the levers, then the crew on the hardest one with the phone on its side. */
+/** The cherry picker's thumb play needs a normal picture rate and has its own file, cherry-thumbs.spec.ts. */
 const REST=['telehandler','cherry','height','crane'] as const;
-for(const machine of REST)test(machine+': the assessment by thumb, and the crew can do the last stage',async({page,browserName},info)=>{
+for(const machine of REST)test(machine+': the assessment '+(machine==='cherry'?'by mouse and keys':'by thumb')+', and the crew can do the last stage',async({page,browserName},info)=>{
  test.setTimeout(900_000);await page.setViewportSize({width:390,height:844});const old={height:{practice:done,assessment:done},[machine]:{practice:done}};await open(page,old);
- await startTicket(page,machine,'assessment');/* WebKit cannot be handed several fingers by a test: there it is one on the stick, and the keys */await driveTicket(page,machine,'assessment',browserName==='chromium'?'touch':'mixed');await page.screenshot({path:info.outputPath(machine+'-assessment.png')});await expect(run(page)).toHaveAttribute('data-passed','true');
+ await startTicket(page,machine,'assessment');/* WebKit cannot be handed several fingers by a test: there it is one on the stick, and the keys */await driveTicket(page,machine,'assessment',browserName==='chromium'&&machine!=='cherry'?'touch':'mixed');await page.screenshot({path:info.outputPath(machine+'-assessment.png')});await expect(run(page)).toHaveAttribute('data-passed','true');
  const now=await saved(page);expect(now[machine].assessment.plays).toBe(1);expect(now[machine].practice).toEqual(done);await run(page).locator('[data-tr=leave]').click();
  await page.setViewportSize({width:844,height:390});await startTicket(page,machine,'contract');await run(page).locator('[data-tr=start]').click();await run(page).locator('[data-pt=crew-whole]').click();
  await expect(run(page)).toHaveAttribute('data-phase','done',{timeout:240_000});await expect(run(page)).toHaveAttribute('data-passed','true');await expect(run(page)).toHaveAttribute('data-faults','');expect(await saved(page)).toEqual(now);
