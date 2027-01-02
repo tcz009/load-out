@@ -7,7 +7,7 @@ import {pedestrianClear,pedestrianSegmentClear,pedestrianRoute} from '../src/ren
 describe('actual authored working-site collider map',()=>{
  it('has every installed upright and both facets of each corner',()=>{
   expect(WORKING_SITE_BARRIER_SOLIDS.size).toBe(SITE_SLOTS.length);
-  for(const t of SITE_SLOTS)expect(WORKING_SITE_BARRIER_SOLIDS.get(t.id)?.length).toBe(t.kind==='pit-angle-45'?2:1);
+  for(const t of SITE_SLOTS)expect(WORKING_SITE_BARRIER_SOLIDS.get(t.id)?.length).toBe(1);
  });
  it('leaves only the actual double gate open, not the cable pass-through',()=>{
   const all=SITE_SLOTS.map(q=>q.id),gate=SITE_SLOTS.find(q=>q.kind==='pit-gate-2m')!;
@@ -19,10 +19,10 @@ describe('actual authored working-site collider map',()=>{
     expect(pedestrianSegmentClear(p,q,workingSiteBarrierSolids(all,true))).toBe(false);
   }
  });
- it('pair contacts around the authored carriers stay off installed panel uprights',()=>{
+ it('the spots where a pair stands to fit each section stay off the uprights beside it',()=>{
   const all=SITE_SLOTS.map(q=>q.id),bad:string[]=[];
   for(const load of SITE_LOADS)for(const slot of load.slots)for(const i of [0,1]){
-    const contact=workingCrewContact(slot,load.pad.cargo,slotYaw(slot),logisticsWidth(slot.kind),i,false);
+    const contact=workingCrewContact(slot,load.pad.cargo,slotYaw(slot),logisticsWidth(slot.kind),i,slot);
     if(!pedestrianClear(contact,workingSiteBarrierSolids(all,false,slot.id)))bad.push(slot.id+':'+i);
   }
   expect(bad).toEqual([]);

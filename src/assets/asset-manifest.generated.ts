@@ -3041,7 +3041,7 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/blueprint-kit/models/pit-angle-45.glb",
       "maxBytes": 524288,
       "model": {
-        "physicalDimensions": "Approximate game visual bounds: 1.3833 × 1.2081 × 1.4241 m; not a manufacturer specification.",
+        "physicalDimensions": "Approximate game visual bounds: 1.3833 × 1.2076 × 1.1404 m; not a manufacturer specification.",
         "coordinateSystem": "glTF 2.0 +Y up.",
         "scale": "1 source unit = 1 stylised game metre.",
         "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
@@ -3122,7 +3122,7 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/blueprint-kit/models/pit-angle-22p5.glb",
       "maxBytes": 524288,
       "model": {
-        "physicalDimensions": "Approximate game visual bounds: 1.2317 × 1.2057 × 1.3315 m; not a manufacturer specification.",
+        "physicalDimensions": "Approximate game visual bounds: 1.2317 × 1.2057 × 1.2081 m; not a manufacturer specification.",
         "coordinateSystem": "glTF 2.0 +Y up.",
         "scale": "1 source unit = 1 stylised game metre.",
         "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
@@ -3365,7 +3365,7 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/blueprint-kit/models/pit-reverse-angle.glb",
       "maxBytes": 524288,
       "model": {
-        "physicalDimensions": "Approximate game visual bounds: 1.4522 × 1.2081 × 1.4383 m; not a manufacturer specification.",
+        "physicalDimensions": "Approximate game visual bounds: 1.4522 × 1.2076 × 1.1404 m; not a manufacturer specification.",
         "coordinateSystem": "glTF 2.0 +Y up.",
         "scale": "1 source unit = 1 stylised game metre.",
         "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
@@ -14281,7 +14281,7 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/blueprint-kit/models/pit-reverse-22p5.glb",
       "maxBytes": 524288,
       "model": {
-        "physicalDimensions": "Approximate game visual bounds: 1.2668 × 1.2057 × 1.335 m; not a manufacturer specification.",
+        "physicalDimensions": "Approximate game visual bounds: 1.2668 × 1.2057 × 1.2081 m; not a manufacturer specification.",
         "coordinateSystem": "glTF 2.0 +Y up.",
         "scale": "1 source unit = 1 stylised game metre.",
         "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
