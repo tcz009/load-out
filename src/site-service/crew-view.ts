@@ -5,13 +5,13 @@ import type {EventYard,YardProp} from './event-yard';
  * Whoever works stands about three eighths of the picture high, boots near the bottom, with what they work on beside them. */
 export type Person={x:number;z:number;/** the way they face */yaw:number};
 /** Something the camera cannot see through, by its footprint. */
-export type Block={x:number;z:number;halfX:number;halfZ:number;yaw?:number;/** 2.6 m when left out */height?:number};
+export type Block={x:number;z:number;halfX:number;halfZ:number;yaw?:number;/** 2.6 m when left out */height?:number;/** wire, or bars: seen through, but better not */thin?:boolean};
 export type CrewShot={people:readonly Person[];/** what they work on */work:readonly ViewBox[];blocks:readonly Block[]};
 /** How high they stand in the picture, and where their boots are: -1 is the bottom edge. */
 const SIZE=.38,BOOTS=-.72,TALL=1.8,EYE=1.9,STEPS=24,TURN=.65;
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a)),clamp=T.MathUtils.clamp;
 /** Half width, half depth and height of the props that are tall enough to hide somebody. */
-const PROPS:Partial<Record<YardProp,readonly [number,number,number]>>={cabin:[1.5,3.2,2.9],van:[1.1,2.9,2.7]};
+const PROPS:Partial<Record<YardProp,readonly [number,number,number]>>={cabin:[1.5,3.2,2.9],van:[1.1,2.9,2.7],barrier:[1.15,.3,1.1]};
 export const yardBlocks=(yard:EventYard):Block[]=>yard.props.flatMap(([id,x,,z,yaw])=>{const p=PROPS[id];return p?[{x,z,halfX:p[0],halfZ:p[1],height:p[2],yaw}]:[];});
 /** Does a straight line from a to b meet it? */
 export function meets(a:T.Vector3,b:T.Vector3,k:Block,room=0){
@@ -38,11 +38,11 @@ export function crewFit(shot:CrewShot,side:number,fov:number,aspect:number):Fit{
 /** What is wrong with this side: 0 is a clear view, three quarters from the front. */
 function cost(shot:CrewShot,side:number,fov:number,aspect:number,from:number){
  const f=crewFit(shot,side,fov,aspect),marks:T.Vector3[]=[];for(const p of shot.people)for(const y of [1.65,1.1,.45])marks.push(new T.Vector3(p.x,y,p.z));for(const [x,z,,,h] of shot.work)marks.push(new T.Vector3(x,h*.9,z));
- let n=0;for(const k of shot.blocks){if(meets(f.eye,f.eye,k,.35))n+=20;for(const m of marks)/* what is in, on or under a thing is not hidden by it */if(meets(f.eye,m,k,-.06)&&!meets(m,m,k,.05))n+=3/marks.length*2;}
+ let n=0,inside=false;for(const k of shot.blocks){if(meets(f.eye,f.eye,k,.35)){n+=20;inside=true;}for(const m of marks)/* what is in, on or under a thing is not hidden by it */if(meets(f.eye,m,k,-.06)&&!meets(m,m,k,.05))n+=(k.thin?.9:6)/marks.length;}
  const first=shot.people[0],turned=Math.abs(wrap(side-first.yaw))*180/Math.PI;n+=turned<25?.3*(1-turned/25):turned<75?0:turned<110?(turned-75)/35*.5:.5+(turned-110)/70*1.3;
  // Two of them stand side by side in the picture, not one behind the other.
  if(shot.people.length>1){const a=shot.people[1];n+=Math.abs((first.x-a.x)*Math.sin(side)+(first.z-a.z)*Math.cos(side))*.9;}
- return {n:n+Math.abs(wrap(side-from))*.28+Math.max(0,f.far-5.5)*.35,hidden:n>=2};
+ return {n:n+Math.abs(wrap(side-from))*.28+Math.max(0,f.far-5.5)*.35,hidden:n>=2,inside};
 }
 /** Keeps the picture: goes round slowly, and only when the new side is worth it. */
 export class CrewView{
@@ -54,7 +54,9 @@ export class CrewView{
   if(site){to=site;this.side=NaN;}
   else{
    const fresh=Number.isNaN(this.side);if(fresh){this.side=this.goal=this.start;this.pace=0;}
-   if(fresh||(this.wait-=step)<=0){this.wait=.25;const from=this.goal,now=cost(shot,from,camera.fov,camera.aspect,from);let best=now.n,at=from;for(let i=0;i<STEPS;i++){const a=i/STEPS*Math.PI*2,c=cost(shot,a,camera.fov,camera.aspect,from).n;if(c<best){best=c;at=a;}}
+   if(fresh||(this.wait-=step)<=0){this.wait=.25;const from=this.goal,now=cost(shot,from,camera.fov,camera.aspect,from);let best=now.n,at=from;const all=Array.from({length:STEPS},(_,i)=>cost(shot,i/STEPS*Math.PI*2,camera.fov,camera.aspect,from)),here=Math.round(this.side/(Math.PI*2)*STEPS);
+    // Not through a sign or a cabin on the way round either.
+    for(const way of [1,-1])for(let k=0,through=0;k<=STEPS/2;k++){const i=(((here+way*k)%STEPS)+STEPS)%STEPS,c=all[i].n+through;if(c<best){best=c;at=i/STEPS*Math.PI*2;}if(all[i].inside)through=8;}
     this.sour=best<now.n-.3?this.sour+.25:0;if(fresh||this.sour>(now.hidden?.2:.8)){this.goal=at;this.sour=0;if(fresh)this.side=at;}}
    const off=wrap(this.goal-this.side);this.pace+=clamp(off*6-this.pace*4.5,-3,3)*step;this.pace=clamp(this.pace,-TURN,TURN);this.side+=this.pace*step;to=crewFit(shot,this.side,camera.fov,camera.aspect);
   }

@@ -21,11 +21,11 @@ export class YardPath{
  /** How sharply the next half metre bends, radians a metre. */
  private bend(){const way=(s:number)=>{const a=this.point(Math.min(s,this.length-.1)),b=this.point(Math.min(s,this.length-.1)+.1);return Math.atan2(b.x-a.x,b.z-a.z);};let most=0;for(let d=0;d<.45;d+=.15){const s=Math.max(0,this.s)+d;if(s+.2>=this.length)break;most=Math.max(most,Math.abs(yawError(way(s+.2),way(s)))/.2);}return most;}
  step(nav:PedestrianActors,root:T.Object3D,solids:readonly PedestrianSolid[],dt:number):YardWalkStep{
-  const left=this.length-this.s,yaw0=root.rotation.y,here={x:root.position.x,z:root.position.z},a=this.point(Math.max(0,Math.min(this.s,this.length-.1))),b=this.point(this.s+.3),way=far(a,b)>1e-4?Math.atan2(b.x-a.x,b.z-a.z):yaw0;
+  const left=this.length-this.s,yaw0=root.rotation.y,here={x:root.position.x,z:root.position.z},a=this.point(Math.max(0,Math.min(this.s,this.length-.1))),b=this.point(this.s+clamp(this.v*.25,.25,.3)),way=far(a,b)>1e-4?Math.atan2(b.x-a.x,b.z-a.z):yaw0;
   const want=this.face!==undefined&&(this.back||left<.02)?this.face:way,err=yawError(want,root.rotation.y);
   // The turn itself starts and stops softly.
   const turn=clamp(err*7,-TURN,TURN);this.w+=clamp(turn-this.w,-TURN_UP*dt,TURN_UP*dt);const by=clamp(this.w*dt,-Math.abs(err),Math.abs(err));root.rotation.y+=by;
-  const open=this.back?1:clamp((1.05-Math.abs(err))/.75,0,1),most=Math.min(this.speed*open,this.back?9:Math.max(.45,ROUND/Math.max(.01,this.bend())),Math.sqrt(2*STOP*left)+.05);this.v=Math.min(most,this.v+OFF*dt);
+  const open=this.back?1:clamp((1.05-Math.abs(err))/.75,0,1),most=Math.min(this.speed*open,this.back?9:Math.max(.4,ROUND/Math.max(.01,this.bend())),Math.sqrt(2*STOP*left)+.05);this.v=Math.min(most,this.v+OFF*dt);
   const go=Math.min(left,this.v*dt);if(go>0){this.s+=go;const p=this.point(this.s);nav.move(root,{x:p.x,y:0,z:p.z} as T.Vector3,solids,far(here,p)+1e-6);}
   root.updateMatrixWorld(true);
   const dx=root.position.x-here.x,dz=root.position.z-here.z,d=Math.hypot(dx,dz),moved=d>1e-7,turnRadians=Math.abs(yawError(root.rotation.y,yaw0)),turning=!moved&&turnRadians>1e-6,mode=moved?(this.back?'aligned':'travel'):turning?'turn':'idle',s=yardWalkStats(nav);

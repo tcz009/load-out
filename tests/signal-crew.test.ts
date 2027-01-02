@@ -29,5 +29,5 @@ it('the sound engineer and Maya do the whole round: hands on the kit, boots on t
  say('signal',time,Object.values(time).reduce((a,b)=>a+b,0).toFixed(0)+' s',{deep,deepAt,hand:job.maxHandError,body:job.minCarryClear,apart:job.minCrewGap,reach:job.maxReach+' '+job.reachNote,violations:job.nav.violations,recoveries:job.nav.recoveries});say('loose',loose.slice(-6));for(const s of see)say(s.all);for(const v of views)say(v.camera.aspect.toFixed(2),v.see.all);
  expect(job.phase).toBe('complete');expect([...new Set(inside)].slice(0,5)).toEqual([]);expect(job.maxHandError).toBeLessThan(.02);expect(job.minCarryClear).toBeGreaterThan(.2);expect(job.minCrewGap).toBeGreaterThan(.49);expect(job.nav.violations+job.nav.recoveries).toBe(0);
  for(const i of [0,1]){expect(deep[i],deepAt[i]).toBeLessThan(.01);const s=see[i],n=JSON.stringify(s.all);expect(s.turn,n).toBeLessThan(240);expect(s.head,n).toBeLessThan(1.8);expect(s.away,n).toBeLessThan(40);expect(s.slide,n).toBeLessThan(.006);expect(s.wrist,n).toBeLessThan(.9);expect(s.sunk,n).toBeLessThan(.02);expect(s.low,n).toBeLessThan(.1);}
- for(const v of views)goodView(v.see,.5,.3);
+ for(const v of views)goodView(v.see,.5,.28);
 },90000);
