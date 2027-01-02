@@ -25,3 +25,12 @@ test('Stadium Pyro Crew: steer a unit onto its tape, match numbers, save and res
  await at('home');await expect(root).toHaveAttribute('data-flames','0');await root.locator('[data-rv="sneak"]').click();await expect(root).toHaveAttribute('data-ending','football',{timeout:60000});await expect(root.locator('.rv-view')).toHaveAttribute('data-seated','true',{timeout:60000});await page.screenshot({path:info.outputPath('stadium-football.png')});
  await leave();
 });
+test('Stadium Pyro Crew: a call waits while the guide is read, and is not missed',async({page})=>{
+ test.setTimeout(300000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const root=page.getByTestId('stadium-pyro-job');
+ await page.evaluate(([k,s])=>localStorage.setItem(k,s),[KEY,JSON.stringify({version:1,stage:'walk-out',done:[],cue:0,byHand:0,mistakes:0,lit:0,ending:null,hands:false,bang:0,bumps:0,onTime:0})]);await openWorkshopJob(page,'open-stadium-pyro');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
+ const desk=root.locator('.rv-desk'),guide=page.locator('dialog.job-guide');await expect(desk).toHaveAttribute('data-light','standby',{timeout:120000});
+ await root.evaluate(e=>{const seen:string[]=(window as any).seen=[];new MutationObserver(()=>{const t=e.querySelector('.rv-message')?.textContent??'';if(t&&seen.at(-1)!==t)seen.push(t);}).observe(e,{childList:true,subtree:true,characterData:true});});
+ await root.locator('.job-guide-button').click();await expect(guide).toBeVisible();await page.waitForTimeout(9000);await guide.locator('.primary-button').click();await expect(guide).toHaveCount(0);
+ await expect(desk).toHaveAttribute('data-light','go',{timeout:20000});expect(await page.evaluate(()=>(window as any).seen.filter((t:string)=>t.startsWith('Missed it')))).toEqual([]);
+ await root.getByRole('button',{name:'Cue 1',exact:true}).click();await expect(root.locator('.rv-message')).not.toContainText('Missed');await expect(desk).toHaveAttribute('data-light','go',{timeout:30000});
+});
