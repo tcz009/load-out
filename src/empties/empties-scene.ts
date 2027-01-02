@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import * as THREE from 'three';
 import {instantiateEquipment} from '../render/equipment-models';
 import {CASES,cellHeight,footprint,firstOut,type Shift,type Run,type Candidate,type Placed} from './empties-state';
@@ -25,7 +26,7 @@ export class EmptiesScene {
  private lastRun:Run|null=null;
  private destroyed=false;
  constructor(shift:Shift,private onPick:(x:number,z:number)=>void){
-  this.shift=shift;this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
+  this.shift=shift;this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});siteLit(this.renderer,'hall',{plain:true,throws:true});
   this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
   this.renderer.setClearColor(0x111e2b);this.renderer.outputColorSpace=THREE.SRGBColorSpace;
   this.canvas=this.renderer.domElement;this.canvas.setAttribute('aria-label','Interactive 3D backstage case room');this.canvas.dataset.testid='empties-canvas';

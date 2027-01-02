@@ -18,6 +18,7 @@ vi.mock('../src/truss/kit-models',async load=>({...await load<object>(),loadKitM
 // The pair are the real people, skin and all.
 vi.mock('../src/render/crew-skin',async load=>{const real=await load<typeof import('../src/render/crew-skin')>(),have=new Map<string,Promise<unknown>>();return {...real,loadCrewSkin:(id:keyof typeof real.CREW_SKINS)=>{if(!have.has(id))have.set(id,new GLTFLoader().parseAsync(jimV3WithoutPictures(readFileSync('public/'+real.CREW_SKINS[id])),'').then(real.readCrewTemplate));return have.get(id)!;}};});
 vi.mock('../src/venues/creative-career',async load=>({...await load<object>(),markCrew(){}}));
+vi.mock('../src/render/day-look/job-look',()=>({lookReady:async()=>{},shadeOf:()=>[],JobLook:class{dress(){}frame(){}dispose(){}}}));
 vi.mock('../src/game/chapter-voice',()=>({ChapterVoice:class{enter(){}reset(){}destroy(){}}}));
 class FakeEl{
  dataset:Record<string,string>={};style={setProperty(){},left:'',top:''};hidden=false;textContent='';innerHTML='';className='';width=0;height=0;clientWidth=1280;clientHeight=720;isConnected=true;

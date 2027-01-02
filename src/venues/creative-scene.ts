@@ -3,7 +3,7 @@ import {pitInstalled,pitVariant} from '../barrier/pit-placement';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as T from 'three';
 import {VenueEffectKit} from '../render/venue-effect-kit';
-import {audienceMesh,easeReveal} from '../render/event-scenery';
+import {audienceMesh,easeReveal,seenWhole} from '../render/event-scenery';
 import {showCue,SHOW_COLORS,makeBeamTexture,makeGlowTexture,makeLightPool,showBeamMaterial,CrowdSpacing} from '../render/show-presentation';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {KIT_COMPONENT_MODELS,KIT_MODEL_URLS} from '../truss/kit-bench';
@@ -171,7 +171,7 @@ export class CreativeScene{
  const on:OnStage[]=[];for(const stage of stages.slice(0,4)){const own=barOver(stage);if(own){for(const t of inPools(own.lamps.map(l=>l.target))){const p=onSite(t,stage);on.push({position:vec(p.x,stage.height+FRONT.deck,p.z),yaw:stage.angle*Math.PI/180});}continue;}const a=stage.angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a),deck=stage.assetId==='set-lounge'?1.05:1.95,z=stage.assetId==='set-lounge'?1.85:3.4;
  for(const x of stage.assetId==='set-lounge'?[0]:[-3.1,0,3.1])on.push({position:vec(stage.x+x*c+z*s,stage.height+deck+.16,stage.z-x*s+z*c),yaw:a});}
  people.push(...performers(on));
- this.audience=audienceMesh(people,d.seed);this.effects.add(this.audience.group);
+ this.audience=seenWhole(audienceMesh(people,d.seed));this.effects.add(this.audience.group);
 
  }
  private showExhibition(d:CreativeDraft,parts:Placement[]){
@@ -193,7 +193,7 @@ export class CreativeScene{
  visitors.push({position:vec(px,0,pz),seated:false,yaw:booth.yaw+Math.PI+(k%3-1)*.24});}
  }
  for(const p of seats)visitors.push({position:vec(...p.p),seated:true,yaw:p.rotation?.[1]??Math.PI});
- this.audience=audienceMesh(visitors,d.seed);this.effects.add(this.audience.group);
+ this.audience=seenWhole(audienceMesh(visitors,d.seed));this.effects.add(this.audience.group);
  }
  tick(t:number){
  if(this.reduced&&this.showStart!==null&&!this.operationDirty)return this.logistics.active;this.operationDirty=false;if((this.effects.children.length||this.venueFx.active)&&this.showStart===null)this.showStart=t;const elapsed=this.showStart===null?0:Math.max(0,t-this.showStart),cue=showCue(elapsed,this.reduced),power=cue.power*(this.operationMode==='changeover'?.42:1),sweep=cue.beam*(this.operationMode==='changeover'?.18:1),motion=this.reduced?0:t;

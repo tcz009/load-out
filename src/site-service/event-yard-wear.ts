@@ -62,11 +62,13 @@ export function yardWear(yard:EventYard):T.Mesh{
 }
 /** An open sky to reflect: blue overhead, pale at the horizon, warm ground and a
  * bright side to match the sun. Small, and made once per job. */
-export const yardSky=(renderer:T.WebGLRenderer):T.Texture=>yardSkyTarget(renderer).texture;
+/** How the sky looks to shiny things: a plain day, unless a job says where its sun is and what colours it has. */
+export type YardSky={sun?:T.Vector3;top?:number;low?:number;ground?:number;glow?:number};
+export const yardSky=(renderer:T.WebGLRenderer,look:YardSky={}):T.Texture=>yardSkyTarget(renderer,look).texture;
 /** The same with its owner, for a scene that closes while its renderer carries on: only disposing of this gives it back. */
-export function yardSkyTarget(renderer:T.WebGLRenderer){
- const scene=new T.Scene(),geometry=new T.SphereGeometry(20,24,16),p=geometry.attributes.position,colors=new Float32Array(p.count*3),out=new T.Color(),sun=new T.Vector3(-12,14.3,9.6).normalize(),v=new T.Vector3();
- const top=new T.Color(0x5f93c8),low=new T.Color(0xdfe9ee),ground=new T.Color(0x77746a),glow=new T.Color(0xfff0d2);
+export function yardSkyTarget(renderer:T.WebGLRenderer,look:YardSky={}){
+ const scene=new T.Scene(),geometry=new T.SphereGeometry(20,24,16),p=geometry.attributes.position,colors=new Float32Array(p.count*3),out=new T.Color(),sun=look.sun??new T.Vector3(-12,14.3,9.6).normalize(),v=new T.Vector3();
+ const top=new T.Color(look.top??0x5f93c8),low=new T.Color(look.low??0xdfe9ee),ground=new T.Color(look.ground??0x77746a),glow=new T.Color(look.glow??0xfff0d2);
  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();if(v.y>=0)out.copy(low).lerp(top,Math.pow(v.y,.55));else out.copy(low).lerp(ground,Math.min(1,-v.y*7));const s=Math.pow(Math.max(0,v.dot(sun)),14);out.lerp(glow,s*.9).multiplyScalar(1+s*2.2);out.toArray(colors,i*3);}
  geometry.setAttribute('color',new T.BufferAttribute(colors,3));const material=new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide});scene.add(new T.Mesh(geometry,material));
  const maker=new T.PMREMGenerator(renderer),target=maker.fromScene(scene,.02,.1,100,{size:64});maker.dispose();geometry.dispose();material.dispose();return target;

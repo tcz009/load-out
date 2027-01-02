@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {markCrew} from '../venues/creative-career';
 import {JimReactions,type JimImpact} from '../game/jim-reactions';
 import type {AudioEngine,VoiceDelivery} from '../game/audio';
@@ -90,7 +91,7 @@ export class TelehandlerSideJob {
      +'<div class="pt-actions" data-tel-handover hidden><button type="button" class="main" data-tel-action="confirm">Confirm handover</button></div>'
      +'<div class="tele-card" data-tel-card><label data-tel-chooser>Shift <select data-tel-scenario aria-label="Telehandler challenge"></select></label><p class="tele-tally" data-tel-progress></p><h3 data-tel-heading></h3><p data-tel-text></p><div><button type="button" class="main" data-tel-action="go"></button><button type="button" data-tel-action="restart" hidden>Restart</button><button type="button" data-tel-action="next" hidden>Next shift</button></div></div>';
     this.viewBox=this.field('[data-tel-field]');
-    this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});keepPicture(this.renderer);
+    this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});siteLit(this.renderer,'outdoors',{hour:()=>this.scenario.surface==='night'?.78:0/* under work lights */});keepPicture(this.renderer);
     this.renderer.domElement.setAttribute('aria-label','3D telehandler yard');
     this.viewBox.prepend(this.renderer.domElement);
     this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.shadowMap.enabled=window.innerWidth>=900&&window.devicePixelRatio<2;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
