@@ -1,0 +1,40 @@
+/* See-through controls, only where a job has switched them on (glass-controls.ts). No blur: it costs a phone its frame rate. */
+.glass{--edge:#ffffffa6;--dark:0 0 3px #071226,0 1px 2px #071226,0 0 9px #071226b3;--still:.62;--fade:.35s}
+.glass[data-glass-new=true]{--still:.95}
+/* The stick is a ring and a thumb mark; the middle is the picture. */
+.glass .pt-stick{background:radial-gradient(circle,#0d1a3312 58%,#0d1a334d 100%);box-shadow:inset 0 0 0 2px var(--edge),0 0 0 1px #07122680;opacity:var(--still);transition:translate .16s ease-out,opacity var(--fade)}
+.glass .pt-stick b{width:50px;height:50px;background:#ffce4999;box-shadow:inset 0 0 0 2px #fff2c8e6,0 0 0 1px #07122680}
+.glass .pt-stick i{color:#fff;opacity:1;text-shadow:var(--dark)}
+.glass .pt-stick.on{opacity:1}.glass .pt-stick.on b{background:#ffce49d9}
+.glass .pt-lift{background:#0d1a3326;box-shadow:inset 0 0 0 2px var(--edge),0 0 0 1px #07122680;opacity:var(--still);transition:opacity var(--fade)}
+.glass .pt-lift.on{opacity:1;background:#0d1a3359}
+.glass .pt-lift .pt-lever-knob{background:#ffce4999;box-shadow:inset 0 0 0 1.5px #fff2c8e6,0 0 0 1px #07122680}.glass .pt-lift.on .pt-lever-knob{background:#ffce49e6}
+.glass :is(.pt-drive,.rs-head,.pt-head) button{text-shadow:var(--dark)}
+/* Drawn smaller than it is: the clear border round each button is still the button. */
+.glass :is(.pt-mid,.pt-trim,.rs-head,.pt-head) button{border:5px solid transparent;background:#0d1a3340;background-clip:padding-box;box-shadow:inset 0 0 0 1.5px var(--edge);transition:opacity var(--fade),background-color .15s}
+.glass .pt-drive :is(.pt-mid,.pt-trim) button{border:5px solid transparent;background:#0d1a3340;background-clip:padding-box;box-shadow:inset 0 0 0 1.5px var(--edge);opacity:var(--still)}
+.glass .pt-drive .pt-trim button{border-width:3px 0}
+.glass .pt-drive :is(.pt-mid,.pt-trim) button:is(:active,.on,[aria-pressed=true]){opacity:1;background:#ffce49d9;background-clip:padding-box;color:#142038;text-shadow:none}
+.glass :is(.rs-head,.pt-head) button{opacity:.9;color:#fff}.glass :is(.rs-head,.pt-head) button:active{background:#ffce49d9;background-clip:padding-box;color:#142038;text-shadow:none}
+.glass .pt-gauge{background:none;text-shadow:var(--dark)}
+.glass :is(.rs-head,.pt-head) .job-guide-button.job-guide-button{border:5px solid transparent!important;background:#0d1a3340!important;background-clip:padding-box!important;box-shadow:inset 0 0 0 1.5px var(--edge)!important;outline-offset:-5px}
+/* Hands on the machine: the edge steps back. */
+.glass[data-awake=false] :is(.rs-head,.pt-head) button:not(:focus-visible){opacity:.32}
+.glass[data-driving=true] :is(.rs-head,.pt-head)>div{display:none}
+/* Words: a soft plate while they are new, then one quiet line. Warnings keep theirs. */
+.glass :is(.rs-status,.pt-top) p{background:#0d1a3399;text-shadow:var(--dark);transition:background-color var(--fade),opacity var(--fade)}
+.glass[data-driving=true][data-words=small] :is(.rs-step,.pt-step):not(.bad){background:#0d1a3300;font-size:.74rem;padding-block:1px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.glass[data-driving=true][data-words=small] :is(.rs-stock,.rs-note,.pt-stock,.rs-crew-board){opacity:0;visibility:hidden;transition:opacity var(--fade),visibility 0s var(--fade)}
+.glass :is(.rs-sign,.tr-sign):not(:empty){background:#0d1a33d9}
+/* The crew: one button until it is wanted. */
+.glass-crew{display:none}.glass[data-driving=true] .glass-crew{display:block}
+.glass[data-crew-open=true] .glass-crew{background:#ffce49d9!important;background-clip:padding-box!important;color:#142038!important;text-shadow:none!important}
+.glass[data-driving=true]:not([data-crew-open=true]) .pt-crew{display:none}
+.glass .pt-crew .crew-bar button{background:#0d1a3399;border-color:var(--edge);text-shadow:var(--dark)}
+/* Small phones sideways: the open row needs the Crew button's own place; a tap anywhere else folds it again. */
+@media(max-height:460px) and (max-width:760px){.glass[data-crew-open=true] .glass-crew{visibility:hidden}}
+/* Sideways the one quiet line may run on over the picture instead of being cut short. */
+@media(max-height:460px){.glass[data-driving=true][data-words=small] :is(.rs-step,.pt-step):not(.bad){width:max-content;max-width:48vw}}
+@media(prefers-reduced-motion:reduce){.glass{--fade:0s}}
+/* Somebody who asked their phone for more contrast gets solid controls that stay. */
+@media(prefers-contrast:more){.glass,.glass[data-glass-new=true]{--still:1}.glass :is(.pt-stick,.pt-lift){background:#0d1a33d9}.glass :is(.pt-mid,.pt-trim,.rs-head,.pt-head) button,.glass .pt-drive :is(.pt-mid,.pt-trim) button,.glass :is(.rs-status,.pt-top) p{background-color:#0d1a33e6!important}.glass[data-awake=false] :is(.rs-head,.pt-head) button:not(:focus-visible){opacity:1}}
