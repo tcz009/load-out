@@ -36,14 +36,14 @@ export class CrewCast {
   private token = -1;
   private speaking: CrewSkinId | null = null;
 
-  constructor(private readonly audio: Voice) {}
+  constructor(private readonly audio: Voice, /** Everybody in it walks as they did when Tommy passed the job: see CrewSkin. */ private readonly passed = false) {}
 
   /** Without a model the job's plain figure simply stays. */
   add(who: CrewSkinId, actor: CrewActor, model: CrewTemplate | null, seed?: number): void {
     if (!model) return;
     meetCrew(who);
     this.people.get(who)?.skin.dispose();
-    const skin = new CrewSkin(actor, model, seed);
+    const skin = new CrewSkin(actor, model, seed, this.passed);
     this.people.set(who, { skin, talk: new CrewTalk(skin) });
   }
 

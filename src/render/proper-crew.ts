@@ -41,6 +41,8 @@ export class ProperCrew{
  hold(plain:Person,grip=HANDLE,crouch=0){const p=this.people.find(p=>p.plain===plain);if(p){p.grip=grip;p.crouch=crouch;p.hands=null;p.down=false;}}
  /** Both hands on the thing itself, right one first, in the world; `null` lets go, and with a `crouch` they stay down. The arms go where the thing is, not where the plain figure's are. */
  take(plain:Person,hands:readonly [Hold,Hold]|null,crouch=0,lean=0){const p=this.people.find(p=>p.plain===plain);if(p){p.hands=hands;p.crouch=crouch;p.lean=lean;p.down=!hands&&crouch>0;}}
+ /** What is under each of their boots, for somebody going up on to something: how high it is at a place. */
+ stands(plain:Person,floor:((x:number,z:number)=>number)|null){const p=this.people.find(p=>p.plain===plain),skin=p&&this.cast.skin(p.who);if(skin)skin.floor=floor;}
  skin(who:CrewSkinId){return this.cast.skin(who);}
  actor(who:CrewSkinId){return this.people.find(p=>p.who===who)?.troupe.actors[0]??null;}
  /** Call once a frame, after the job has moved and posed its plain figures. `dots` is how high the picture is. */

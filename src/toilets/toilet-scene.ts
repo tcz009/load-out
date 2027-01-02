@@ -78,7 +78,7 @@ export class ToiletScene{
   this.buildGround();
   const site=[0,1].map(()=>makeMojoCrew('crew',2)),toilet=makeMojoCrew('crew',2),steward=makeMojoCrew('steward',1);this.people.push(...site,toilet,steward);this.crew=site.flatMap(c=>c.actors);this.mates=toilet.actors;this.attendant=steward.actors[0];for(const a of this.mates)dress(a,TOILET_CLOTHES);dressDriver(fork.root,TOILET_CLOTHES);
   const cast:[Actor,CrewSkinId][]=[[this.crew[0],WHO.me],[this.crew[1],WHO.mate],[this.mates[0],WHO.banksman],[this.mates[1],WHO.second],[this.attendant,WHO.attendant]];
-  this.squad=new Squad(this.crew.slice(2));this.world.add(this.squad.group);this.faces=new CrewCast(audio);
+  this.squad=new Squad(this.crew.slice(2));this.world.add(this.squad.group);this.faces=new CrewCast(audio,true);
   const later:[CrewSkinId,(m:CrewTemplate|null)=>void][]=[];
   // Whoever is seen first is here already; the rest come while the first ones work, and stay plain until then.
   cast.forEach(([a,who],i)=>{this.world.add(a.root);const put=(m:CrewTemplate|null)=>{if(this.dead||!m)return;this.faces.add(who,a,m,11+i*17);if(!ready.has(who))void this.renderer.compileAsync(this.world,this.camera).then(()=>{if(!this.dead&&!a.root.visible)a.root.traverse(o=>{if((o as T.Mesh).isMesh)this.unseen.push({o:o as T.Mesh,root:a.root});});});};if(ready.has(who))put(ready.get(who)!);else later.push([who,put]);});
